@@ -1,0 +1,54 @@
+---
+import Wordmark from './Wordmark.astro';
+import { dict, path, type Locale } from '@/i18n';
+import { site } from '@/config/site';
+import { PUBLIC_GA_ID } from 'astro:env/client';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = dict(locale);
+const home = path(locale, '/');
+const links = (['about', 'experience', 'chapters', 'faq', 'contact'] as const).map((id) => ({ id, label: t.nav[id] }));
+const socials = [
+  { label: 'Instagram', href: site.social.instagram.url },
+  { label: 'TikTok', href: site.social.tiktok.url },
+  { label: 'Threads', href: site.social.threads.url },
+  { label: 'Facebook', href: site.social.facebook.url },
+  { label: 'Shotgun', href: site.social.shotgun.url || site.shotgunUrl },
+].filter((s) => s.href);
+---
+
+<footer class="relative border-t border-line bg-ink pb-28 pt-20 sm:pb-12">
+  <div class="mx-auto grid max-w-[1400px] gap-12 px-4 sm:px-8 md:grid-cols-[1.4fr_1fr_1fr]">
+    <div>
+      <a href={home} class="inline-block text-[4.5rem] sm:text-[6rem]"><Wordmark variant="stacked" /></a>
+      <p class="mt-6 max-w-sm text-mist">{t.hero.tagline}</p>
+    </div>
+    <nav aria-label="Footer">
+      <ul class="space-y-3">
+        {links.map((l) => <li><a class="text-mist transition-colors hover:text-cream" href={`${home}#${l.id}`}>{l.label}</a></li>)}
+      </ul>
+    </nav>
+    <div class="space-y-6">
+      {
+        socials.length > 0 && (
+          <div>
+            <p class="label mb-3 text-sm text-gold">{t.footer.follow}</p>
+            <ul class="space-y-2">
+              {socials.map((s) => <li><a class="text-mist hover:text-cream" href={s.href} target="_blank" rel="noopener">{s.label}</a></li>)}
+            </ul>
+          </div>
+        )
+      }
+      <a class="block text-mist hover:text-cream" href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
+      <ul class="flex gap-5 text-sm text-mist/70">
+        <li><a class="hover:text-cream" href={path(locale, '/privacy')}>{t.footer.privacy}</a></li>
+        <li><a class="hover:text-cream" href={path(locale, '/terms')}>{t.footer.terms}</a></li>
+        {PUBLIC_GA_ID && <li><button type="button" class="hover:text-cream" data-consent-open>{t.footer.cookies}</button></li>}
+      </ul>
+    </div>
+  </div>
+  <p class="mx-auto mt-16 max-w-[1400px] px-4 text-xs text-mist/50 sm:px-8">© {new Date().getFullYear()} Grand Gallery Lisboa. {t.footer.rights}</p>
+</footer>

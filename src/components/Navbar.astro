@@ -1,0 +1,118 @@
+---
+import Wordmark from './Wordmark.astro';
+import { dict, path, alternatePath, type Locale } from '@/i18n';
+import { site } from '@/config/site';
+
+interface Props {
+  locale: Locale;
+  /** true on the one-page home: links are #hashes with cinematic transitions */
+  onePage?: boolean;
+  /** minimal = wordmark + language + CTA only (campaign landing) */
+  minimal?: boolean;
+}
+const { locale, onePage = false, minimal = false } = Astro.props;
+const t = dict(locale);
+const home = path(locale, '/');
+const href = (id: string) => (onePage ? `#${id}` : `${home}#${id}`);
+const scenes = ['home', 'about', 'experience', 'chapters', 'faq', 'contact'] as const;
+const items = scenes.map((id, i) => ({ id, label: t.nav[id], n: String(i + 1).padStart(2, '0') }));
+const onSale = site.salesStatus === 'onSale' && !!site.shotgunUrl;
+const cta = onSale
+  ? { label: t.nav.tickets, href: `${site.shotgunUrl}${site.shotgunUrl.includes('?') ? '&' : '?'}utm_source=website&utm_medium=nav_cta`, external: true }
+  : { label: t.nav.join, href: minimal ? '#join' : path(locale, '/waitlist'), external: false };
+const other: Locale = locale === 'en' ? 'pt' : 'en';
+const otherHref = alternatePath(Astro.url.pathname, other);
+---
+
+<a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:rounded-full focus:bg-cream focus:px-4 focus:py-2 focus:text-ink">{t.nav.skip}</a>
+
+<header id="nav" class="fixed inset-x-0 top-0 z-50 transition-[background-color,backdrop-filter,border-color] duration-500 border-b border-transparent" data-nav>
+  <nav class="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-4 px-4 sm:h-20 sm:px-8" aria-label="Main">
+    <a href={onePage ? '#home' : home} class="shrink-0 text-lg sm:text-xl" data-scene-link={onePage ? 'home' : undefined} data-scene-label={`${t.nav.home} — 01`}>
+      <Wordmark />
+    </a>
+
+    {
+      !minimal && (
+        <ul class="hidden items-center gap-1 lg:flex">
+          {items.map((it) => (
+            <li>
+              <a
+                href={href(it.id)}
+                class="nav-link relative block px-3 py-2 text-[0.72rem] font-medium uppercase tracking-[0.2em] text-mist transition-colors hover:text-cream"
+                data-scene-link={onePage ? it.id : undefined}
+                data-scene-label={`${it.label} — ${it.n}`}
+              >
+                {it.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+
+    <div class="flex items-center gap-2 sm:gap-3">
+      <div class="flex items-center rounded-full border border-line p-1 text-[0.68rem] font-semibold tracking-[0.18em]" role="group" aria-label={t.lang.label}>
+        <a href={locale === 'en' ? '#' : otherHref} class:list={['rounded-full px-2.5 py-1.5 transition-colors', locale === 'en' ? 'bg-cream text-ink' : 'text-mist hover:text-cream']} aria-current={locale === 'en' ? 'true' : undefined} data-lang-switch={locale === 'en' ? undefined : 'en'} hreflang="en" lang="en">EN</a>
+        <a href={locale === 'pt' ? '#' : otherHref} class:list={['rounded-full px-2.5 py-1.5 transition-colors', locale === 'pt' ? 'bg-cream text-ink' : 'text-mist hover:text-cream']} aria-current={locale === 'pt' ? 'true' : undefined} data-lang-switch={locale === 'pt' ? undefined : 'pt'} hreflang="pt" lang="pt">PT</a>
+      </div>
+      <a
+        href={cta.href}
+        class="btn btn-primary hidden !min-h-10 !px-5 sm:inline-flex"
+        target={cta.external ? '_blank' : undefined}
+        rel={cta.external ? 'noopener' : undefined}
+        data-track={cta.external ? 'tickets_click' : 'cta_join'}
+        data-track-props='{"where":"nav"}'
+      >
+        {cta.label}
+      </a>
+      {
+        !minimal && (
+          <button type="button" class="grid h-10 w-10 place-items-center rounded-full border border-line lg:hidden" aria-expanded="false" aria-controls="mobile-menu" data-menu-open>
+            <span class="sr-only">{t.nav.menu}</span>
+            <svg width="18" height="12" viewBox="0 0 18 12" fill="none" aria-hidden="true">
+              <path d="M0 1h18M0 6h18M6 11h12" stroke="currentColor" stroke-width="1.5" />
+            </svg>
+          </button>
+        )
+      }
+    </div>
+  </nav>
+</header>
+
+{
+  !minimal && (
+    <div id="mobile-menu" class="fixed inset-0 z-[70] hidden flex-col bg-ink/95 backdrop-blur-xl" role="dialog" aria-modal="true" aria-label={t.nav.menu} data-menu>
+      <div class="harlequin pointer-events-none absolute inset-0 opacity-40" />
+      <div class="relative flex h-16 items-center justify-between px-4">
+        <span class="text-lg"><Wordmark /></span>
+        <button type="button" class="grid h-10 w-10 place-items-center rounded-full border border-line" data-menu-close>
+          <span class="sr-only">{t.nav.close}</span>
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1l12 12M13 1L1 13" stroke="currentColor" stroke-width="1.5" /></svg>
+        </button>
+      </div>
+      <ul class="relative flex flex-1 flex-col justify-center gap-1 px-6">
+        {items.map((it) => (
+          <li class="overflow-hidden" data-menu-item>
+            <a href={href(it.id)} class="flex items-baseline gap-4 py-1.5" data-scene-link={onePage ? it.id : undefined} data-scene-label={`${it.label} — ${it.n}`} data-menu-link>
+              <span class="label text-xs text-gold">{it.n}</span>
+              <span class="display text-5xl">{it.label}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <div class="relative p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <a href={cta.href} class="btn btn-primary w-full" target={cta.external ? '_blank' : undefined} rel={cta.external ? 'noopener' : undefined} data-menu-link>
+          {cta.label}
+        </a>
+      </div>
+    </div>
+  )
+}
+
+<!-- Mobile sticky CTA (hidden over the hero and while a waitlist form is on screen) -->
+<div class="fixed inset-x-0 bottom-0 z-40 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-transform duration-500 sm:hidden translate-y-full" data-sticky-cta>
+  <a href={cta.href} class="btn btn-primary w-full shadow-2xl" target={cta.external ? '_blank' : undefined} rel={cta.external ? 'noopener' : undefined} data-track={cta.external ? 'tickets_click' : 'cta_join'} data-track-props='{"where":"sticky"}'>
+    {cta.label}
+  </a>
+</div>

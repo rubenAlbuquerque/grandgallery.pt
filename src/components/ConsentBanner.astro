@@ -1,0 +1,94 @@
+---
+/**
+ * Cookie consent for Google Analytics 4 (Consent Mode v2, "basic"):
+ * gtag.js is not loaded at all until the visitor accepts. Accept and Reject carry the same weight.
+ * The choice is kept in localStorage (gg_consent = granted | denied); any [data-consent-open] element reopens the banner.
+ * Rendered only when PUBLIC_GA_ID is set (see Base.astro).
+ */
+import { dict, path, type Locale } from '@/i18n';
+
+interface Props {
+  locale: Locale;
+  gaId: string;
+}
+const { locale, gaId } = Astro.props;
+const t = dict(locale).consent;
+---
+
+<div
+  hidden
+  data-consent
+  role="dialog"
+  aria-live="polite"
+  aria-label={t.label}
+  class="fixed inset-x-3 bottom-3 z-[90] rounded-2xl border border-line bg-ink-2/95 p-5 text-sm shadow-2xl backdrop-blur sm:inset-x-auto sm:bottom-6 sm:left-6 sm:max-w-md"
+>
+  <p class="text-mist">
+    {t.text} <a class="underline hover:text-cream" href={path(locale, '/privacy/') + '#cookies'}>{t.more}</a>
+  </p>
+  <div class="mt-4 grid grid-cols-2 gap-2">
+    <button type="button" class="btn btn-ghost" data-consent-choice="denied">{t.reject}</button>
+    <button type="button" class="btn btn-ghost" data-consent-choice="granted">{t.accept}</button>
+  </div>
+</div>
+
+<script is:inline define:vars={{ gaId }}>
+  (function () {
+    var KEY = 'gg_consent';
+    var banner = document.querySelector('[data-consent]');
+    function get() {
+      try { return localStorage.getItem(KEY); } catch (e) { return null; }
+    }
+    function set(v) {
+      try { localStorage.setItem(KEY, v); } catch (e) { /* private mode: ask again next visit */ }
+    }
+    function load() {
+      if (window.__gaLoaded) return;
+      window.__gaLoaded = true;
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { window.dataLayer.push(arguments); };
+      window.gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted' });
+      window.gtag('js', new Date());
+      window.gtag('config', gaId);
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(gaId);
+      document.head.appendChild(s);
+    }
+    function clearGaCookies() {
+      document.cookie.split(';').forEach(function (c) {
+        var name = c.split('=')[0].trim();
+        if (name.indexOf('_ga') !== 0) return;
+        var host = location.hostname;
+        [host, '.' + host, '.' + host.replace(/^www\./, '')].forEach(function (d) {
+          document.cookie = name + '=; Max-Age=0; path=/; domain=' + d;
+        });
+        document.cookie = name + '=; Max-Age=0; path=/';
+      });
+    }
+    var choice = get();
+    if (choice === 'granted') load();
+    else if (choice !== 'denied') banner.hidden = false;
+
+    document.addEventListener('click', function (ev) {
+      var target = ev.target;
+      if (!(target instanceof Element)) return;
+      if (target.closest('[data-consent-open]')) {
+        ev.preventDefault();
+        banner.hidden = false;
+        return;
+      }
+      var btn = target.closest('[data-consent-choice]');
+      if (!btn) return;
+      var value = btn.getAttribute('data-consent-choice');
+      set(value);
+      banner.hidden = true;
+      if (value === 'granted') load();
+      else if (window.__gaLoaded) {
+        // GA was running: remove its cookies and reload so it stops.
+        clearGaCookies();
+        location.reload();
+      } else clearGaCookies();
+    });
+  })();
+</script>

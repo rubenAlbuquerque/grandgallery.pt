@@ -1,0 +1,8 @@
+---
+import Me from '@/views/Me.astro';
+export const prerender = false;
+// Personal page: never cache (set here, not in the view — headers set inside a component come too late).
+Astro.response.headers.set('cache-control', 'private, no-store');
+---
+
+<Me locale="pt" />

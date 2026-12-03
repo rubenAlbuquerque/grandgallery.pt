@@ -1,0 +1,24 @@
+---
+import Base from '@/layouts/Base.astro';
+import { dict, path, type Locale } from '@/i18n';
+
+interface Props {
+  locale: Locale;
+  kind: 'unsub' | '404';
+}
+const { locale, kind } = Astro.props;
+const t = dict(locale);
+const title = kind === 'unsub' ? t.unsub.title : t.error404.title;
+const text = kind === 'unsub' ? t.unsub.text : '';
+---
+
+<Base locale={locale} title={`${title} — Grand Gallery`} noindex footer={false}>
+  <section class="harlequin relative grid min-h-[100svh] place-items-center px-4 text-center">
+    <div class="absolute inset-0 bg-gradient-to-b from-ink/60 to-ink" aria-hidden="true"></div>
+    <div class="relative max-w-xl">
+      <h1 class="display text-5xl sm:text-7xl">{title}</h1>
+      {text && <p class="mt-6 text-mist">{text}</p>}
+      <a href={path(locale, '/')} class="btn btn-primary mt-10">{t.error404.cta}</a>
+    </div>
+  </section>
+</Base>

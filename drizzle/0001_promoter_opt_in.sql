@@ -1,0 +1,1 @@
+ALTER TABLE "waitlist_entries" ADD COLUMN "wants_promoter" boolean DEFAULT false NOT NULL;

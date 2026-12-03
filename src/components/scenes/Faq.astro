@@ -1,0 +1,78 @@
+---
+import { dict, type Locale } from '@/i18n';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = dict(locale).faq;
+---
+
+<section id="faq" data-scene class="relative border-t border-line py-28 sm:py-40">
+  <div class="mx-auto grid max-w-[1400px] gap-12 px-4 sm:px-8 lg:grid-cols-[0.8fr_1.2fr]">
+    <div class="lg:sticky lg:top-28 lg:self-start">
+      <p class="label mb-6 text-sm text-gold" data-reveal>05 — {t.label}</p>
+      <h2 class="display text-[clamp(2.8rem,6vw,5.5rem)]" data-reveal>{t.title}</h2>
+      <label class="mt-10 block" data-reveal>
+        <span class="sr-only">{t.search}</span>
+        <input type="search" placeholder={t.search} class="field" data-faq-search />
+      </label>
+      <div class="mt-6 flex flex-wrap gap-2" role="group" aria-label={t.label} data-reveal>
+        <button type="button" class="rounded-full border border-line px-3.5 py-1.5 text-sm text-mist aria-pressed:bg-cream aria-pressed:text-ink" aria-pressed="true" data-faq-tab="">{locale === 'pt' ? 'Todas' : 'All'}</button>
+        {t.groups.map((g) => <button type="button" class="rounded-full border border-line px-3.5 py-1.5 text-sm text-mist aria-pressed:bg-cream aria-pressed:text-ink" aria-pressed="false" data-faq-tab={g.k}>{g.t}</button>)}
+      </div>
+    </div>
+    <div>
+      {
+        t.groups.map((g) => (
+          <div class="mb-10" data-faq-group={g.k}>
+            <h3 class="label mb-2 text-sm text-accent-fg">{g.t}</h3>
+            {g.items.map((it) => (
+              <details class="group border-b border-line py-5" data-faq-item>
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-6 text-lg text-cream">
+                  {it.q}
+                  <span class="text-2xl text-accent-fg transition-transform duration-300 group-open:rotate-45" aria-hidden="true">+</span>
+                </summary>
+                <p class="mt-3 max-w-2xl text-mist">{it.a}</p>
+              </details>
+            ))}
+          </div>
+        ))
+      }
+      <p class="hidden text-mist" data-faq-empty>{t.empty}</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  const search = document.querySelector<HTMLInputElement>('[data-faq-search]');
+  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-faq-tab]'));
+  const groups = Array.from(document.querySelectorAll<HTMLElement>('[data-faq-group]'));
+  const empty = document.querySelector<HTMLElement>('[data-faq-empty]');
+  let tab = '';
+  const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
+  const apply = () => {
+    const q = norm(search?.value ?? '');
+    let shown = 0;
+    for (const g of groups) {
+      let any = false;
+      for (const item of g.querySelectorAll<HTMLElement>('[data-faq-item]')) {
+        const match = (!tab || g.dataset.faqGroup === tab) && (!q || norm(item.textContent ?? '').includes(q));
+        item.hidden = !match;
+        if (match) any = true;
+        if (match && q) (item as HTMLDetailsElement).open = true;
+      }
+      g.hidden = !any;
+      if (any) shown++;
+    }
+    empty?.classList.toggle('hidden', shown > 0);
+  };
+  search?.addEventListener('input', apply);
+  tabs.forEach((b) =>
+    b.addEventListener('click', () => {
+      tab = b.dataset.faqTab ?? '';
+      tabs.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      apply();
+    }),
+  );
+</script>

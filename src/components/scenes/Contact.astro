@@ -1,0 +1,124 @@
+---
+import { Image } from 'astro:assets';
+import { dict, type Locale } from '@/i18n';
+import { site } from '@/config/site';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = dict(locale).contact;
+const partnerSubject = encodeURIComponent(locale === 'pt' ? 'Parceria — Grand Gallery' : 'Partnership — Grand Gallery');
+
+/**
+ * Profile screenshots: drop src/assets/social/<key>.webp (or .png/.jpg), e.g. instagram.webp.
+ * Until a screenshot exists, the card shows a plain brand-colour background.
+ */
+const shots = import.meta.glob<{ default: ImageMetadata }>('/src/assets/social/*.{webp,png,jpg,jpeg}', { eager: true });
+const shotFor = (key: string) => Object.entries(shots).find(([p]) => p.split('/').pop()!.split('.')[0] === key)?.[1].default;
+
+const networks = [
+  { key: 'instagram', name: 'Instagram', mono: 'IG' },
+  { key: 'tiktok', name: 'TikTok', mono: 'TT' },
+  { key: 'shotgun', name: 'Shotgun', mono: 'SG' },
+  { key: 'threads', name: 'Threads', mono: '@' },
+  { key: 'facebook', name: 'Facebook', mono: 'f' },
+] as const;
+---
+
+<section id="contact" data-scene class="relative border-t border-line py-28 sm:py-36">
+  <div class="mx-auto max-w-[1400px] px-4 sm:px-8">
+    <p class="label mb-6 text-sm text-gold" data-reveal>06 — {t.label}</p>
+    <h2 class="display text-[clamp(2.2rem,4.5vw,3.8rem)]" data-reveal>{t.socialTitle}</h2>
+
+    <!-- Social profiles: the screenshot, with the network on top. The whole card is the link. -->
+    <ul class="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
+      {
+        networks.map((n, i) => {
+          const s = site.social[n.key];
+          const shot = shotFor(n.key);
+          const Tag = s.url ? 'a' : 'div';
+          return (
+            <li data-reveal={i} class:list={[i === networks.length - 1 && 'col-span-2 lg:col-span-1']}>
+              <Tag
+                href={s.url || undefined}
+                target={s.url ? '_blank' : undefined}
+                rel={s.url ? 'noopener' : undefined}
+                aria-label={s.url ? `${n.name} — ${s.handle}` : undefined}
+                class:list={['group relative block aspect-[4/5] overflow-hidden rounded-[1.5rem] border border-line', s.url && 'transition-colors hover:border-cream/50', i === networks.length - 1 && 'max-lg:aspect-[8/5]']}
+                data-track={s.url ? 'social_click' : undefined}
+                data-track-props={s.url ? JSON.stringify({ network: n.key }) : undefined}
+                data-social={n.key}
+              >
+                {shot ? (
+                  // Profile screenshots are wide, dark-mode: show the whole thing on a matching dark ground, below the network strip.
+                  <div class="absolute inset-0 grid place-items-center bg-[#101010] px-3 pb-3 pt-[4.5rem]">
+                    <Image src={shot} alt={`${n.name} — ${s.handle}`} class="max-h-full w-full object-contain transition-transform duration-700 group-hover:scale-[1.03]" widths={[400, 800]} sizes="(min-width: 1024px) 20vw, 50vw" loading="lazy" />
+                  </div>
+                ) : (
+                  <div class="absolute inset-0 bg-[radial-gradient(120%_90%_at_30%_10%,color-mix(in_oklab,var(--brand)_55%,transparent),transparent_70%)] bg-ink-2" aria-hidden="true" />
+                )}
+                {n.key === 'instagram' && <div class="absolute inset-0 hidden grid-cols-3 gap-0.5 pt-[4.5rem]" data-ig-feed aria-hidden="true" />}
+                <div class:list={['absolute inset-x-0 top-0 flex items-center gap-3 p-4', shot ? 'bg-ink' : 'bg-gradient-to-b from-ink/95 via-ink/75 to-transparent pb-8']}>
+                  <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-cream text-xs font-bold text-ink" aria-hidden="true">{n.mono}</span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block text-sm font-semibold text-cream">{n.name}</span>
+                    <span class="block truncate text-xs text-mist">{s.handle}</span>
+                  </span>
+                  <span class:list={['label shrink-0 text-xs', s.url ? 'text-brand-fg' : 'text-mist/70']}>{s.url ? '↗' : t.soon}</span>
+                </div>
+              </Tag>
+            </li>
+          );
+        })
+      }
+    </ul>
+
+    <!-- Partner with us -->
+    <div class="harlequin relative mt-16 overflow-hidden rounded-[2rem] border border-line p-8 sm:p-12" data-reveal>
+      <div class="absolute inset-0 bg-gradient-to-r from-ink via-ink/85 to-ink/40"></div>
+      <div class="relative grid items-end gap-8 md:grid-cols-[1fr_auto]">
+        <div>
+          <p class="label text-sm text-brand-fg">Partners</p>
+          <h3 class="display mt-3 text-4xl sm:text-5xl">{t.partnersTitle}</h3>
+          <p class="mt-4 max-w-md text-mist">{t.partnersText}</p>
+          <a href={`mailto:${site.contactEmail}`} class="display mt-6 inline-block border-b border-brand pb-1 text-[clamp(1.4rem,3vw,2.2rem)] transition-colors hover:text-brand-fg">
+            {site.contactEmail}
+          </a>
+        </div>
+        <a class="btn btn-primary" href={`mailto:${site.contactEmail}?subject=${partnerSubject}`} data-track="partner_email">{t.partnersCta}</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  // Live Instagram grid. Only appears when the server has an INSTAGRAM_TOKEN (see src/pages/api/instagram.ts);
+  // otherwise the endpoint answers 404 and the card keeps its static screenshot.
+  const grid = document.querySelector<HTMLElement>('[data-ig-feed]');
+  if (grid) {
+    const io = new IntersectionObserver(async ([e]) => {
+      if (!e?.isIntersecting) return;
+      io.disconnect();
+      try {
+        const res = await fetch('/api/instagram');
+        if (!res.ok) return;
+        const { posts } = (await res.json()) as { posts: { image: string }[] };
+        if (!posts?.length) return;
+        for (const p of posts.slice(0, 6)) {
+          const img = document.createElement('img');
+          img.src = p.image;
+          img.alt = '';
+          img.loading = 'lazy';
+          img.className = 'aspect-square h-full w-full object-cover';
+          grid.appendChild(img);
+        }
+        grid.classList.remove('hidden');
+        grid.classList.add('grid');
+      } catch {
+        /* the static card stays */
+      }
+    });
+    io.observe(grid);
+  }
+</script>

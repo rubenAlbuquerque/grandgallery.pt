@@ -1,0 +1,162 @@
+---
+import { Image } from 'astro:assets';
+import { dict, type Locale } from '@/i18n';
+import { photo } from '@/lib/photos';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = dict(locale).about;
+const pt = locale === 'pt';
+// One photo per tab (keys from src/assets/photos).
+const tabs = [
+  { k: 'about', label: t.aboutLabel, img: 'pexels-35660996', pos: '50% 30%', alt: pt ? 'Casal mascarado em black tie' : 'Masquerade couple in black tie' },
+  { k: 'mission', label: t.missionLabel, img: 'pexels-3171811', pos: '50% 40%', alt: pt ? 'Amigos a brindar debaixo de confettis' : 'Friends toasting under confetti' },
+  { k: 'story', label: t.storyLabel, img: 'pexels-9391354', pos: '50% 35%', alt: pt ? 'Três amigas com máscaras de carnaval' : 'Three friends in carnival masks' },
+  { k: 'values', label: t.valuesLabel, img: 'pexels-30464449', pos: '50% 30%', alt: pt ? 'Convidada com uma bola de espelhos' : 'Guest with a disco ball' },
+] as const;
+---
+
+<section id="about" data-scene class="relative py-28 sm:py-36">
+  <div class="mx-auto max-w-[1400px] px-4 sm:px-8" data-about>
+    <p class="label mb-6 text-sm text-gold" data-reveal>02 — {t.label}</p>
+    <h2 class="display max-w-3xl text-[clamp(2.2rem,4.5vw,3.8rem)]" data-reveal>{t.title}</h2>
+
+    <div class="mt-12 grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-14" data-reveal>
+      <!-- Section navigation: vertical on desktop (with a sliding marker), horizontal pills on mobile -->
+      <div class="relative">
+        <div class="absolute bottom-0 left-0 top-0 hidden w-px bg-line lg:block" aria-hidden="true"></div>
+        <div class="absolute left-[-1px] top-0 hidden h-12 w-[3px] rounded-full bg-brand transition-transform duration-500 ease-[var(--ease-out-expo)] lg:block" aria-hidden="true" data-about-marker></div>
+        <div class="flex gap-2 overflow-x-auto [scrollbar-width:none] lg:flex-col lg:gap-1 lg:overflow-visible" role="tablist" aria-label={t.label} aria-orientation="vertical">
+          {
+            tabs.map((tab, i) => (
+              <button
+                type="button"
+                role="tab"
+                id={`about-tab-${tab.k}`}
+                aria-controls={`about-panel-${tab.k}`}
+                aria-selected={i === 0 ? 'true' : 'false'}
+                tabindex={i === 0 ? 0 : -1}
+                class="group flex shrink-0 items-baseline gap-3 whitespace-nowrap rounded-full border border-line px-4 py-2 text-left text-mist transition-all duration-500 aria-selected:border-transparent aria-selected:bg-cream aria-selected:text-ink lg:h-12 lg:rounded-none lg:border-0 lg:bg-transparent lg:py-0 lg:pl-6 lg:aria-selected:bg-transparent lg:aria-selected:text-cream"
+                data-about-tab={i}
+              >
+                <span class="label text-xs text-gold/70 transition-colors group-aria-selected:text-brand-fg max-lg:hidden">{`0${i + 1}`}</span>
+                <span class="text-sm transition-all duration-500 lg:font-display lg:text-xl lg:opacity-60 lg:group-hover:opacity-90 lg:group-aria-selected:translate-x-1 lg:group-aria-selected:text-2xl lg:group-aria-selected:opacity-100">{tab.label}</span>
+              </button>
+            ))
+          }
+        </div>
+      </div>
+
+      <!-- Panels share one grid cell, so the box always fits the tallest one. -->
+      <div class="grid">
+        {
+          tabs.map((tab, i) => (
+            <div
+              id={`about-panel-${tab.k}`}
+              role="tabpanel"
+              aria-labelledby={`about-tab-${tab.k}`}
+              class:list={['col-start-1 row-start-1 grid items-center gap-10 transition-opacity duration-700 md:grid-cols-[1fr_1.1fr] md:gap-14', i === 0 ? 'opacity-100' : 'pointer-events-none opacity-0']}
+              inert={i !== 0}
+              data-about-panel={i}
+            >
+              <figure class="relative aspect-[4/5] max-h-[68vh] w-full overflow-hidden rounded-[2rem]">
+                <Image src={photo(tab.img)} alt={tab.alt} class="h-full w-full scale-105 object-cover transition-transform duration-[1400ms] ease-out" style={`object-position:${tab.pos}`} widths={[480, 800, 1200]} sizes="(min-width: 1024px) 35vw, (min-width: 768px) 45vw, 100vw" data-about-img />
+                <div class="absolute inset-0 bg-gradient-to-t from-ink/60 via-transparent" />
+                <span class="display absolute bottom-5 left-6 text-6xl text-cream/90" aria-hidden="true">{`0${i + 1}`}</span>
+              </figure>
+              <div>
+                {tab.k === 'about' && (
+                  <div class="space-y-5">
+                    {t.manifesto.map((line, j) => (
+                      <p class:list={[j === 0 ? 'display text-3xl sm:text-4xl' : j === t.manifesto.length - 1 ? 'display text-2xl text-brand-fg' : 'text-lg text-mist']}>{line}</p>
+                    ))}
+                  </div>
+                )}
+                {tab.k === 'mission' && <p class="display text-3xl sm:text-4xl">{t.mission}</p>}
+                {tab.k === 'story' && (
+                  <ol class="space-y-6">
+                    {t.story.map((s, j) => (
+                      <li class="grid grid-cols-[3rem_1fr] gap-4 border-t border-line pt-5">
+                        <span class="display text-2xl text-brand-fg">{`0${j + 1}`}</span>
+                        <div>
+                          <h3 class="display text-2xl text-cream">{s.t}</h3>
+                          <p class="mt-2 text-mist">{s.d}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+                {tab.k === 'values' && (
+                  <ul class="space-y-4">
+                    {t.values.map((v) => (
+                      <li class="grid gap-1 border-t border-line pt-4 sm:grid-cols-[11rem_1fr] sm:gap-6">
+                        <h3 class="display text-2xl">{v.t}</h3>
+                        <p class="text-mist">{v.d}</p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-about]');
+  if (root) {
+    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-about-tab]'));
+    const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-about-panel]'));
+    const marker = root.querySelector<HTMLElement>('[data-about-marker]');
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    let current = 0;
+
+    const moveMarker = () => {
+      if (marker) marker.style.transform = `translateY(${tabs[current]!.offsetTop}px)`;
+    };
+    const select = (i: number, focus = false) => {
+      i = (i + tabs.length) % tabs.length;
+      if (i === current) return;
+      current = i;
+      tabs.forEach((t, j) => {
+        t.setAttribute('aria-selected', j === i ? 'true' : 'false');
+        t.tabIndex = j === i ? 0 : -1;
+      });
+      panels.forEach((p, j) => {
+        const on = j === i;
+        p.classList.toggle('opacity-100', on);
+        p.classList.toggle('opacity-0', !on);
+        p.classList.toggle('pointer-events-none', !on);
+        p.inert = !on;
+        p.querySelector('[data-about-img]')?.classList.toggle('scale-105', !on);
+      });
+      moveMarker();
+      if (focus) tabs[i]!.focus({ preventScroll: true });
+      if (!desktop.matches) tabs[i]!.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    };
+    tabs.forEach((t, i) => t.addEventListener('click', () => select(i)));
+    root.addEventListener('keydown', (e) => {
+      if (!(e.target as HTMLElement).matches('[data-about-tab]')) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') (e.preventDefault(), select(current + 1, true));
+      if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') (e.preventDefault(), select(current - 1, true));
+    });
+    // Swipe between tabs on touch screens
+    let x0: number | null = null;
+    const stage = panels[0]?.parentElement;
+    stage?.addEventListener('touchstart', (e) => (x0 = e.touches[0]!.clientX), { passive: true });
+    stage?.addEventListener('touchend', (e) => {
+      if (x0 === null) return;
+      const dx = e.changedTouches[0]!.clientX - x0;
+      if (Math.abs(dx) > 50) select(current + (dx < 0 ? 1 : -1));
+      x0 = null;
+    });
+    window.addEventListener('resize', moveMarker, { passive: true });
+    moveMarker();
+    panels[0]?.querySelector('[data-about-img]')?.classList.remove('scale-105');
+  }
+</script>

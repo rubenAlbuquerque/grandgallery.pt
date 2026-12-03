@@ -1,0 +1,127 @@
+---
+import { Image } from 'astro:assets';
+import WaitlistForm from '../waitlist/WaitlistForm';
+import Countdown from '../Countdown.astro';
+import { dict, fmt, path, type Locale } from '@/i18n';
+import { chapterName, nextChapter, site } from '@/config/site';
+import { PUBLIC_TURNSTILE_SITE_KEY } from 'astro:env/client';
+import heroMask from '@/assets/chapters/assalto/hero-harlequin-mask.jpg';
+import partyMask from '@/assets/chapters/assalto/party-mask-drink.jpg';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = dict(locale);
+const w = t.waitlist;
+const ea = site.earlyAccess;
+const eaVars = { days: ea.days };
+const eaOpens = ea.opensAt ? new Date(ea.opensAt) : null;
+const eaCloses = eaOpens ? new Date(eaOpens.getTime() + ea.days * 864e5) : null;
+// Initial state at build time; src/scripts/site.ts (initEarlyAccess) re-checks it in the browser every second.
+const now = Date.now();
+const eaState = !eaOpens ? 'secret' : now < eaOpens.getTime() ? 'before' : now < eaCloses!.getTime() ? 'open' : 'over';
+const dateShort = new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Lisbon' }).format(new Date(nextChapter.date!)).replaceAll('/', '.');
+---
+
+<!-- The private list lives on its own page (/waitlist). One goal: join. -->
+<section id="waitlist" class="relative isolate overflow-hidden pb-24 pt-28 sm:pt-32">
+  <div class="absolute inset-0 -z-10" aria-hidden="true">
+    <Image src={heroMask} alt="" class="h-full w-full object-cover object-[50%_20%] opacity-40" widths={[640, 1024, 1600, 2000]} sizes="100vw" loading="eager" fetchpriority="high" />
+    <div class="absolute inset-0 bg-gradient-to-r from-ink via-ink/85 to-ink/40"></div>
+    <div class="absolute inset-0 bg-gradient-to-t from-ink via-transparent to-ink/60"></div>
+    <div class="harlequin absolute inset-0 opacity-30 mix-blend-screen"></div>
+  </div>
+
+  <!-- Mobile order: intro → form → benefits → promoter. Desktop: intro + benefits left, form right. -->
+  <div class="mx-auto grid max-w-[1400px] gap-10 px-4 sm:px-8 lg:grid-cols-[1fr_minmax(0,34rem)] lg:gap-x-20 lg:gap-y-0">
+    <div class="lg:col-start-1 lg:row-start-1">
+      <p class="label mb-6 text-sm text-accent-fg">{`${chapterName(nextChapter, locale)} · ${dateShort}`}</p>
+      <h1 class="display text-[clamp(2.8rem,6.5vw,5.6rem)]">{w.title}</h1>
+      <p class="mt-6 max-w-xl text-lg text-mist">{fmt(w.sub, eaVars)}</p>
+
+      <!-- Early access countdown: "opens in" → "closes in" → hidden (switched in the browser, the page is static) -->
+      {
+        eaOpens && eaCloses ? (
+          <div data-early-access data-opens={eaOpens.toISOString()} data-closes={eaCloses.toISOString()} hidden={eaState === 'over'} class="mt-8 max-w-xl rounded-[2rem] border border-accent/60 bg-ink/60 p-6 backdrop-blur sm:p-8">
+            <div data-ea-state="before" hidden={eaState !== 'before'}>
+              <p class="label mb-4 text-sm text-accent-fg">{w.earlyOpensIn}</p>
+              <Countdown date={eaOpens.toISOString()} locale={locale} size="md" />
+            </div>
+            <div data-ea-state="open" hidden={eaState !== 'open'}>
+              <p class="label mb-4 text-sm text-accent-fg">{w.earlyClosesIn}</p>
+              <Countdown date={eaCloses.toISOString()} locale={locale} size="md" />
+            </div>
+            <p class="mt-4 text-sm text-cream">{fmt(w.earlyFacts, eaVars)}</p>
+          </div>
+        ) : (
+          <div class="mt-8 max-w-xl rounded-[2rem] border border-accent/60 bg-ink/60 p-6 backdrop-blur sm:p-8">
+            <p class="label text-sm text-accent-fg">{w.earlySecret}</p>
+            <p class="mt-3 text-sm text-cream">{fmt(w.earlyFacts, eaVars)}</p>
+          </div>
+        )
+      }
+      <p class="mt-4 hidden text-sm text-cream" data-counter={t.hero.counter}></p>
+    </div>
+
+    <div data-waitlist-form id="join" class="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+      <WaitlistForm client:load locale={locale} t={w} defaultChapter={nextChapter.slug} turnstileSiteKey={PUBLIC_TURNSTILE_SITE_KEY} privacyHref={path(locale, '/privacy')} />
+    </div>
+
+    <div class="lg:col-start-1 lg:row-start-2 lg:mt-12">
+      <p class="label mb-5 text-sm text-gold">{w.benefitsTitle}</p>
+      <ul class="grid gap-6 sm:grid-cols-3">
+        {
+          w.benefits.map((b) => (
+            <li class="border-t border-line pt-5">
+              <h3 class="display text-2xl">{fmt(b.t, eaVars)}</h3>
+              <p class="mt-2 text-sm text-mist">{fmt(b.d, eaVars)}</p>
+            </li>
+          ))
+        }
+      </ul>
+
+      <!-- Promoter programme + conditions -->
+      <div id="promoter-rules" class="mt-12 rounded-[2rem] border border-line bg-ink/60 p-6 backdrop-blur sm:p-8">
+        <div class="grid items-center gap-6 sm:grid-cols-[7rem_1fr]">
+          <Image src={partyMask} alt="" class="hidden aspect-[3/4] w-28 rounded-2xl object-cover sm:block" widths={[224]} sizes="7rem" />
+          <div>
+            <p class="display text-3xl text-cream">{w.promoterTitle}</p>
+            <p class="mt-2 text-mist">{w.promoterText}</p>
+          </div>
+        </div>
+        <details class="group mt-6 border-t border-line pt-4">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-cream">
+            {w.promoterRulesLink}
+            <span class="text-accent-fg transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+          </summary>
+          <div class="mt-4 grid gap-6 text-sm sm:grid-cols-2">
+            <div>
+              <p class="label text-xs text-gold">{w.rules.earnTitle}</p>
+              <ul class="mt-2 list-disc space-y-1.5 pl-4 text-mist">{w.rules.earn.map((r) => <li>{r}</li>)}</ul>
+            </div>
+            <div>
+              <p class="label text-xs text-gold">{w.rules.bannedTitle}</p>
+              <ul class="mt-2 list-disc space-y-1.5 pl-4 text-mist">{w.rules.banned.map((r) => <li>{r}</li>)}</ul>
+            </div>
+          </div>
+          <p class="mt-4 text-xs text-mist/70">{w.rules.note}</p>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <div class="mx-auto mt-24 max-w-3xl px-4 sm:px-8">
+    {
+      w.faq.map((f) => (
+        <details class="group border-b border-line py-5">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-6 text-lg text-cream">
+            {f.q}
+            <span class="text-accent-fg transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+          </summary>
+          <p class="mt-3 text-mist">{f.a}</p>
+        </details>
+      ))
+    }
+  </div>
+</section>

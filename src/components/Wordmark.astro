@@ -1,0 +1,37 @@
+---
+/**
+ * Recreated wordmark (TODO: replace with the official SVG once it exists).
+ * - inline: one line, for the navbar
+ * - stacked: GRAND / GALLERY / LISBOA, for hero and footer
+ * - mono: "GG" monogram
+ */
+interface Props {
+  variant?: 'inline' | 'stacked' | 'mono';
+  class?: string;
+}
+const { variant = 'inline', class: cls = '' } = Astro.props;
+---
+
+{
+  variant === 'inline' && (
+    <span class:list={['font-display tracking-[0.06em] leading-none text-cream whitespace-nowrap', cls]} aria-label="Grand Gallery Lisboa">
+      GRAND GALLERY
+    </span>
+  )
+}
+{
+  variant === 'stacked' && (
+    <span class:list={['inline-flex flex-col items-center text-cream', cls]} aria-label="Grand Gallery Lisboa">
+      <span class="font-display leading-[0.85] tracking-[0.02em]" data-split>GRAND</span>
+      <span class="font-display leading-[0.85] tracking-[0.02em]" data-split>GALLERY</span>
+      <span class="mt-[0.35em] text-[0.14em] font-medium tracking-[0.6em] text-white">LISBOA</span>
+    </span>
+  )
+}
+{
+  variant === 'mono' && (
+    <span class:list={['font-display leading-none text-cream', cls]} aria-label="Grand Gallery">
+      GG
+    </span>
+  )
+}

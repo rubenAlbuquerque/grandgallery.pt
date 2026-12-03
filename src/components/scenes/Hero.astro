@@ -1,0 +1,133 @@
+---
+import { Image } from 'astro:assets';
+import Wordmark from '../Wordmark.astro';
+import Countdown from '../Countdown.astro';
+import { dict, path, type Locale } from '@/i18n';
+import { chapters, chapterName, heroMedia, nextChapter } from '@/config/site';
+import { photo } from '@/lib/photos';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = dict(locale);
+const bySlug = new Map(chapters.map((c) => [c.slug, c]));
+const waitlistHref = path(locale, '/waitlist');
+---
+
+<section id="home" data-scene data-hero class="relative isolate flex min-h-[100svh] flex-col overflow-hidden pt-20">
+  <!-- Full-bleed background carousel: photos (and videos) from the themes we run -->
+  <div class="absolute inset-0 -z-10" data-hero-carousel>
+    {
+      heroMedia.map((m, i) => (
+        <div class:list={['absolute inset-0 transition-opacity duration-[1600ms] ease-out', i === 0 ? 'opacity-100' : 'opacity-0']} data-hero-slide={i} data-chapter-label={chapterName(bySlug.get(m.chapter)!, locale)}>
+          {m.type === 'image' ? (
+            <Image
+              src={photo(m.photo)}
+              alt=""
+              class="kenburns h-full w-full object-cover"
+              style={`object-position:${m.pos ?? '50% 50%'}`}
+              widths={[640, 1024, 1600, 2000]}
+              sizes="100vw"
+              loading={i === 0 ? 'eager' : 'lazy'}
+              fetchpriority={i === 0 ? 'high' : 'auto'}
+            />
+          ) : (
+            <video class="h-full w-full object-cover" src={m.src} poster={m.poster} muted playsinline loop preload={i === 0 ? 'auto' : 'none'} />
+          )}
+        </div>
+      ))
+    }
+  </div>
+  <div class="absolute inset-0 -z-10 bg-gradient-to-b from-ink/60 via-ink/55 to-ink" aria-hidden="true"></div>
+  <div class="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(11,9,7,0.15),rgba(11,9,7,0.7))]" aria-hidden="true"></div>
+
+  <div class="mx-auto flex w-full max-w-[1400px] flex-1 flex-col items-center justify-center px-4 text-center sm:px-8">
+    <p class="label mb-6 text-sm text-gold" data-hero-fade>{t.hero.eyebrow}</p>
+    <h1 class="text-[clamp(4rem,min(16vw,17vh),12rem)]">
+      <Wordmark variant="stacked" />
+      <span class="sr-only"> — {t.hero.seoH1}</span>
+    </h1>
+    <p class="display mt-6 max-w-3xl text-[clamp(1.6rem,3.2vw,2.6rem)]" data-hero-fade>{t.hero.tagline}</p>
+    <p class="mt-4 max-w-xl text-mist" data-hero-fade>{t.hero.sub}</p>
+    <div class="mt-8 flex flex-col items-center gap-3 sm:flex-row" data-hero-fade>
+      <a href={waitlistHref} class="btn btn-primary" data-track="cta_join" data-track-props='{"where":"hero"}'>{t.hero.cta}</a>
+      <a href="#chapters" class="btn btn-ghost" data-scene-link="chapters" data-scene-label={`${t.nav.chapters} — 04`}>{t.hero.cta2}</a>
+    </div>
+    <p class="mt-5 hidden text-sm text-mist" data-counter={t.hero.counter}></p>
+  </div>
+
+  <div class="mx-auto mb-8 flex w-full max-w-[1400px] flex-col items-center justify-between gap-6 px-4 sm:flex-row sm:px-8" data-hero-fade>
+    <div class="text-left">
+      <p class="label text-xs text-brand-fg">{t.chapters.next}</p>
+      <p class="display text-2xl">{chapterName(nextChapter, locale)}</p>
+    </div>
+    <Countdown date={nextChapter.date!} locale={locale} />
+    <div class="hidden flex-col items-end gap-2 sm:flex" aria-hidden="true">
+      <span class="label text-xs text-cream/80" data-hero-caption>{chapterName(bySlug.get(heroMedia[0]!.chapter)!, locale)}</span>
+      <span class="flex gap-1.5">
+        {heroMedia.map((_, i) => <span class:list={['h-0.5 w-5 rounded-full transition-colors duration-500', i === 0 ? 'bg-cream' : 'bg-cream/25']} data-hero-dot={i} />)}
+      </span>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* Slow zoom on the active slide (Ken Burns). */
+  [data-hero-slide].opacity-100 :global(.kenburns) {
+    animation: kenburns 9s ease-out both;
+  }
+  @keyframes kenburns {
+    from { transform: scale(1.12); }
+    to { transform: scale(1); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-hero-slide] :global(.kenburns) { animation: none; }
+  }
+</style>
+
+<script>
+  // Full-bleed crossfade every few seconds; pauses off-screen; videos play only while active.
+  const root = document.querySelector<HTMLElement>('[data-hero-carousel]');
+  if (root) {
+    const slides = Array.from(root.querySelectorAll<HTMLElement>('[data-hero-slide]'));
+    const dots = Array.from(document.querySelectorAll<HTMLElement>('[data-hero-dot]'));
+    const caption = document.querySelector<HTMLElement>('[data-hero-caption]');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let i = 0;
+    let visible = true;
+    let timer: number | undefined;
+
+    const video = (s: HTMLElement) => s.querySelector('video');
+    const show = (n: number) => {
+      slides.forEach((s, j) => {
+        const on = j === n;
+        s.classList.toggle('opacity-100', on);
+        s.classList.toggle('opacity-0', !on);
+        const v = video(s);
+        if (v) on && visible ? v.play().catch(() => {}) : v.pause();
+      });
+      dots.forEach((d, j) => {
+        d.classList.toggle('bg-cream', j === n);
+        d.classList.toggle('bg-cream/25', j !== n);
+      });
+      if (caption) caption.textContent = slides[n]!.dataset.chapterLabel ?? '';
+    };
+    const schedule = () => {
+      window.clearTimeout(timer);
+      if (reduced || slides.length < 2 || !visible) return;
+      const v = video(slides[i]!);
+      const ms = v && Number.isFinite(v.duration) ? Math.min(v.duration * 1000, 12000) : 5500;
+      timer = window.setTimeout(() => {
+        i = (i + 1) % slides.length;
+        show(i);
+        schedule();
+      }, ms);
+    };
+    new IntersectionObserver(([e]) => {
+      visible = !!e?.isIntersecting;
+      show(i);
+      schedule();
+    }).observe(root);
+  }
+</script>

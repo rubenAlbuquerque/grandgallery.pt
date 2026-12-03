@@ -1,0 +1,119 @@
+---
+import Admin from '@/layouts/Admin.astro';
+import { and, desc, eq, ilike, or, count, type SQL } from 'drizzle-orm';
+import { isAdmin } from '@/lib/admin';
+import { getDb } from '@/lib/db/client';
+import { waitlistEntries } from '@/lib/db/schema';
+import { allPositions } from '@/lib/waitlist';
+import { sheetsEnabled } from '@/lib/sheets';
+export const prerender = false;
+if (!isAdmin(Astro)) return Astro.redirect('/admin/login');
+
+const p = Astro.url.searchParams;
+const status = p.get('status') ?? '';
+const promoter = p.get('promoter') ?? '';
+const source = p.get('source') ?? '';
+const search = (p.get('q') ?? '').trim();
+const page = Math.max(1, Number(p.get('page') ?? 1) || 1);
+const PER = 50;
+
+const where: SQL[] = [];
+if (['pending', 'confirmed', 'unsubscribed'].includes(status)) where.push(eq(waitlistEntries.status, status));
+if (promoter) where.push(eq(waitlistEntries.wantsPromoter, promoter === '1'));
+if (source) where.push(eq(waitlistEntries.utmSource, source));
+if (p.get('flagged')) where.push(eq(waitlistEntries.flagged, true));
+if (search) {
+  const like = `%${search.replace(/[%_]/g, '\\$&')}%`;
+  where.push(or(ilike(waitlistEntries.name, like), ilike(waitlistEntries.emailRaw, like), ilike(waitlistEntries.refCode, like))!);
+}
+const cond = where.length ? and(...where) : undefined;
+
+const db = await getDb();
+const [rows, totalRow, positions] = await Promise.all([
+  db.select().from(waitlistEntries).where(cond).orderBy(desc(waitlistEntries.createdAt)).limit(PER).offset((page - 1) * PER),
+  db.select({ n: count() }).from(waitlistEntries).where(cond),
+  allPositions(),
+]);
+const total = Number(totalRow[0]?.n ?? 0);
+const pages = Math.max(1, Math.ceil(total / PER));
+const qs = (patch: Record<string, string | number>) => {
+  const u = new URLSearchParams(p);
+  for (const [k, v] of Object.entries(patch)) v === '' ? u.delete(k) : u.set(k, String(v));
+  return `?${u}`;
+};
+const sheetsOn = sheetsEnabled();
+const sheetsMsg = (<Record<string, string>>{
+  ok: `Google Sheets sincronizado (${Number(p.get('n')) || 0} linhas).`,
+  error: 'A sincronização com o Google Sheets falhou. Vê os logs da função na Netlify; a sincronização horária volta a tentar.',
+  off: 'Google Sheets não configurado (SHEETS_WEBHOOK_URL / SHEETS_SECRET).',
+})[p.get('sheets') ?? ''];
+const dt = new Intl.DateTimeFormat('pt-PT', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Lisbon' });
+---
+
+<Admin title="Waitlist" authed>
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <h1 class="display text-5xl">Waitlist <span class="text-2xl text-mist">{total}</span></h1>
+    <div class="flex flex-wrap gap-3">
+      {sheetsOn && (
+        <form method="post" action="/api/admin/sheets-sync">
+          <button class="btn btn-ghost">Sincronizar Google Sheets</button>
+        </form>
+      )}
+      <a href="/api/admin/export.csv" class="btn btn-ghost">Exportar CSV (tudo)</a>
+    </div>
+  </div>
+  {sheetsMsg && <p class="mt-4 text-sm text-mist" role="status">{sheetsMsg}</p>}
+
+  <form method="get" class="mt-8 grid gap-3 sm:grid-cols-5">
+    <input name="q" value={search} placeholder="Nome, email ou código" class="field sm:col-span-2" />
+    <select name="status" class="field">
+      <option value="">Todos os estados</option>
+      <option value="confirmed" selected={status === 'confirmed'}>Confirmados</option>
+      <option value="pending" selected={status === 'pending'}>Por confirmar</option>
+      <option value="unsubscribed" selected={status === 'unsubscribed'}>Saíram</option>
+    </select>
+    <select name="promoter" class="field">
+      <option value="">Promoters e não promoters</option>
+      <option value="1" selected={promoter === '1'}>Só promoters</option>
+      <option value="0" selected={promoter === '0'}>Sem promoters</option>
+    </select>
+    <button class="btn btn-primary">Filtrar</button>
+  </form>
+  <p class="mt-3 text-sm"><a class="text-mist underline" href={qs({ flagged: p.get('flagged') ? '' : '1', page: 1 })}>{p.get('flagged') ? 'Mostrar todos' : 'Só sinalizados (possível self-referral)'}</a></p>
+
+  <div class="mt-6 overflow-x-auto rounded-2xl border border-line">
+    <table class="w-full min-w-[900px] text-left text-sm">
+      <thead class="bg-ink-2 text-mist">
+        <tr><th class="p-3">#</th><th>Nome</th><th>Email</th><th>Telemóvel</th><th>Estado</th><th>Promoter</th><th>Capítulo</th><th>Origem</th><th class="text-right">Amigos</th><th class="p-3">Inscrito</th></tr>
+      </thead>
+      <tbody>
+        {rows.length === 0 && <tr><td colspan="10" class="p-4 text-mist">Sem resultados.</td></tr>}
+        {
+          rows.map((r) => {
+            const pos = positions.get(r.id);
+            return (
+              <tr class="border-t border-line">
+                <td class="p-3 font-mono">{pos?.position ?? '—'}</td>
+                <td>{r.name}{r.flagged && <span class="ml-2 rounded bg-[#ff6b6b]/20 px-1.5 text-xs text-[#ff8f8f]">flag</span>}</td>
+                <td class="text-mist">{r.emailRaw}</td>
+                <td class="text-mist">{r.phone ?? '—'}</td>
+                <td>{r.status === 'confirmed' ? '✓' : r.status === 'pending' ? '…' : '×'} <span class="text-mist">{r.status}</span></td>
+                <td class="text-mist">{r.wantsPromoter ? 'Sim' : '—'}</td>
+                <td class="text-mist">{r.favoriteChapter ?? '—'}</td>
+                <td class="text-mist">{r.utmSource ?? (r.referredBy ? 'referral' : '—')}</td>
+                <td class="text-right">{pos?.refs ?? 0}</td>
+                <td class="p-3 text-mist">{dt.format(r.createdAt)}</td>
+              </tr>
+            );
+          })
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <nav class="mt-6 flex items-center justify-between text-sm" aria-label="Paginação">
+    {page > 1 ? <a class="btn btn-ghost !min-h-10" href={qs({ page: page - 1 })}>← Anterior</a> : <span />}
+    <span class="text-mist">Página {page} de {pages}</span>
+    {page < pages ? <a class="btn btn-ghost !min-h-10" href={qs({ page: page + 1 })}>Seguinte →</a> : <span />}
+  </nav>
+</Admin>

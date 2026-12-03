@@ -1,0 +1,381 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import type { Dict } from '@/i18n/en';
+import { instagramUrl, normalizeInstagram } from '@/lib/instagram';
+import { site } from '@/config/site';
+import { buildPhone, countryOptions, DEFAULT_COUNTRY, DIAL } from '@/lib/phone';
+
+type Props = {
+  locale: 'en' | 'pt';
+  t: Dict['waitlist'];
+  /** Chapter the list is for; `?chapter=` in the URL overrides it (attribution only). */
+  defaultChapter: string;
+  turnstileSiteKey?: string;
+  privacyHref: string;
+};
+
+
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (el: HTMLElement, opts: Record<string, unknown>) => string;
+      reset: (id?: string) => void;
+    };
+  }
+}
+
+// Cloudflare's documented always-pass site key, used when none is configured (dev).
+const TEST_SITE_KEY = '1x00000000000000000000AA';
+
+function useTurnstile(siteKey: string, locale: string) {
+  const ref = useRef<HTMLDivElement>(null);
+  const widget = useRef<string | null>(null);
+  const [token, setToken] = useState<string>('');
+  useEffect(() => {
+    let cancelled = false;
+    const render = () => {
+      if (cancelled || !ref.current || !window.turnstile || widget.current) return;
+      widget.current = window.turnstile.render(ref.current, {
+        sitekey: siteKey,
+        theme: 'dark',
+        language: locale,
+        appearance: 'interaction-only',
+        callback: (t: string) => setToken(t),
+        'expired-callback': () => setToken(''),
+        'error-callback': () => setToken(''),
+      });
+    };
+    if (window.turnstile) render();
+    else {
+      const id = 'cf-turnstile-script';
+      let s = document.getElementById(id) as HTMLScriptElement | null;
+      if (!s) {
+        s = document.createElement('script');
+        s.id = id;
+        s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        s.async = true;
+        document.head.appendChild(s);
+      }
+      s.addEventListener('load', render);
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [siteKey, locale]);
+  const reset = () => {
+    setToken('');
+    if (widget.current) window.turnstile?.reset(widget.current);
+  };
+  return { ref, token, reset };
+}
+
+function readAttribution() {
+  const q = new URLSearchParams(location.search);
+  let ref = q.get('ref') ?? '';
+  if (!ref) {
+    const m = document.cookie.match(/(?:^|; )gg_ref=([a-z0-9]{4,16})/);
+    ref = m?.[1] ?? '';
+  }
+  return {
+    ref,
+    utm: { source: q.get('utm_source') ?? '', medium: q.get('utm_medium') ?? '', campaign: q.get('utm_campaign') ?? '', content: q.get('utm_content') ?? '' },
+    referrer: document.referrer && !document.referrer.startsWith(location.origin) ? document.referrer : '',
+  };
+}
+
+const track = (event: string, props?: Record<string, string>) => {
+  try {
+    const w = window as unknown as { plausible?: (e: string, o?: object) => void; gtag?: (...args: unknown[]) => void };
+    w.plausible?.(event, props ? { props } : undefined);
+    w.gtag?.('event', event, props ?? {});
+  } catch {
+    /* ignore */
+  }
+};
+
+type Problem = 'missing' | 'invalid';
+
+export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteKey, privacyHref }: Props) {
+  const f = t.form;
+  const r = t.rules;
+  const [promoter, setPromoter] = useState(false);
+  const [igRaw, setIgRaw] = useState('');
+  const igHandle = normalizeInstagram(igRaw);
+  // Shown while typing; a trailing dot is allowed so "ana." on the way to "ana.silva" doesn't flash an error.
+  const igBadLive = !!igRaw.trim() && !normalizeInstagram(igRaw.replace(/\.$/, ''));
+  const [country, setCountry] = useState(DEFAULT_COUNTRY);
+  // Built in the browser only: country names come from Intl, which may differ between Node and the browser.
+  const [countries, setCountries] = useState<ReturnType<typeof countryOptions>>([]);
+  useEffect(() => setCountries(countryOptions(locale)), [locale]);
+  const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
+  const [error, setError] = useState('');
+  const [sentTo, setSentTo] = useState('');
+  const [invalid, setInvalid] = useState<Record<string, Problem>>({});
+  const ts = useTurnstile(turnstileSiteKey || TEST_SITE_KEY, locale);
+  const doneRef = useRef<HTMLDivElement>(null);
+  const chapter = useRef(defaultChapter);
+
+  useEffect(() => {
+    const q = new URLSearchParams(location.search).get('chapter');
+    if (q && /^[a-z0-9-]{2,40}$/.test(q)) chapter.current = q;
+    track('waitlist_view');
+  }, []);
+
+  useEffect(() => {
+    if (state === 'done') doneRef.current?.focus();
+  }, [state]);
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const data = new FormData(form);
+    // 'missing' = empty required field, 'invalid' = filled in but wrong. Keys in page order: the first one gets focus.
+    const bad: Record<string, Problem> = {};
+    const email = String(data.get('email') ?? '').trim();
+    const phoneTyped = String(data.get('phone') ?? '').trim();
+    const phone = buildPhone(country, phoneTyped); // "+351 912345678"
+    const instagramRaw = String(data.get('instagram') ?? '').trim();
+    const instagram = promoter ? normalizeInstagram(instagramRaw) : null;
+    if (!String(data.get('name') ?? '').trim()) bad.name = 'missing';
+    if (!email) bad.email = 'missing';
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) bad.email = 'invalid';
+    if (!phoneTyped) bad.phone = 'missing';
+    else if (!phone) bad.phone = 'invalid';
+    if (!data.get('ageConfirm')) bad.ageConfirm = 'missing';
+    if (!data.get('consent')) bad.consent = 'missing';
+    if (promoter && !instagram) bad.instagram = instagramRaw ? 'invalid' : 'missing';
+    setInvalid(bad);
+    if (Object.keys(bad).length) {
+      setError('');
+      form.querySelector<HTMLElement>(`[name="${Object.keys(bad)[0]}"]`)?.focus();
+      return;
+    }
+    if (!ts.token) {
+      setError(f.errorCaptcha);
+      return;
+    }
+    setState('sending');
+    setError('');
+    try {
+      const res = await fetch('/api/waitlist/join', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          wantsPromoter: promoter,
+          name: data.get('name'),
+          email,
+          phone, // already "+<country code> <number>"
+          instagram: instagram || undefined,
+          favoriteChapter: chapter.current || undefined,
+          consent: true,
+          ageConfirm: true,
+          marketing: !!data.get('marketing'),
+          locale,
+          website: data.get('website') || undefined,
+          turnstileToken: ts.token,
+          ...readAttribution(),
+        }),
+      });
+      if (res.ok) {
+        setSentTo(email);
+        setState('done');
+        track('waitlist_submit', { chapter: chapter.current, promoter: String(promoter) });
+        return;
+      }
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      setError(body.error === 'rate' ? f.errorRate : body.error === 'captcha' ? f.errorCaptcha : f.errorGeneric);
+    } catch {
+      setError(f.errorGeneric);
+    }
+    ts.reset();
+    setState('idle');
+  }
+
+  if (state === 'done') {
+    return (
+      <div ref={doneRef} tabIndex={-1} role="status" className="rounded-[2rem] border border-line bg-ink-2/80 p-8 text-center outline-none sm:p-12">
+        <div className="mx-auto mb-6 grid h-16 w-16 place-items-center rounded-full bg-accent text-2xl text-on-accent" aria-hidden="true">✓</div>
+        <h3 className="display text-4xl sm:text-5xl">{t.done.title}</h3>
+        <p className="mx-auto mt-4 max-w-md text-mist">{t.done.text}</p>
+        <p className="mt-6 text-sm text-mist/70">{t.done.hint}</p>
+        {sentTo && (
+          <p className="mt-2 text-sm text-mist/70">
+            {t.done.sentTo.split('{email}')[0]}
+            <span className="break-all font-semibold text-cream">{sentTo}</span>
+            {t.done.sentTo.split('{email}')[1]}
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  const err = (k: string) => (invalid[k] ? 'border-[#ff6b6b]' : '');
+  const box = 'mt-0.5 h-5 w-5 shrink-0 accent-[var(--accent)]';
+  return (
+    <form noValidate onSubmit={onSubmit} className="space-y-4 rounded-[2rem] border border-line bg-ink-2/70 p-6 backdrop-blur-xl sm:p-8" aria-describedby="wl-error">
+      <label className="block">
+        <span className="mb-1.5 block text-sm text-mist">{f.name}</span>
+        <input name="name" autoComplete="name" required maxLength={80} className={`field ${err('name')}`} aria-invalid={!!invalid.name} />
+        {invalid.name && <span className="mt-1 block text-xs text-[#ff8f8f]">{f.required}</span>}
+      </label>
+      <label className="block">
+        <span className="mb-1.5 block text-sm text-mist">{f.email}</span>
+        <input name="email" type="email" inputMode="email" autoComplete="email" required maxLength={254} className={`field ${err('email')}`} aria-invalid={!!invalid.email} />
+        {invalid.email && <span className="mt-1 block text-xs text-[#ff8f8f]">{invalid.email === 'missing' ? f.required : f.invalidEmail}</span>}
+      </label>
+      <div>
+        <label htmlFor="wl-phone" className="mb-1.5 block text-sm text-mist">{f.phone}</label>
+        <div className="flex gap-2">
+          {/* Country code: a native <select> (best on phones), shown compactly as "+351 ▾" */}
+          <div className={`field relative flex w-28 shrink-0 items-center justify-between !pr-3 ${err('phone')}`}>
+            <span aria-hidden="true" className="text-cream">+{DIAL[country]}</span>
+            <span aria-hidden="true" className="text-xs text-mist">▾</span>
+            <select
+              name="phoneCountry"
+              value={country}
+              onChange={(e) => setCountry(e.target.value)}
+              autoComplete="tel-country-code"
+              aria-label={f.phoneCountry}
+              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+            >
+              {countries.length ? (
+                countries.map((c) => <option key={c.code} value={c.code}>{`${c.name} (+${c.dial})`}</option>)
+              ) : (
+                <option value={DEFAULT_COUNTRY}>{`${DEFAULT_COUNTRY} (+${DIAL[DEFAULT_COUNTRY]})`}</option>
+              )}
+            </select>
+          </div>
+          <input
+            id="wl-phone"
+            name="phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel-national"
+            required
+            maxLength={30}
+            placeholder={country === 'PT' ? '912 345 678' : ''}
+            className={`field min-w-0 flex-1 ${err('phone')}`}
+            aria-invalid={!!invalid.phone}
+            aria-describedby="phone-hint"
+          />
+        </div>
+        <span id="phone-hint" className={`mt-1 block text-xs ${invalid.phone ? 'text-[#ff8f8f]' : 'text-mist/70'}`}>
+          {invalid.phone === 'missing' ? f.required : invalid.phone === 'invalid' ? f.invalidPhone : promoter ? f.phonePromoterHint : f.phoneHint}
+        </span>
+      </div>
+
+      {/* Honeypot (bots fill it, humans never see it) */}
+      <div aria-hidden="true" className="absolute left-[-9999px] h-0 w-0 overflow-hidden">
+        <label>
+          Website <input name="website" tabIndex={-1} autoComplete="off" />
+        </label>
+      </div>
+
+      <div className="space-y-3 pt-2 text-sm">
+        <label className="flex items-start gap-3">
+          <input type="checkbox" name="ageConfirm" required className={box} aria-invalid={!!invalid.ageConfirm} />
+          <span className={invalid.ageConfirm ? 'text-[#ff8f8f]' : 'text-mist'}>{f.ageConfirm}</span>
+        </label>
+        <label className="flex items-start gap-3">
+          <input type="checkbox" name="consent" required className={box} aria-invalid={!!invalid.consent} />
+          <span className={invalid.consent ? 'text-[#ff8f8f]' : 'text-mist'}>
+            <a href={privacyHref} target="_blank" className="underline decoration-gold underline-offset-4 hover:text-cream">
+              {f.consent}
+            </a>
+          </span>
+        </label>
+        <label className="flex items-start gap-3">
+          <input type="checkbox" name="marketing" defaultChecked className={box} />
+          <span className="text-mist">{f.marketing}</span>
+        </label>
+
+        {/* Promoter: last option; ticking it reveals the Instagram field below and the conditions under the button */}
+        <label className="flex cursor-pointer items-start gap-3">
+          <input type="checkbox" name="wantsPromoter" checked={promoter} onChange={(e) => setPromoter(e.target.checked)} className={box} aria-controls="promoter-instagram promoter-conditions" />
+          <span>
+            <span className={promoter ? 'block font-semibold text-cream' : 'block text-cream'}>{f.promoter}</span>
+            <span className="mt-0.5 block text-xs text-mist/80">{f.promoterHint}</span>
+          </span>
+        </label>
+
+        {promoter && (
+          <label id="promoter-instagram" className="block rounded-2xl border border-accent bg-ink/60 p-4">
+            <span className="mb-1.5 block text-sm text-cream">{f.instagram}</span>
+            <input
+              name="instagram"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+              maxLength={120}
+              placeholder="@"
+              value={igRaw}
+              onChange={(e) => {
+                setIgRaw(e.target.value);
+                if (invalid.instagram) setInvalid(({ instagram: _, ...rest }) => rest);
+              }}
+              className={`field ${invalid.instagram || igBadLive ? 'border-[#ff6b6b]' : ''}`}
+              aria-invalid={!!invalid.instagram || igBadLive}
+              aria-describedby="instagram-hint"
+            />
+            <span id="instagram-hint" className={`mt-1 block text-xs ${invalid.instagram || igBadLive ? 'text-[#ff8f8f]' : 'text-mist/70'}`}>
+              {invalid.instagram === 'missing' ? f.required : invalid.instagram || igBadLive ? f.invalidInstagram : f.instagramHint}
+            </span>
+            {/* Instagram can't be checked from our server (it shows a login wall), so the person checks it themselves */}
+            {igHandle && !invalid.instagram && (
+              <span className="mt-1 block text-xs text-mist">
+                {f.instagramCheck.split('{link}')[0]}
+                <a href={instagramUrl(igHandle)} target="_blank" rel="noopener noreferrer" className="break-all text-cream underline decoration-gold underline-offset-4 hover:text-gold">
+                  instagram.com/{igHandle} ↗
+                </a>
+                {f.instagramCheck.split('{link}')[1]}
+              </span>
+            )}
+          </label>
+        )}
+      </div>
+
+      <div ref={ts.ref} className="min-h-0" />
+
+      {/* The list's own perk, right before the button */}
+      <p className="text-center text-lg font-semibold text-cream sm:text-xl">
+        {t.discountForm.split('{pct}%')[0]}
+        <span className="text-accent-fg">{site.earlyAccessDiscountPct}%</span>
+        {t.discountForm.split('{pct}%')[1]}
+      </p>
+
+      <p id="wl-error" role="alert" className="min-h-[1.25rem] text-sm text-[#ff8f8f]">
+        {error}
+      </p>
+
+      <button type="submit" disabled={state === 'sending'} className="btn btn-primary w-full disabled:opacity-60">
+        {state === 'sending' ? f.submitting : f.submit}
+      </button>
+
+      {promoter && (
+        <div id="promoter-conditions" className="space-y-4 border-t border-line pt-4 text-sm">
+          <div>
+            <p className="label text-xs text-gold">{r.title}</p>
+            <p className="mt-1 text-xs text-mist/80">{f.promoterAccept}</p>
+          </div>
+          <div>
+            <p className="font-semibold text-cream">{r.earnTitle}</p>
+            <ul className="mt-1.5 list-disc space-y-1 pl-4 text-mist">
+              {r.earn.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <p className="font-semibold text-cream">{r.bannedTitle}</p>
+            <ul className="mt-1.5 list-disc space-y-1 pl-4 text-mist">
+              {r.banned.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>
+          </div>
+          <p className="text-xs text-mist/70">{r.note}</p>
+        </div>
+      )}
+    </form>
+  );
+}

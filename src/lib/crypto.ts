@@ -1,0 +1,59 @@
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { SESSION_SECRET } from 'astro:env/server';
+
+const DEV_SECRET = 'dev-only-secret-change-me';
+
+function secret(): string {
+  if (SESSION_SECRET) return SESSION_SECRET;
+  if (import.meta.env.PROD) throw new Error('SESSION_SECRET is not set');
+  return DEV_SECRET;
+}
+
+export function sha256(value: string): string {
+  return createHash('sha256').update(value).digest('hex');
+}
+
+/** IPs are never stored in clear: keyed hash so they can't be reversed with a rainbow table. */
+export function hashIp(ip: string | undefined): string | null {
+  if (!ip) return null;
+  return createHmac('sha256', secret()).update(`ip:${ip}`).digest('hex').slice(0, 32);
+}
+
+export function randomToken(bytes = 32): string {
+  return randomBytes(bytes).toString('base64url');
+}
+
+const REF_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789'; // no 0/o/1/l/i
+export function refCode(length = 7): string {
+  const buf = randomBytes(length);
+  let out = '';
+  for (let i = 0; i < length; i++) out += REF_ALPHABET[buf[i]! % REF_ALPHABET.length];
+  return out;
+}
+
+function sign(payload: string): string {
+  return createHmac('sha256', secret()).update(payload).digest('base64url');
+}
+
+/** Signed cookie value: base64url(json).signature */
+export function seal(data: Record<string, unknown>, maxAgeSeconds: number): string {
+  const body = Buffer.from(JSON.stringify({ ...data, exp: Math.floor(Date.now() / 1000) + maxAgeSeconds })).toString('base64url');
+  return `${body}.${sign(body)}`;
+}
+
+export function unseal<T extends Record<string, unknown>>(value: string | undefined): T | null {
+  if (!value) return null;
+  const [body, sig] = value.split('.');
+  if (!body || !sig) return null;
+  const expected = sign(body);
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  try {
+    const data = JSON.parse(Buffer.from(body, 'base64url').toString()) as T & { exp: number };
+    if (typeof data.exp !== 'number' || data.exp < Date.now() / 1000) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}

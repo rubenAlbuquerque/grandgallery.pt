@@ -1,0 +1,325 @@
+---
+import { Image } from 'astro:assets';
+import { dict, type Locale } from '@/i18n';
+import { chapters, chapterName, chapterTheme, experienceSlides, site } from '@/config/site';
+import { photo } from '@/lib/photos';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = dict(locale).experience;
+const bySlug = new Map(chapters.map((c) => [c.slug, c]));
+// Small vertical offsets give the strip a "mural" rhythm instead of a straight row.
+const offsets = ['0rem', '2.5rem', '-1rem', '1.5rem', '-2rem', '1rem'];
+---
+
+<section id="experience" data-scene class="relative overflow-hidden border-t border-line bg-ink-2/40 py-28 sm:py-36">
+  <div class="mx-auto max-w-[1400px] px-4 sm:px-8">
+    <p class="label mb-6 text-sm text-gold" data-reveal>03 — {t.label}</p>
+    <div class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+      <div>
+        <h2 class="display max-w-3xl text-[clamp(2.4rem,5vw,4.5rem)]" data-reveal>{t.title}</h2>
+        <p class="mt-4 max-w-xl text-mist" data-reveal>{t.sub}</p>
+      </div>
+      <p class="label text-xs text-mist/70" aria-hidden="true" data-reveal>← {t.dragHint} →</p>
+    </div>
+  </div>
+
+  <!-- Party mural: moves on its own; drag with the mouse, swipe with a finger, or scroll sideways on a trackpad. -->
+  <div class="relative mt-14 cursor-grab touch-pan-y select-none overflow-hidden py-10 active:cursor-grabbing" role="region" aria-roledescription="carousel" aria-label={t.title} data-mural>
+    <div class="flex w-max items-center will-change-transform" data-mural-track>
+      {
+        [0, 1].map((copy) =>
+          experienceSlides.map((s, i) => {
+            const c = s.chapter ? bySlug.get(s.chapter) : undefined;
+            return (
+              <figure class="relative mr-4 h-[clamp(18rem,52vh,32rem)] shrink-0 sm:mr-6" style={`aspect-ratio:${s.ratio};transform:translateY(${offsets[i % offsets.length]})`} aria-hidden={copy === 1 ? 'true' : undefined}>
+                <div class="h-full w-full overflow-hidden rounded-[1.5rem] border border-line">
+                  <Image src={photo(s.photo)} alt={copy === 0 ? s.alt[locale] : ''} draggable="false" class="pointer-events-none h-full w-full object-cover" style={`object-position:${s.pos ?? '50% 50%'}`} widths={[400, 700, 1000]} sizes="(min-width: 1024px) 40vw, 80vw" loading="lazy" />
+                </div>
+                {(c || s.caption) && (
+                  <figcaption class="pointer-events-none absolute inset-x-0 bottom-0 rounded-b-[1.5rem] bg-gradient-to-t from-ink/85 to-transparent p-4 pt-10">
+                    {c && (
+                      <span class="label rounded-full px-2.5 py-1 text-[0.65rem]" style={`background:${c.accent};color:${chapterTheme(c).onAccent}`}>
+                        {chapterName(c, locale)}
+                      </span>
+                    )}
+                    {s.caption && <p class="mt-2 text-sm text-cream">{s.caption[locale]}</p>}
+                  </figcaption>
+                )}
+              </figure>
+            );
+          }),
+        )
+      }
+    </div>
+  </div>
+
+  <div class="mx-auto max-w-[1400px] px-4 sm:px-8">
+    <!-- You're the controller: compact and interactive. Tap a feature (or swipe the phone) to change the screen. -->
+    <div class="mt-12 grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-20" data-controller>
+      <div>
+        <p class="label mb-4 text-sm text-gold" data-reveal>{t.controllerLabel}</p>
+        <h2 class="display text-[clamp(2rem,4vw,3.4rem)]" data-reveal>{t.controllerTitle}</h2>
+        <p class="mt-3 text-sm text-mist" data-reveal>{site.appDemoVideo ? '' : t.controllerHint}</p>
+        <div class="mt-8 grid gap-2 sm:grid-cols-2" role="tablist" aria-label={t.controllerTitle} data-reveal>
+          {
+            t.features.map((f, i) => (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={i === 0 ? 'true' : 'false'}
+                tabindex={i === 0 ? 0 : -1}
+                class="group rounded-2xl border border-line p-4 text-left transition-colors hover:border-cream/40 aria-selected:border-accent aria-selected:bg-ink-3"
+                data-feature={i}
+              >
+                <span class="flex items-baseline gap-3">
+                  <span class="label text-xs text-accent-fg">0{i + 1}</span>
+                  <span class="text-lg font-semibold text-cream">{f.t}</span>
+                </span>
+                <span class="mt-1 block text-sm text-mist">{f.d}</span>
+              </button>
+            ))
+          }
+        </div>
+      </div>
+
+      <div class="mx-auto">
+        <div class="relative aspect-[9/19] w-[min(64vw,270px)] rounded-[2.6rem] border border-line bg-ink p-3 shadow-[0_40px_120px_-30px_var(--accent)]" data-phone>
+          <div class="absolute left-1/2 top-4 z-10 h-5 w-20 -translate-x-1/2 rounded-full bg-ink-3"></div>
+          <div class="relative h-full overflow-hidden rounded-[2rem] bg-gradient-to-b from-ink-3 to-ink">
+            {
+              site.appDemoVideo ? (
+                <video class="h-full w-full object-cover" src={site.appDemoVideo} muted playsinline loop autoplay preload="metadata" aria-label={t.controllerTitle} />
+              ) : (
+                t.features.map((f, i) => (
+                  <div class:list={['absolute inset-0 flex flex-col p-5 pt-12 transition-all duration-500', i === 0 ? 'opacity-100' : 'pointer-events-none translate-y-6 opacity-0']} data-screen={i} aria-hidden="true">
+                    <span class="label text-[0.6rem] text-gold">Grand Gallery · Live</span>
+                    <span class="display mt-2 text-2xl">{f.t}</span>
+                    {f.k === 'games' && (
+                      <div class="mt-auto grid grid-cols-2 gap-2">
+                        {['A', 'B', 'C', 'D'].map((x) => (
+                          <button type="button" tabindex="-1" class="grid h-16 place-items-center rounded-xl bg-ink-3 text-lg font-semibold text-cream transition-colors" data-pick>{x}</button>
+                        ))}
+                      </div>
+                    )}
+                    {f.k === 'reactions' && (
+                      <div class="relative mt-auto">
+                        <div class="pointer-events-none absolute inset-x-0 bottom-14 h-40" data-burst />
+                        <div class="flex justify-between text-3xl">
+                          {['🔥', '✨', '👑', '💃'].map((e) => <button type="button" tabindex="-1" class="transition-transform active:scale-125" data-react={e}>{e}</button>)}
+                        </div>
+                      </div>
+                    )}
+                    {f.k === 'livecam' && (
+                      <div class="mt-auto">
+                        <div class="harlequin grid aspect-[4/5] place-items-center rounded-xl border border-line">
+                          <button type="button" tabindex="-1" class="h-12 w-12 rounded-full border-4 border-accent transition-colors" data-rec />
+                        </div>
+                      </div>
+                    )}
+                    {f.k === 'jukebox' && (
+                      <ol class="mt-auto space-y-2 text-sm">
+                        {['01', '02', '03'].map((n, j) => (
+                          <li>
+                            <button type="button" tabindex="-1" class:list={['flex w-full items-center justify-between rounded-xl px-3 py-3 transition-colors', j === 0 ? 'bg-accent text-on-accent' : 'bg-ink-3']} data-track-pick>
+                              <span>{n} ♪</span>
+                              <span class="font-semibold">{['€6', '€4', '€2'][j]}</span>
+                            </button>
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                    {f.k === 'wallet' && (
+                      <button type="button" tabindex="-1" class="mt-auto rounded-2xl bg-cream p-4 text-left text-ink" data-stamp>
+                        <span class="font-display text-lg">GRAND GALLERY</span>
+                        <span class="mt-4 flex gap-1.5">
+                          {[1, 2, 3, 4, 5].map((n) => <span class:list={['h-6 w-6 rounded-full border-2 border-ink', n <= 3 && 'bg-accent']} data-dot />)}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                ))
+              )
+            }
+          </div>
+        </div>
+        {!site.appDemoVideo && <p class="mt-4 max-w-[270px] text-center text-xs text-mist/70">{t.appSoon}</p>}
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<script>
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- party mural: auto-drift + drag / swipe / sideways wheel ----------
+  const mural = document.querySelector<HTMLElement>('[data-mural]');
+  const track = mural?.querySelector<HTMLElement>('[data-mural-track]');
+  if (mural && track) {
+    const SPEED = 0.035; // px per ms of auto-drift
+    let x = 0; // current offset (negative = moved left)
+    let v = 0; // inertia velocity, px per ms
+    let half = track.scrollWidth / 2; // width of one copy of the list
+    let dragging = false;
+    let lastX = 0;
+    let lastT = 0;
+    let idleUntil = 0; // auto-drift resumes after this timestamp
+    let visible = false;
+    let prev = performance.now();
+
+    const wrap = () => {
+      if (half <= 0) return;
+      while (x <= -half) x += half;
+      while (x > 0) x -= half;
+    };
+    const paint = () => (track.style.transform = `translate3d(${x}px,0,0)`);
+    const pause = (ms = 2500) => (idleUntil = performance.now() + ms);
+
+    const frame = (now: number) => {
+      const dt = Math.min(now - prev, 64);
+      prev = now;
+      if (visible && !dragging) {
+        if (Math.abs(v) > 0.01) {
+          x += v * dt;
+          v *= Math.pow(0.94, dt / 16); // friction
+        } else if (!reduced && now > idleUntil) {
+          x -= SPEED * dt;
+        }
+        wrap();
+        paint();
+      }
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+
+    mural.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      v = 0;
+      lastX = e.clientX;
+      lastT = performance.now();
+      mural.setPointerCapture(e.pointerId);
+    });
+    mural.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const now = performance.now();
+      const dx = e.clientX - lastX;
+      x += dx;
+      v = dx / Math.max(now - lastT, 1);
+      lastX = e.clientX;
+      lastT = now;
+      wrap();
+      paint();
+    });
+    const end = () => {
+      if (!dragging) return;
+      dragging = false;
+      if (performance.now() - lastT > 80) v = 0; // held still before letting go: no fling
+      pause();
+    };
+    mural.addEventListener('pointerup', end);
+    mural.addEventListener('pointercancel', end);
+    // Trackpad / shift+wheel sideways scroll. Plain vertical wheel keeps scrolling the page.
+    mural.addEventListener(
+      'wheel',
+      (e) => {
+        const dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
+        if (!dx) return;
+        e.preventDefault();
+        x -= dx;
+        v = 0;
+        wrap();
+        paint();
+        pause();
+      },
+      { passive: false },
+    );
+    new IntersectionObserver(([e]) => (visible = !!e?.isIntersecting)).observe(mural);
+    // Image widths settle as they load; keep the loop length right.
+    const measure = () => (half = track.scrollWidth / 2);
+    window.addEventListener('resize', measure, { passive: true });
+    track.querySelectorAll('img').forEach((img) => img.addEventListener('load', measure, { once: true }));
+  }
+
+  // ---------- phone controller ----------
+  const ctrl = document.querySelector<HTMLElement>('[data-controller]');
+  if (ctrl) {
+    const tabs = Array.from(ctrl.querySelectorAll<HTMLButtonElement>('[data-feature]'));
+    const screens = Array.from(ctrl.querySelectorAll<HTMLElement>('[data-screen]'));
+    let current = 0;
+    const show = (n: number, focus = false) => {
+      current = (n + tabs.length) % tabs.length;
+      tabs.forEach((t, j) => {
+        t.setAttribute('aria-selected', j === current ? 'true' : 'false');
+        t.tabIndex = j === current ? 0 : -1;
+      });
+      screens.forEach((s) => {
+        const on = Number(s.dataset.screen) === current;
+        s.classList.toggle('opacity-0', !on);
+        s.classList.toggle('translate-y-6', !on);
+        s.classList.toggle('pointer-events-none', !on);
+        s.classList.toggle('opacity-100', on);
+      });
+      if (focus) tabs[current]!.focus();
+    };
+    tabs.forEach((t, i) => t.addEventListener('click', () => show(i)));
+    ctrl.addEventListener('keydown', (e) => {
+      if (!(e.target as HTMLElement).matches('[data-feature]')) return;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') (e.preventDefault(), show(current + 1, true));
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') (e.preventDefault(), show(current - 1, true));
+    });
+    // Swipe on the phone to change screen
+    const phone = ctrl.querySelector<HTMLElement>('[data-phone]');
+    let x0: number | null = null;
+    phone?.addEventListener('touchstart', (e) => (x0 = e.touches[0]!.clientX), { passive: true });
+    phone?.addEventListener('touchend', (e) => {
+      if (x0 === null) return;
+      const dx = e.changedTouches[0]!.clientX - x0;
+      if (Math.abs(dx) > 40) show(current + (dx < 0 ? 1 : -1));
+      x0 = null;
+    });
+
+    // Small interactions inside the mockup screens
+    ctrl.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach((b, _, all) =>
+      b.addEventListener('click', () =>
+        all.forEach((o) => {
+          o.classList.toggle('bg-accent', o === b);
+          o.classList.toggle('text-on-accent', o === b);
+          o.classList.toggle('bg-ink-3', o !== b);
+        }),
+      ),
+    );
+    ctrl.querySelectorAll<HTMLButtonElement>('[data-react]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const burst = ctrl.querySelector<HTMLElement>('[data-burst]');
+        if (!burst) return;
+        const s = document.createElement('span');
+        s.textContent = b.dataset.react!;
+        s.style.cssText = `position:absolute;bottom:0;left:${10 + Math.random() * 75}%;font-size:1.8rem;transition:transform 1.4s ease-out,opacity 1.4s ease-out`;
+        burst.appendChild(s);
+        requestAnimationFrame(() => {
+          s.style.transform = `translateY(-${110 + Math.random() * 40}px)`;
+          s.style.opacity = '0';
+        });
+        setTimeout(() => s.remove(), 1500);
+      }),
+    );
+    ctrl.querySelector<HTMLButtonElement>('[data-rec]')?.addEventListener('click', (e) => (e.currentTarget as HTMLElement).classList.toggle('bg-accent'));
+    ctrl.querySelectorAll<HTMLButtonElement>('[data-track-pick]').forEach((b, _, all) =>
+      b.addEventListener('click', () =>
+        all.forEach((o) => {
+          o.classList.toggle('bg-accent', o === b);
+          o.classList.toggle('text-on-accent', o === b);
+          o.classList.toggle('bg-ink-3', o !== b);
+        }),
+      ),
+    );
+    ctrl.querySelector<HTMLButtonElement>('[data-stamp]')?.addEventListener('click', (e) => {
+      const dots = Array.from((e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[data-dot]'));
+      const filled = dots.filter((d) => d.classList.contains('bg-accent')).length;
+      dots.forEach((d, j) => d.classList.toggle('bg-accent', j < (filled >= dots.length ? 0 : filled + 1)));
+    });
+  }
+</script>

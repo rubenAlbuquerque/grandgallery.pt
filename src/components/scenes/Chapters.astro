@@ -1,0 +1,208 @@
+---
+import { Image } from 'astro:assets';
+import Countdown from '../Countdown.astro';
+import { dict, path, type Locale } from '@/i18n';
+import { chapters, chapterName, chapterPhotos, chapterTheme, site } from '@/config/site';
+import { photo } from '@/lib/photos';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = dict(locale).chapters;
+const pt = locale === 'pt';
+const statusLabel = { next: t.next, soon: t.soon, past: t.past };
+const dateFmt = new Intl.DateTimeFormat(pt ? 'pt-PT' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Lisbon' });
+const waitlist = (slug: string) => `${path(locale, '/waitlist')}?chapter=${slug}`;
+const onSale = site.salesStatus === 'onSale' && !!site.shotgunUrl;
+---
+
+<section id="chapters" data-scene class="relative overflow-hidden border-t border-line py-28 sm:py-40">
+  <!-- Marquee of chapter names (always English) -->
+  <div class="pointer-events-none absolute inset-x-0 top-10 select-none overflow-hidden opacity-[0.07]" aria-hidden="true">
+    <div class="marquee display whitespace-nowrap text-[9rem] leading-none">
+      {[0, 1].map(() => <span class="pr-12">{chapters.map((c) => c.name.en).join(' · ')} · </span>)}
+    </div>
+  </div>
+
+  <div class="relative mx-auto max-w-[1400px] px-4 sm:px-8">
+    <p class="label mb-6 text-sm text-gold" data-reveal>04 — {t.label}</p>
+    <h2 class="display text-[clamp(2.8rem,7vw,6rem)]" data-reveal>{t.title}</h2>
+
+    <!-- Chapter Switcher -->
+    <div class="mt-12" data-switcher>
+      <div class="flex items-center gap-3">
+        <button type="button" class="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line hover:border-cream" data-prev aria-label={t.prev}>←</button>
+        <ul class="flex flex-1 snap-x gap-2 overflow-x-auto scroll-smooth py-1 [scrollbar-width:none]" role="tablist" aria-label={t.title} data-tablist>
+          {
+            chapters.map((c, i) => (
+              <li class="snap-center">
+                <button
+                  type="button"
+                  role="tab"
+                  id={`tab-${c.slug}`}
+                  aria-controls={`panel-${c.slug}`}
+                  aria-selected={i === 0 ? 'true' : 'false'}
+                  tabindex={i === 0 ? 0 : -1}
+                  class="whitespace-nowrap rounded-full border border-line px-4 py-2 text-sm text-mist transition-colors hover:text-cream aria-selected:border-transparent aria-selected:bg-cream aria-selected:text-ink"
+                  data-chapter={c.slug}
+                >
+                  {chapterName(c, locale)}
+                </button>
+              </li>
+            ))
+          }
+        </ul>
+        <button type="button" class="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line hover:border-cream" data-next aria-label={t.nextBtn}>→</button>
+      </div>
+
+      <!-- All panels share one grid cell: the stage grows to the tallest panel, so nothing is cut,
+           and hidden panels are inert so they never cover the active one. -->
+      <div class="relative mt-6 grid overflow-hidden rounded-[2rem] border border-line" data-stage>
+        {
+          chapters.map((c, i) => {
+            // The chapter's own colour stays inside its panel; buttons always use the brand colour.
+            const th = chapterTheme(c);
+            const img = chapterPhotos[c.slug];
+            return (
+              <article
+                id={`panel-${c.slug}`}
+                role="tabpanel"
+                aria-labelledby={`tab-${c.slug}`}
+                class:list={['col-start-1 row-start-1 grid bg-ink md:grid-cols-[1.05fr_1fr]', i !== 0 && 'invisible pointer-events-none']}
+                style={i !== 0 ? 'clip-path: inset(0 0 0 100%)' : 'clip-path: inset(0 0 0 0)'}
+                inert={i !== 0}
+                data-panel={c.slug}
+              >
+                <div class="relative aspect-[4/3] overflow-hidden bg-ink-2 md:aspect-auto md:min-h-[34rem]">
+                  {img && (
+                    <Image
+                      src={photo(img.photo)}
+                      alt={img.alt[locale]}
+                      class="absolute inset-0 h-full w-full object-cover"
+                      style={`object-position:${img.pos ?? '50% 50%'}`}
+                      widths={[480, 800, 1200, 1600]}
+                      sizes="(min-width: 768px) 52vw, 100vw"
+                      loading={i === 0 ? 'eager' : 'lazy'}
+                    />
+                  )}
+                  <div class="absolute inset-0 bg-gradient-to-t from-ink/80 via-transparent to-transparent md:bg-gradient-to-r md:from-transparent md:via-transparent md:to-ink/90" />
+                  <span class="label absolute left-6 top-6 rounded-full px-3 py-1 text-xs" style={`background:${th.accent};color:${th.onAccent}`}>{statusLabel[c.status]}</span>
+                </div>
+                <div class="relative flex flex-col justify-center gap-6 p-8 sm:p-12">
+                  <div>
+                    <p class="label text-sm" style={`color:${th.accentText}`}>{c.subtitle[locale]}</p>
+                    <h3 class="display mt-3 text-[clamp(2.4rem,4.5vw,4.2rem)]">{chapterName(c, locale)}</h3>
+                    <p class="mt-3 text-mist">{c.date ? `${dateFmt.format(new Date(c.date))} · Lisboa` : `${t.soon} · Lisboa`}</p>
+                  </div>
+
+                  <div class="flex flex-wrap items-end justify-between gap-6">
+                    {c.status === 'next' && c.date ? <Countdown date={c.date} locale={locale} /> : <p class="display text-3xl" style={`color:${th.accentText}`}>{t.soon}</p>}
+                    {c.status === 'next' && onSale ? (
+                      <a class="btn btn-primary" href={site.shotgunUrl} target="_blank" rel="noopener" data-track="tickets_click" data-track-props='{"where":"chapters"}'>
+                        {dict(locale).nav.tickets}
+                      </a>
+                    ) : (
+                      <a class="btn btn-primary" href={waitlist(c.slug)} data-track="cta_join" data-track-props={JSON.stringify({ where: 'chapters', chapter: c.slug })}>
+                        {t.want}
+                      </a>
+                    )}
+                  </div>
+
+                  <div>
+                    <p class="label text-xs text-gold">{t.dressCode}</p>
+                    <p class="mt-1 text-cream">{c.dressCode[locale]}</p>
+                  </div>
+                  <div>
+                    <p class="label text-xs text-gold">{t.room}</p>
+                    <p class="mt-1 text-mist">{t.roomHidden}</p>
+                  </div>
+                </div>
+              </article>
+            );
+          })
+        }
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { gsap } from 'gsap';
+  import { track } from '@/scripts/site';
+
+  const root = document.querySelector<HTMLElement>('[data-switcher]');
+  if (root) {
+    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-chapter]'));
+    const list = root.querySelector<HTMLElement>('[data-tablist]')!;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let current = 0;
+
+    const panelOf = (tab: HTMLElement) => root.querySelector<HTMLElement>(`[data-panel="${tab.dataset.chapter}"]`)!;
+    const hide = (p: HTMLElement) => {
+      p.classList.add('invisible', 'pointer-events-none');
+      p.inert = true;
+    };
+
+    // Centre the active tab inside the tab strip only (never scroll the page).
+    const centreTab = (tab: HTMLElement) => {
+      const left = tab.offsetLeft - list.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2;
+      list.scrollTo({ left, behavior: reduced ? 'auto' : 'smooth' });
+    };
+
+    const select = (i: number, focus = false) => {
+      i = (i + tabs.length) % tabs.length;
+      if (i === current) return;
+      const fromTab = tabs[current]!;
+      const toTab = tabs[i]!;
+      const from = panelOf(fromTab);
+      const to = panelOf(toTab);
+      const dir = i > current ? 1 : -1;
+      current = i;
+
+      tabs.forEach((t, j) => {
+        t.setAttribute('aria-selected', j === i ? 'true' : 'false');
+        t.tabIndex = j === i ? 0 : -1;
+      });
+      if (focus) toTab.focus({ preventScroll: true });
+      centreTab(toTab);
+
+      // Panels other than from/to stay hidden.
+      root.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => p !== from && p !== to && hide(p));
+      to.classList.remove('invisible', 'pointer-events-none');
+      to.inert = false;
+      to.style.zIndex = '2';
+      from.style.zIndex = '1';
+      from.inert = true;
+      from.classList.add('pointer-events-none');
+      if (reduced) {
+        to.style.clipPath = 'inset(0 0 0 0)';
+        hide(from);
+      } else {
+        gsap.killTweensOf([from, to]);
+        gsap.fromTo(to, { clipPath: dir > 0 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0%)', duration: 0.9, ease: 'expo.inOut', onComplete: () => hide(from) });
+        gsap.fromTo(to.querySelectorAll('h3, p, .btn'), { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, stagger: 0.03, ease: 'expo.out', delay: 0.35 });
+      }
+      track('chapter_switch', { chapter: toTab.dataset.chapter! });
+    };
+
+    tabs.forEach((t, i) => t.addEventListener('click', () => select(i)));
+    root.querySelector('[data-prev]')?.addEventListener('click', () => select(current - 1));
+    root.querySelector('[data-next]')?.addEventListener('click', () => select(current + 1));
+    root.addEventListener('keydown', (e) => {
+      if (!(e.target as HTMLElement).matches('[role=tab]')) return;
+      if (e.key === 'ArrowRight') select(current + 1, true);
+      if (e.key === 'ArrowLeft') select(current - 1, true);
+    });
+    // Swipe on the stage
+    let x0: number | null = null;
+    const stage = root.querySelector<HTMLElement>('[data-stage]');
+    stage?.addEventListener('touchstart', (e) => (x0 = e.touches[0]!.clientX), { passive: true });
+    stage?.addEventListener('touchend', (e) => {
+      if (x0 === null) return;
+      const dx = e.changedTouches[0]!.clientX - x0;
+      if (Math.abs(dx) > 50) select(current + (dx < 0 ? 1 : -1));
+      x0 = null;
+    });
+  }
+</script>

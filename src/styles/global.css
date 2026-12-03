@@ -1,0 +1,239 @@
+@import 'tailwindcss';
+@import '@fontsource/gloock/400.css';
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/bebas-neue/400.css';
+
+/* Animatable accent so the Chapter Switcher can tween the whole page's colour. */
+@property --accent {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #8e1b2e;
+}
+@property --accent-2 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #c9a45c;
+}
+@property --accent-text {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #d2566a;
+}
+
+@theme {
+  --color-ink: #0b0907;
+  --color-ink-2: #16120e;
+  --color-ink-3: #211b15;
+  --color-cream: #f6e1b8;
+  --color-gold: #c9a45c;
+  --color-mist: #bdb5a8;
+  --color-line: #2e261d;
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-accent-fg: var(--accent-text);
+  --color-on-accent: var(--accent-on);
+  --color-brand: var(--brand);
+  --color-brand-fg: var(--brand-text);
+  --color-on-brand: var(--brand-on);
+
+  --font-display: 'Gloock', 'Times New Roman', serif;
+  --font-label: 'Bebas Neue', 'Inter', sans-serif;
+  --font-sans: 'Inter', system-ui, sans-serif;
+
+  --ease-cine: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root {
+  color-scheme: dark;
+  /* Brand colour: change these three lines to recolour every button and highlight. */
+  --brand: #8e1b2e;
+  --brand-text: #d2566a;
+  --brand-on: #f6e1b8;
+  --accent: var(--brand);
+  --accent-text: var(--brand-text);
+  --accent-on: var(--brand-on);
+  --accent-2: #c9a45c;
+  transition: --accent 900ms var(--ease-cine), --accent-2 900ms var(--ease-cine), --accent-text 900ms var(--ease-cine);
+}
+
+html {
+  background: var(--color-ink);
+  color: var(--color-cream);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--color-ink);
+  min-height: 100dvh;
+  overflow-x: clip;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-on);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Film grain overlay */
+.grain::after {
+  content: '';
+  position: fixed;
+  inset: -50%;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 1.2s steps(6) infinite;
+}
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  20% { transform: translate(-4%, 3%); }
+  40% { transform: translate(3%, -2%); }
+  60% { transform: translate(-2%, -4%); }
+  80% { transform: translate(4%, 2%); }
+  100% { transform: translate(0, 0); }
+}
+
+/* Component classes live in the components layer so Tailwind utilities (hidden, sm:*, !px-*) can override them. */
+@layer components {
+/* Harlequin diamonds — submarca motif for Assalto ao Carnaval.
+   A gradient in the chapter colours, masked by a tile of touching diamonds. */
+.harlequin {
+  position: relative;
+  isolation: isolate;
+}
+.harlequin::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  opacity: 0.22;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='64'%3E%3Cpath d='M20 1L39 32L20 63L1 32Z'/%3E%3C/svg%3E") 0 0 / 40px 64px repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='64'%3E%3Cpath d='M20 1L39 32L20 63L1 32Z'/%3E%3C/svg%3E") 0 0 / 40px 64px repeat;
+}
+
+.label {
+  font-family: var(--font-label);
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+.display {
+  font-family: var(--font-display);
+  letter-spacing: 0.01em;
+  line-height: 0.95;
+  text-wrap: balance;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 3.25rem;
+  padding: 0 1.75rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.8rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  transition: transform 300ms var(--ease-out-expo), background-color 300ms, color 300ms, box-shadow 300ms;
+}
+.btn-primary {
+  background: var(--brand);
+  color: var(--brand-on);
+  box-shadow: 0 0 0 0 color-mix(in oklab, var(--brand) 50%, transparent);
+}
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 40px -8px color-mix(in oklab, var(--brand) 70%, transparent);
+}
+.btn-ghost {
+  border: 1px solid color-mix(in oklab, var(--color-cream) 35%, transparent);
+  color: var(--color-cream);
+}
+.btn-ghost:hover {
+  border-color: var(--color-cream);
+  background: color-mix(in oklab, var(--color-cream) 8%, transparent);
+}
+
+.field {
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.9rem 1rem;
+  border-radius: 0.9rem;
+  background: color-mix(in oklab, var(--color-ink-2) 85%, transparent);
+  border: 1px solid var(--color-line);
+  color: var(--color-cream);
+  transition: border-color 200ms, box-shadow 200ms;
+}
+.field::placeholder {
+  color: color-mix(in oklab, var(--color-mist) 60%, transparent);
+}
+.field:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 25%, transparent);
+}
+select.field {
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--color-gold) 50%), linear-gradient(135deg, var(--color-gold) 50%, transparent 50%);
+  background-position: calc(100% - 20px) 50%, calc(100% - 15px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+} /* end @layer components */
+
+/* Reveal-on-scroll baseline (GSAP animates from these). Without JS everything stays visible. */
+.js [data-reveal] {
+  opacity: 0;
+  transform: translateY(28px);
+}
+.js [data-reveal].is-in {
+  opacity: 1;
+  transform: none;
+  transition: opacity 900ms var(--ease-out-expo), transform 900ms var(--ease-out-expo);
+}
+
+/* Marquee */
+.marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee 40s linear infinite;
+}
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .grain::after { animation: none; }
+  .marquee { animation: none; }
+  .js [data-reveal] { opacity: 1; transform: none; }
+}

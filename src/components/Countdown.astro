@@ -1,0 +1,33 @@
+---
+import { dict, type Locale } from '@/i18n';
+
+interface Props {
+  date: string;
+  locale: Locale;
+  size?: 'sm' | 'md' | 'lg';
+}
+const { date, locale, size = 'sm' } = Astro.props;
+const t = dict(locale).countdown;
+const diff = Math.max(0, new Date(date).getTime() - Date.now());
+const days = Math.floor(diff / 864e5);
+const units = [
+  { k: 'd', label: t.days, v: String(days) },
+  { k: 'h', label: t.hours, v: '00' },
+  { k: 'm', label: t.minutes, v: '00' },
+  { k: 's', label: t.seconds, v: '00' },
+];
+const when = new Intl.DateTimeFormat(locale === 'pt' ? 'pt-PT' : 'en-GB', { dateStyle: 'full', timeZone: 'Europe/Lisbon' }).format(new Date(date));
+---
+
+<div data-countdown={date} role="timer" aria-label={`${t.until}: ${when}`}>
+  <ol class:list={['flex items-end', size === 'lg' ? 'gap-6 sm:gap-10' : size === 'md' ? 'gap-5 sm:gap-8' : 'gap-4']} aria-hidden="true">
+    {
+      units.map((u) => (
+        <li class="flex flex-col items-center">
+          <span class:list={['display tabular-nums', size === 'lg' ? 'text-6xl sm:text-8xl' : size === 'md' ? 'text-5xl sm:text-7xl' : 'text-3xl']} {...{ [`data-${u.k}`]: '' }}>{u.v}</span>
+          <span class="label mt-1 text-[0.65rem] text-mist">{u.label}</span>
+        </li>
+      ))
+    }
+  </ol>
+</div>
