@@ -1,70 +1,278 @@
 ---
+/**
+ * Promoters area (/promoters): approved promoters and the admin only.
+ * Live ranking for the current party, what the winner gets, prizes, commission per lot,
+ * payout dates and the promoter kit. Everything editable lives in promoterProgram (src/config/site.ts).
+ */
+import { Image } from 'astro:assets';
 import Base from '@/layouts/Base.astro';
-import { dict, path, type Locale } from '@/i18n';
+import { dict, fmt, path, type Locale } from '@/i18n';
+import { chapters, chapterName, nextChapter, promoterProgram, site } from '@/config/site';
 import { leaderboard } from '@/lib/promoters';
+import { promoterPath, type Entry } from '@/lib/waitlist';
+import { photo } from '@/lib/photos';
 
 interface Props {
   locale: Locale;
+  /** The signed-in promoter, or null for the admin. Everyone else never gets here (src/lib/promoter-access.ts). */
+  viewer: Entry | null;
+  /** The viewer's temporary session code: the first segment of their private URLs. */
+  code: string;
 }
-const { locale } = Astro.props;
+const { locale, viewer, code } = Astro.props;
 const t = dict(locale).promoters;
-const board = await leaderboard(20);
+const m = dict(locale).me;
+const board = await leaderboard(20, viewer?.id);
+const rows = [...board.top, ...(board.me ? [board.me] : [])];
 const rulesHref = path(locale, '/terms') + (locale === 'pt' ? '#programa-de-promotores' : '#promoter-program');
+const intl = locale === 'pt' ? 'pt-PT' : 'en-GB';
+const eur = (c: number) => new Intl.NumberFormat(intl, { style: 'currency', currency: 'EUR' }).format(c / 100);
+const day = (d: Date) => new Intl.DateTimeFormat(intl, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Lisbon' }).format(d);
+const payouts = chapters
+  .filter((c) => c.date && c.status !== 'past')
+  .map((c) => {
+    const party = new Date(c.date!);
+    return { name: chapterName(c, locale), party: day(party), payout: day(new Date(party.getTime() + promoterProgram.payoutDaysAfterEvent * 86_400_000)) };
+  });
+const kitPhotos = promoterProgram.kit.photos.map((key) => photo(key));
 // Cache headers are set by the page files (src/pages/promoters.astro): headers set inside a component come too late.
 ---
 
-<Base locale={locale} title={`${t.title} — Grand Gallery`} description={t.description}>
+<Base locale={locale} title={`${t.title} — Grand Gallery`} description={t.description} noindex noCta>
   <section class="relative isolate min-h-[100svh] overflow-hidden px-4 pb-24 pt-28 sm:px-8 sm:pt-36">
     <div class="harlequin absolute inset-0 -z-10 opacity-30" aria-hidden="true"></div>
     <div class="absolute inset-0 -z-10 bg-gradient-to-b from-ink/40 via-ink/90 to-ink" aria-hidden="true"></div>
 
-    <div class="mx-auto max-w-3xl">
+    <div class="mx-auto max-w-4xl">
       <p class="label text-sm text-accent-fg">{t.kicker}</p>
       <h1 class="display mt-4 text-5xl sm:text-7xl">{t.title}</h1>
-      <p class="mt-4 max-w-xl text-mist">{t.intro}</p>
 
-      <div class="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-[2rem] border border-line bg-line">
-        <div class="bg-ink p-6"><p class="text-sm text-mist">{t.statPromoters}</p><p class="display mt-2 text-4xl">{board.promoters}</p></div>
-        <div class="bg-ink p-6"><p class="text-sm text-mist">{t.statFriends}</p><p class="display mt-2 text-4xl text-accent-fg">{board.friends}</p></div>
-      </div>
+      {
+        (
+          <>
+            <p class="mt-4 max-w-xl text-mist">{fmt(t.intro, { party: chapterName(nextChapter, locale) })}</p>
+            {viewer && (
+              <a href={promoterPath(viewer, code)} class="mt-6 inline-block text-sm text-gold underline underline-offset-4 hover:text-cream">← {t.myPage}</a>
+            )}
 
-      <div class="mt-6 overflow-hidden rounded-[2rem] border border-line bg-ink-2/80">
-        {
-          board.top.length === 0 ? (
-            <p class="p-8 text-mist">{t.empty}</p>
-          ) : (
-            <table class="w-full text-left">
-              <thead class="label text-xs text-gold">
-                <tr>
-                  <th class="p-5 w-16">{t.colRank}</th>
-                  <th class="py-5">{t.colName}</th>
-                  <th class="p-5 text-right">{t.colFriends}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {board.top.map((r) => (
-                  <tr class="border-t border-line">
-                    <td class:list={['p-5 display text-2xl', r.rank <= 3 ? 'text-accent-fg' : 'text-mist']}>{r.rank}</td>
-                    <td class="py-5 text-lg">{r.name}</td>
-                    <td class="p-5 text-right display text-2xl">{r.friends}</td>
+            {/* 1. Live ranking */}
+            <div class="mt-10 flex items-end justify-between gap-4">
+              <h2 class="display text-3xl sm:text-4xl">{t.boardTitle}</h2>
+              <p class="flex items-center gap-2 text-xs text-mist" aria-live="off">
+                <span class="relative flex h-2.5 w-2.5" aria-hidden="true">
+                  <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-75 motion-reduce:animate-none" />
+                  <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-accent" />
+                </span>
+                {t.live}
+              </p>
+            </div>
+            <div class="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-[2rem] border border-line bg-line">
+              <div class="bg-ink p-6"><p class="text-sm text-mist">{t.statPromoters}</p><p class="display mt-2 text-4xl" data-board-promoters>{board.promoters}</p></div>
+              <div class="bg-ink p-6"><p class="text-sm text-mist">{t.statTickets}</p><p class="display mt-2 text-4xl text-accent-fg" data-board-tickets>{board.tickets}</p></div>
+            </div>
+            <div class="mt-4 overflow-hidden rounded-[2rem] border border-line bg-ink-2/80">
+              <p class:list={['p-8 text-mist', rows.length && 'hidden']} data-board-empty>{t.empty}</p>
+              <table class:list={['w-full text-left', !rows.length && 'hidden']} data-board-table>
+                <thead class="label text-xs text-gold">
+                  <tr>
+                    <th class="w-16 p-5">{t.colRank}</th>
+                    <th class="py-5">{t.colName}</th>
+                    <th class="p-5 text-right">{t.colTickets}</th>
+                    <th class="hidden p-5 text-right sm:table-cell">{t.colFriends}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          )
-        }
-      </div>
-      <p class="mt-3 text-xs text-mist/70">{t.privacy}</p>
+                </thead>
+                <tbody data-board-body data-you={t.you} data-leader={t.leader}>
+                  {rows.map((r) => (
+                    <tr class:list={['border-t border-line', r.me && 'bg-accent/15']}>
+                      <td class:list={['display p-5 text-2xl', r.rank <= 3 ? 'text-accent-fg' : 'text-mist']}>{r.rank}</td>
+                      <td class="py-5 text-lg">
+                        {r.name}
+                        {r.me && <span class="ml-2 text-xs text-gold">({t.you})</span>}
+                        {r.rank === 1 && r.tickets > 0 && <span class="ml-2 rounded-full bg-gold px-2 py-0.5 text-xs font-semibold text-ink">{t.leader}</span>}
+                      </td>
+                      <td class="display p-5 text-right text-2xl">{r.tickets}</td>
+                      <td class="hidden p-5 text-right text-mist sm:table-cell">{r.friends}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p class="mt-3 text-xs text-mist/70">{t.privacy}</p>
 
-      <div class="mt-12 rounded-[2rem] border border-line bg-ink-2/80 p-8">
-        <h2 class="display text-3xl">{t.ctaTitle}</h2>
-        <p class="mt-3 text-mist">{t.ctaText}</p>
-        <div class="mt-6 flex flex-wrap gap-3">
-          <a href={path(locale, '/waitlist')} class="btn btn-primary">{t.cta}</a>
-          <a href={rulesHref} class="btn btn-ghost">{t.rules}</a>
-        </div>
-        <a href={path(locale, '/me')} class="mt-6 inline-block text-sm text-mist underline underline-offset-4 hover:text-cream">{t.myPage}</a>
-      </div>
+            {/* 2. What the winner of each party gets */}
+            <div class="mt-12 rounded-[2rem] border border-gold/60 bg-ink-2/80 p-8">
+              <p class="label text-sm text-gold">{t.winnerKicker}</p>
+              <h2 class="display mt-2 text-3xl sm:text-4xl">{t.winnerTitle}</h2>
+              <ul class="mt-6 space-y-3">
+                {promoterProgram.winnerPerks.map((perk, i) => (
+                  <li class="flex items-start gap-3">
+                    <span class:list={['mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-semibold', i === 0 ? 'bg-gold text-ink' : 'bg-accent text-on-accent']} aria-hidden="true">★</span>
+                    <span class:list={[i === 0 ? 'text-lg font-semibold text-cream' : 'text-mist']}>{perk[locale]}</span>
+                  </li>
+                ))}
+              </ul>
+              <p class="mt-6 text-xs text-mist/70">{t.winnerNote}</p>
+            </div>
+
+            <div class="mt-6 grid gap-6 md:grid-cols-2">
+              {/* 3. Prizes per number of tickets */}
+              <div class="rounded-[2rem] border border-line bg-ink-2/80 p-8">
+                <h2 class="display text-3xl">{t.prizesTitle}</h2>
+                <p class="mt-2 text-sm text-mist">{t.prizesText}</p>
+                <table class="mt-6 w-full text-left text-sm">
+                  <thead class="label text-xs text-gold">
+                    <tr><th class="pb-3">{t.colTicketsSold}</th><th class="pb-3">{t.colPrize}</th></tr>
+                  </thead>
+                  <tbody>
+                    {promoterProgram.milestones.map((x) => (
+                      <tr class="border-t border-line">
+                        <td class="display py-3 text-2xl text-accent-fg">{x.tickets}</td>
+                        <td class="py-3 text-cream">{x.reward[locale]}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* 4. Commission per lot */}
+              <div class="rounded-[2rem] border border-line bg-ink-2/80 p-8">
+                <h2 class="display text-3xl">{t.commissionTitle}</h2>
+                <p class="mt-2 text-sm text-mist">{t.commissionText}</p>
+                <table class="mt-6 w-full text-left text-sm">
+                  <thead class="label text-xs text-gold">
+                    <tr><th class="pb-3">{t.colLot}</th><th class="pb-3 text-right">{t.colCommission}</th></tr>
+                  </thead>
+                  <tbody>
+                    {promoterProgram.lots.map((l) => (
+                      <tr class="border-t border-line">
+                        <td class="py-3 text-cream">{l.name[locale]}</td>
+                        <td class="display py-3 text-right text-2xl text-accent-fg">{eur(l.commissionCents)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* 5. When you get paid */}
+            <div class="mt-6 rounded-[2rem] border border-line bg-ink-2/80 p-8">
+              <h2 class="display text-3xl">{t.payoutTitle}</h2>
+              <p class="mt-2 text-mist">{fmt(t.payoutText, { days: promoterProgram.payoutDaysAfterEvent, min: eur(site.minPayoutCents) })}</p>
+              {payouts.length > 0 && (
+                <table class="mt-6 w-full text-left text-sm">
+                  <thead class="label text-xs text-gold">
+                    <tr><th class="pb-3">{t.colParty}</th><th class="pb-3">{t.colPartyDate}</th><th class="pb-3 text-right">{t.colPayoutDate}</th></tr>
+                  </thead>
+                  <tbody>
+                    {payouts.map((x) => (
+                      <tr class="border-t border-line">
+                        <td class="py-3 text-cream">{x.name}</td>
+                        <td class="py-3 text-mist">{x.party}</td>
+                        <td class="py-3 text-right font-semibold text-accent-fg">{x.payout}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+              <p class="mt-4 text-xs text-mist/70">{t.payoutNote}</p>
+            </div>
+
+            {/* 6. Promoter kit */}
+            <div class="mt-12">
+              <h2 class="display text-3xl sm:text-4xl">{t.kitTitle}</h2>
+              <p class="mt-2 text-mist">{t.kitText}</p>
+
+              <p class="label mt-8 text-sm text-gold">{t.kitPhotos}</p>
+              <div class="mt-3 grid grid-cols-3 gap-3">
+                {kitPhotos.map((img, i) => (
+                  <a href={img.src} download={`grand-gallery-kit-${i + 1}.${img.format === 'jpg' ? 'jpg' : img.format}`} class="group relative block overflow-hidden rounded-2xl border border-line">
+                    <Image src={img} alt={`${t.kitPhotoAlt} ${i + 1}`} widths={[240, 480]} sizes="(min-width: 896px) 290px, 33vw" class="aspect-[4/5] h-full w-full object-cover transition-transform group-hover:scale-105" />
+                    <span class="absolute inset-x-2 bottom-2 rounded-full bg-ink/80 px-3 py-1 text-center text-xs text-cream">{t.download} ↓</span>
+                  </a>
+                ))}
+              </div>
+
+              <div class="mt-6 grid gap-6 md:grid-cols-[1fr_1.4fr]">
+                <div class="rounded-[2rem] border border-line bg-ink-2/80 p-8">
+                  <p class="label text-sm text-gold">{t.kitLineup}</p>
+                  {promoterProgram.kit.lineup.length ? (
+                    <ul class="mt-4 space-y-2">
+                      {promoterProgram.kit.lineup.map((a) => <li class="display text-2xl">{a}</li>)}
+                    </ul>
+                  ) : (
+                    <p class="mt-4 text-mist">{t.kitLineupSoon}</p>
+                  )}
+                  <p class="mt-4 text-xs text-mist/70">{chapterName(nextChapter, locale)}</p>
+                </div>
+                <div class="rounded-[2rem] border border-line bg-ink-2/80 p-8">
+                  <p class="label text-sm text-gold">{t.kitPhrases}</p>
+                  <ul class="mt-4 space-y-4">
+                    {promoterProgram.kit.phrases.map((ph) => (
+                      <li class="rounded-2xl border border-line bg-ink p-4">
+                        <p class="text-sm text-cream">{ph[locale]}</p>
+                        <button type="button" class="mt-3 text-xs font-semibold text-gold underline underline-offset-4 hover:text-cream" data-copy-text={ph[locale]} data-copied={m.copied}>{m.copy}</button>
+                      </li>
+                    ))}
+                  </ul>
+                  <p class="mt-4 text-xs text-mist/70">{t.kitPhrasesHint}</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-12 flex flex-wrap gap-3">
+              {viewer && <a href={promoterPath(viewer, code)} class="btn btn-primary">{t.myPage}</a>}
+              <a href={rulesHref} class="btn btn-ghost">{t.rules}</a>
+            </div>
+          </>
+        )
+      }
     </div>
   </section>
 </Base>
+
+<script>
+  type Row = { rank: number; name: string; tickets: number; friends: number; me: boolean };
+  type Board = { promoters: number; tickets: number; top: Row[]; me: Row | null };
+
+  // Live ranking: refreshed every 15 s while the tab is visible.
+  const body = document.querySelector<HTMLElement>('[data-board-body]');
+  if (body) {
+    const you = body.dataset.you ?? '';
+    const leader = body.dataset.leader ?? '';
+    const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+    const render = (b: Board) => {
+      const rows = [...b.top, ...(b.me ? [b.me] : [])];
+      body.innerHTML = rows
+        .map(
+          (r) => `<tr class="border-t border-line${r.me ? ' bg-accent/15' : ''}">
+            <td class="display p-5 text-2xl ${r.rank <= 3 ? 'text-accent-fg' : 'text-mist'}">${r.rank}</td>
+            <td class="py-5 text-lg">${esc(r.name)}${r.me ? ` <span class="ml-2 text-xs text-gold">(${esc(you)})</span>` : ''}${r.rank === 1 && r.tickets > 0 ? ` <span class="ml-2 rounded-full bg-gold px-2 py-0.5 text-xs font-semibold text-ink">${esc(leader)}</span>` : ''}</td>
+            <td class="display p-5 text-right text-2xl">${r.tickets}</td>
+            <td class="hidden p-5 text-right text-mist sm:table-cell">${r.friends}</td>
+          </tr>`,
+        )
+        .join('');
+      document.querySelector('[data-board-table]')?.classList.toggle('hidden', !rows.length);
+      document.querySelector('[data-board-empty]')?.classList.toggle('hidden', !!rows.length);
+      const set = (sel: string, v: number) => document.querySelector(sel) && (document.querySelector(sel)!.textContent = String(v));
+      set('[data-board-promoters]', b.promoters);
+      set('[data-board-tickets]', b.tickets);
+    };
+    const refresh = async () => {
+      if (document.hidden) return;
+      const res = await fetch('/api/promoters/leaderboard', { cache: 'no-store' }).catch(() => null);
+      if (res?.ok) render((await res.json()) as Board);
+    };
+    setInterval(refresh, 15_000);
+    document.addEventListener('visibilitychange', refresh);
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-copy-text]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      const original = b.textContent;
+      await navigator.clipboard?.writeText(b.dataset.copyText!).catch(() => null);
+      b.textContent = b.dataset.copied!;
+      setTimeout(() => (b.textContent = original), 1800);
+    }),
+  );
+</script>

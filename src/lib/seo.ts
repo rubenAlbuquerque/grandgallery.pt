@@ -1,6 +1,6 @@
 import { getImage } from 'astro:assets';
-import { chapterName, chapterPhotos, nextChapter, site } from '@/config/site';
-import { dict, type Locale } from '@/i18n';
+import { chapterName, chapterPhotos, chapters, nextChapter, site } from '@/config/site';
+import { dict, path, type Locale } from '@/i18n';
 import { photo } from '@/lib/photos';
 
 /** schema.org JSON-LD shared by the public pages. Validate at https://search.google.com/test/rich-results */
@@ -32,8 +32,10 @@ export function organizationLd(locale: Locale) {
     url: `${origin}/`,
     email: site.contactEmail,
     logo: `${origin}/apple-touch-icon.png`,
-    description: dict(locale).meta.description,
+    description: dict(locale).meta.brand,
+    slogan: dict(locale).hero.tagline,
     areaServed: { '@type': 'City', name: 'Lisboa' },
+    knowsAbout: ['Themed parties', 'Nightlife in Lisbon', 'Dress code events', 'Interactive event screens', 'DJ Live Jukebox', 'Apple and Google Wallet loyalty cards'],
     sameAs,
   };
 }
@@ -58,5 +60,23 @@ export async function nextEventLd(locale: Locale) {
     url: new URL(locale === 'pt' ? '/pt/waitlist/' : '/waitlist/', origin).href,
     // TODO when tickets open: add `offers` ({ price, priceCurrency: 'EUR', availability, url: site.shotgunUrl, validFrom })
     // and the venue's full address in `location` (Google may not show an event without one).
+  };
+}
+
+/** Every chapter (theme) as an ItemList: name, subtitle, description and dress code. */
+export function chaptersLd(locale: Locale) {
+  const t = dict(locale).chapters;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: `Grand Gallery — ${t.title}`,
+    url: new URL(`${path(locale, '/')}#chapters`, origin).href,
+    numberOfItems: chapters.length,
+    itemListElement: chapters.map((c, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: `${chapterName(c, locale)} — ${c.subtitle[locale]}`,
+      description: `${c.description[locale]} ${t.dressCode}: ${c.dressCode[locale]}`,
+    })),
   };
 }

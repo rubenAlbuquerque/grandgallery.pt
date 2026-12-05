@@ -7,8 +7,9 @@ import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import { getDb } from './db/client';
 import { waitlistEntries } from './db/schema';
 import { path, type Locale } from '@/i18n';
+import { nextChapter, promoterProgram } from '@/config/site';
 import { sendPromoterWelcomeEmail, siteUrl } from './email';
-import { referralUrl, unsubscribeUrl } from './waitlist';
+import { emailLoginUrl, referralUrl, unsubscribeUrl } from './waitlist';
 import { shortName } from './names';
 
 export type PromoterFilter = 'pending' | 'approved' | 'rejected' | 'all';
@@ -20,6 +21,13 @@ export type Decision = 'approved' | 'rejected';
  * ${waitlistEntries.id} as a bare "id", which inside the subquery would mean r.id.
  */
 const confirmedFriends = sql<number>`(SELECT count(*) FROM waitlist_entries r WHERE r.referred_by = "waitlist_entries"."id" AND r.status = 'confirmed' AND r.flagged = false)`.mapWith(Number);
+const joinedFriends = sql<number>`(SELECT count(*) FROM waitlist_entries r WHERE r.referred_by = "waitlist_entries"."id")`.mapWith(Number);
+
+/** Tickets (not refunded) sold through the promoter's link for one party. */
+const ticketsFor = (chapter: string) =>
+  sql<number>`(SELECT count(*) FROM ticket_sales s WHERE s.promoter_id = "waitlist_entries"."id" AND s.chapter = ${chapter} AND s.refunded = false)`.mapWith(Number);
+const commissionFor = (chapter: string) =>
+  sql<number>`(SELECT coalesce(sum(s.commission_cents), 0) FROM ticket_sales s WHERE s.promoter_id = "waitlist_entries"."id" AND s.chapter = ${chapter} AND s.refunded = false)`.mapWith(Number);
 
 export async function listApplications(filter: PromoterFilter) {
   const db = await getDb();
@@ -85,9 +93,10 @@ export async function decide(id: string, decision: Decision): Promise<DecisionRe
   const locale = e.locale as Locale;
   try {
     await sendPromoterWelcomeEmail(e.emailRaw, locale, {
-      me: siteUrl(path(locale, '/me')),
+      // Login links (single use, 7 days): the private pages only open under a temporary code given at login.
+      me: await emailLoginUrl(e.id),
       referral: referralUrl(e.refCode),
-      ranking: siteUrl(path(locale, '/promoters')),
+      ranking: await emailLoginUrl(e.id, 'promoters'),
       rules: siteUrl(path(locale, '/terms')) + (locale === 'pt' ? '#programa-de-promotores' : '#promoter-program'),
       unsubscribe: unsubscribeUrl(e.id),
     });
@@ -100,20 +109,66 @@ export async function decide(id: string, decision: Decision): Promise<DecisionRe
   return 'approved';
 }
 
-/** Public ranking: approved, still-subscribed promoters with at least one confirmed friend. */
-export async function leaderboard(limit = 20) {
+// ---------- thermometer, stats and ranking (current party) ----------
+
+/** Milestones reached and the next one, for a number of tickets. Every milestone reached adds up. */
+export function milestoneState(tickets: number) {
+  const all = promoterProgram.milestones;
+  const reached = all.filter((m) => tickets >= m.tickets);
+  const next = all.find((m) => tickets < m.tickets) ?? null;
+  return { reached, next, bonusCents: reached.reduce((a, m) => a + m.cashCents, 0), max: all.at(-1)!.tickets };
+}
+
+export type BoardRow = { rank: number; name: string; tickets: number; friends: number; me: boolean };
+
+/**
+ * Ranking for one party: approved, still-subscribed promoters, by tickets sold through their link,
+ * then confirmed friends, then who confirmed first. Only promoters with at least one friend or ticket are listed.
+ */
+export async function leaderboard(limit = 20, meId?: string | null, chapter = nextChapter.slug) {
   const db = await getDb();
-  const base = and(eq(waitlistEntries.wantsPromoter, true), eq(waitlistEntries.promoterStatus, 'approved'), eq(waitlistEntries.status, 'confirmed'));
   const rows = await db
-    .select({ name: waitlistEntries.name, friends: confirmedFriends, confirmedAt: waitlistEntries.confirmedAt })
+    .select({ id: waitlistEntries.id, name: waitlistEntries.name, tickets: ticketsFor(chapter), friends: confirmedFriends, confirmedAt: waitlistEntries.confirmedAt })
     .from(waitlistEntries)
-    .where(base);
+    .where(and(eq(waitlistEntries.wantsPromoter, true), eq(waitlistEntries.promoterStatus, 'approved'), eq(waitlistEntries.status, 'confirmed')));
   const ranked = rows
-    .filter((r) => r.friends > 0)
-    .sort((a, b) => b.friends - a.friends || new Date(a.confirmedAt ?? 0).getTime() - new Date(b.confirmedAt ?? 0).getTime());
+    .sort((a, b) => b.tickets - a.tickets || b.friends - a.friends || new Date(a.confirmedAt ?? 0).getTime() - new Date(b.confirmedAt ?? 0).getTime())
+    .map((r, i): BoardRow => ({ rank: i + 1, name: shortName(r.name), tickets: r.tickets, friends: r.friends, me: r.id === meId }));
+  const active = ranked.filter((r) => r.tickets > 0 || r.friends > 0);
+  const top = active.slice(0, limit);
+  const mine = ranked.find((r) => r.me) ?? null;
   return {
     promoters: rows.length,
+    tickets: rows.reduce((a, r) => a + r.tickets, 0),
     friends: rows.reduce((a, r) => a + r.friends, 0),
-    top: ranked.slice(0, limit).map((r, i) => ({ rank: i + 1, name: shortName(r.name), friends: r.friends })),
+    top,
+    /** The viewer's own row when it isn't already in `top`. */
+    me: mine && !top.some((r) => r.me) ? mine : null,
+    myRank: mine?.rank ?? null,
+  };
+}
+
+/** Everything the personal promoter page shows. */
+export async function promoterStats(entryId: string, chapter = nextChapter.slug) {
+  const db = await getDb();
+  const r = (
+    await db
+      .select({ tickets: ticketsFor(chapter), commission: commissionFor(chapter), joined: joinedFriends, confirmed: confirmedFriends })
+      .from(waitlistEntries)
+      .where(eq(waitlistEntries.id, entryId))
+  )[0];
+  const tickets = r?.tickets ?? 0;
+  const m = milestoneState(tickets);
+  const board = await leaderboard(0, entryId, chapter);
+  return {
+    tickets,
+    joined: r?.joined ?? 0,
+    confirmed: r?.confirmed ?? 0,
+    commissionCents: r?.commission ?? 0,
+    bonusCents: m.bonusCents,
+    earningsCents: (r?.commission ?? 0) + m.bonusCents,
+    rank: board.myRank,
+    promoters: board.promoters,
+    milestones: m,
   };
 }

@@ -21,7 +21,32 @@ Não precisas de configurar nada para desenvolver:
 - **Emails:** sem `RESEND_API_KEY`, os emails (com os links de confirmação e de login) são impressos no terminal.
 - **Turnstile:** sem chaves, usa as chaves de teste da Cloudflare, que passam sempre.
 
-Para testar o admin localmente: abre `/admin/login`, escreve `info@grandgallery.pt` e copia o link que aparece no terminal.
+Para testar o admin localmente: abre `/login` (botão **Log in** no canto superior direito), escreve o `ADMIN_EMAIL` e copia o link que aparece no terminal.
+
+## Login e páginas privadas
+
+- **Uma só página de login:** `/login` · `/pt/login`. O email decide a conta:
+  - o `ADMIN_EMAIL` recebe o link de admin (15 minutos, uso único);
+  - quem está na lista recebe um link (30 minutos, uso único) para a sua página;
+  - quem ainda não confirmou recebe outra vez o email de confirmação.
+
+  A resposta é sempre igual, para não revelar quem tem conta. O endpoint é `POST /api/login`.
+- **Código temporário no URL.** Cada login gera um código novo, de 16 caracteres, que fica guardado no cookie de sessão. As páginas privadas só existem com esse código no início do URL:
+
+  | Página | Quem pode abrir | Duração do código |
+  |---|---|---|
+  | `/<código>/admin`, `/<código>/admin/waitlist`, `/<código>/admin/promoters` | Só o admin | 12 horas |
+  | `/<código>/cliente/<client_code>` (PT: `/pt/<código>/…`) | O próprio cliente e o admin (por exemplo, para ler o QR à porta) | 7 dias |
+  | `/<código>/promotor/<ref_code>` | Só o próprio promotor aprovado. Quem pediu e ainda não foi aprovado é cliente | 7 dias |
+  | `/<código>/promoters` | Promotores aprovados e o admin | 7 dias |
+
+- **Uma página só abre se o código do URL for o do cookie desse browser.** Um URL copiado, um screenshot ou um URL antigo no histórico não abre nada: vai para `/login`.
+- Quando o código expira, é preciso pedir um link novo em `/login`. Cada login gera um código novo.
+- Os botões dos emails (boas-vindas, "um amigo juntou-se", aprovação de promotor) são links de login de uso único, válidos 7 dias. Levam para a página da pessoa com um código novo.
+- Os endereços antigos sem código (`/admin`, `/cliente/…`, `/promotor/…`, `/promoters`, `/me`, `/admin/login`) redirecionam para a página com o código de quem tem sessão nesse browser, ou para `/login` se não houver sessão.
+- O QR do cliente aponta para `/cliente/<client_code>`, sem código. Lido pelo admin, abre a página do cliente com o código do admin.
+- Quem tem sessão e abre uma página que não é sua é enviado para a sua própria página.
+- A lógica está em `src/lib/login.ts`, `src/lib/client-access.ts` e `src/lib/promoter-access.ts`. As páginas estão em `src/pages/[s]/` e `src/pages/pt/[s]/`.
 
 ## Comandos
 
@@ -31,7 +56,7 @@ Para testar o admin localmente: abre `/admin/login`, escreve `info@grandgallery.
 | `pnpm build` | Build de produção (Netlify) |
 | `pnpm check` | Verificação de tipos |
 | `pnpm test` | Testes unitários (normalização de emails, i18n, vocabulário proibido) |
-| `bash scripts/smoke.sh` | Teste ponta-a-ponta da waitlist, referral, Story, admin e unsubscribe (com `pnpm dev > /tmp/gg-dev.log 2>&1` a correr) |
+| `bash scripts/smoke.sh` | Teste ponta-a-ponta da waitlist, referral, Story, admin e unsubscribe (com o servidor arrancado como diz o topo do script: limites de tentativas ligados, sem envio de emails) |
 | `node scripts/screens.mjs` | Screenshots de todas as secções (desktop e mobile) com Playwright |
 | `pnpm media` | Regera os recortes do logo e as imagens otimizadas a partir de `images/` |
 | `pnpm db:generate` | Gera uma migração depois de mudares `src/lib/db/schema.ts` |
@@ -40,13 +65,15 @@ Para testar o admin localmente: abre `/admin/login`, escreve `info@grandgallery.
 ## Promotores
 
 - Quem marca "Quero ser promoter" aparece em `/admin/promoters` como **pendente**.
-- **Aprovar** (só para quem já confirmou o email) envia uma única vez o email de promotor: página privada `/me`, link pessoal `/w/<código>`, ranking e condições. A pessoa passa a aparecer no ranking público.
+- **Aprovar** (só para quem já confirmou o email) envia uma única vez o email de promotor: página privada `/promotor/<código>`, link pessoal `/w/<código>`, ranking e condições. A pessoa passa a aparecer no ranking.
 - **Rejeitar** não envia nada, e a pessoa não aparece no ranking.
-- Ranking público: `/promoters` · `/pt/promoters`. Mostra só promotores aprovados, com nome abreviado ("Ana S."), por amigos confirmados. A CDN da Netlify guarda a página em cache durante 5 minutos.
+- Área de promotores: `/promoters` · `/pt/promoters`. É privada: só promotores aprovados e o admin. Tem o ranking ao vivo (nome abreviado, "Ana S."), prémios, comissões e o kit.
 
 ## Pôr em produção (Netlify + grandgallery.pt)
 
-> **Antes de cada deploy que traga migrações novas** (pasta `drizzle/`), corre `pnpm db:migrate` com o `DATABASE_URL` de produção. As migrações só acrescentam colunas, por isso podem correr antes do deploy sem partir a versão que está online.
+> **Antes de cada deploy que traga migrações novas** (pasta `drizzle/`), corre `pnpm db:migrate` com o `DATABASE_URL` de produção. As migrações que só acrescentam colunas podem correr antes do deploy sem partir a versão que está online.
+>
+> **Exceção, `0006_drop_legacy_zone_age`:** esta migração apaga as colunas `zone` e `age_range`, e a versão antiga do site ainda as lê. O `pnpm db:migrate` aplica todas as migrações pendentes de uma vez, por isso, neste deploy, faz **primeiro o deploy e logo a seguir** o `pnpm db:migrate`. Entre um e outro, as inscrições podem falhar durante uns segundos (o código novo precisa das colunas da 0004 e da 0005). Faz isto a uma hora com pouco tráfego.
 
 1. Cria um repositório Git com este projeto e liga-o na Netlify (**Add new site → Import from Git**). O `netlify.toml` já define o build.
 2. **Base de dados:** ativa o **Netlify DB** (que define `NETLIFY_DATABASE_URL`) ou cria uma base no Neon e define `DATABASE_URL`. Depois corre `pnpm db:migrate` uma vez, com essa variável no ambiente.
@@ -74,8 +101,10 @@ Para testar o admin localmente: abre `/admin/login`, escreve `info@grandgallery.
 - **Double opt-in:** só quem confirma o email entra na lista e conta para os promotores.
 - **Posição:** ordem de confirmação, menos 10 lugares por cada amigo confirmado (`referralBoost`). Inscrições do mesmo IP que o promotor ficam **sinalizadas** e não contam até revisão.
 - **`/w/<código>`:** guarda o código do promotor durante 30 dias e abre `/waitlist`.
-- **`/me`:** página pessoal (sessão por cookie, login por magic link) com a posição, o link, botões de partilha e a imagem para Instagram Story (`/api/story.png`).
-- **Ganhos de 1 € por amigo que compra bilhete:** a Fase 3 liga as vendas do Shotgun. Por agora `/me` mostra 0 €.
+- **Páginas pessoais** (sessão por cookie, login por magic link em `/login`):
+  - cliente: `/cliente/<client_code>`, com o QR;
+  - promotor: `/promotor/<ref_code>`, com o link, o termómetro, os ganhos e a imagem para Instagram Story (`/api/story.png`).
+- **Vendas e comissões:** a Fase 3 liga as vendas do Shotgun (tabela `ticket_sales`). Por agora os promotores veem 0 bilhetes.
 - **Admin (`/admin`):** só `ADMIN_EMAIL` recebe o link de login (válido 15 minutos e de uso único). Tem KPIs, origem/zona/capítulo/idade, top promotores, tabela com filtros e exportação CSV. As ações ficam no `audit_log`.
 
 ## Estrutura

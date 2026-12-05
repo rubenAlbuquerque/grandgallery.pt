@@ -1,7 +1,8 @@
+import type { AstroCookies } from 'astro';
 import { and, count, eq, gt, isNull, sql } from 'drizzle-orm';
 import { getDb } from './db/client';
 import { tokens, waitlistEntries, auditLog } from './db/schema';
-import { randomToken, refCode, seal, sha256, unseal } from './crypto';
+import { isSessionCode, randomToken, refCode, seal, sessionCode, sha256, unseal } from './crypto';
 import { site } from '@/config/site';
 import { path, type Locale } from '@/i18n';
 import { sendConfirmEmail, sendMagicLinkEmail, sendMovedUpEmail, sendWelcomeEmail, siteUrl } from './email';
@@ -14,10 +15,13 @@ export type Entry = typeof waitlistEntries.$inferSelect;
 type Purpose = 'confirm' | 'guest_login' | 'admin_login';
 const TTL: Record<Purpose, number> = { confirm: 7 * 24 * 3600, guest_login: 30 * 60, admin_login: 15 * 60 };
 
-export async function issueToken(purpose: Purpose, entryId: string | null): Promise<string> {
+/** Login links sent inside other emails (welcome, "a friend joined", promoter approval) last longer than a requested one. */
+const EMAIL_LOGIN_TTL = 7 * 24 * 3600;
+
+export async function issueToken(purpose: Purpose, entryId: string | null, ttlSeconds = TTL[purpose]): Promise<string> {
   const db = await getDb();
   const token = randomToken();
-  await db.insert(tokens).values({ tokenHash: sha256(token), purpose, entryId, expiresAt: new Date(Date.now() + TTL[purpose] * 1000) });
+  await db.insert(tokens).values({ tokenHash: sha256(token), purpose, entryId, expiresAt: new Date(Date.now() + ttlSeconds * 1000) });
   return token;
 }
 
@@ -36,15 +40,78 @@ export async function consumeToken(token: string | undefined | null, purpose: Pu
 // ---------- guest session & unsubscribe links ----------
 
 export const GUEST_COOKIE = 'gg_me';
-export const GUEST_MAX_AGE = 90 * 24 * 3600;
-export const guestCookieValue = (entryId: string) => seal({ e: entryId }, GUEST_MAX_AGE);
-export const readGuestCookie = (v: string | undefined) => unseal<{ e: string }>(v)?.e ?? null;
+/** Guest and promoter sessions (and their temporary URL code) last 7 days; then a new login link is needed. */
+export const GUEST_MAX_AGE = 7 * 24 * 3600;
+
+/** A new guest session: the cookie value and the temporary code that goes in the private page URLs. */
+export function newGuestSession(entryId: string) {
+  const code = sessionCode();
+  return { code, value: seal({ e: entryId, c: code }, GUEST_MAX_AGE) };
+}
+/** The guest session in a cookie value: entry id and URL code. Cookies from before the URL codes count as signed out. */
+export function readGuestCookie(v: string | undefined): { entryId: string; code: string } | null {
+  const s = unseal<{ e: string; c?: string }>(v);
+  return s?.e && isSessionCode(s.c) ? { entryId: s.e, code: s.c } : null;
+}
+export const guestSessionCode = (cookies: AstroCookies) => readGuestCookie(cookies.get(GUEST_COOKIE)?.value)?.code ?? null;
+
+/** The signed-in guest (session cookie), or null. Guests who left the list count as signed out. */
+export async function currentGuest(cookies: AstroCookies): Promise<Entry | null> {
+  const s = readGuestCookie(cookies.get(GUEST_COOKIE)?.value);
+  const e = s ? await getEntry(s.entryId) : null;
+  return e && e.status !== 'unsubscribed' ? e : null;
+}
+
+/**
+ * Login link for the button of an email (welcome, "a friend joined", promoter approval): single use, 7 days.
+ * Clicking it opens a session and lands on the person's page, under a new temporary code.
+ * `next: 'promoters'` lands on the promoters area instead (approved promoters only).
+ */
+export async function emailLoginUrl(entryId: string, next?: 'promoters') {
+  const token = await issueToken('guest_login', entryId, EMAIL_LOGIN_TTL);
+  return siteUrl(`/api/me/login?token=${token}${next ? `&next=${next}` : ''}`);
+}
 
 export const unsubscribeUrl = (entryId: string) => siteUrl(`/api/unsubscribe?t=${encodeURIComponent(seal({ u: entryId }, 3 * 365 * 24 * 3600))}`);
 export const readUnsubscribeToken = (t: string | null) => unseal<{ u: string }>(t ?? undefined)?.u ?? null;
 
 export const referralUrl = (code: string) => siteUrl(`/w/${code}`);
-const meUrl = (locale: Locale) => siteUrl(path(locale, '/me'));
+
+// ---------- guest (client) page ----------
+
+/**
+ * Private pages live under the viewer's temporary session code: /<code>/cliente/…, /<code>/promotor/…,
+ * /<code>/promoters (PT: /pt/<code>/…) and /<code>/admin. `code` is the viewer's own code (guest or admin).
+ */
+export const clientPath = (e: Pick<Entry, 'clientCode' | 'locale'>, code: string) => path(e.locale as Locale, `/${code}/cliente/${e.clientCode}`);
+/**
+ * What the QR code holds: the guest page without a session code. Opening it redirects to the coded page of
+ * whoever is signed in (the guest themself, or the admin at the door) and to /login otherwise.
+ */
+export const clientQrUrl = (e: Pick<Entry, 'clientCode' | 'locale'>) => siteUrl(path(e.locale as Locale, `/cliente/${e.clientCode}`));
+/** Shown under the QR: "a3f91c2b77de" → "A3F9-1C2B-77DE". */
+export const formatClientCode = (code: string) => (code.toUpperCase().match(/.{1,4}/g) ?? []).join('-');
+
+export async function getEntryByClientCode(code: string): Promise<Entry | null> {
+  if (!/^[a-z0-9]{6,32}$/.test(code)) return null;
+  const db = await getDb();
+  return (await db.select().from(waitlistEntries).where(eq(waitlistEntries.clientCode, code)).limit(1))[0] ?? null;
+}
+
+// ---------- promoters ----------
+
+/** Only approved promoters have a promoter page, a personal link and a place in the ranking. */
+export const isPromoter = (e: Pick<Entry, 'wantsPromoter' | 'promoterStatus' | 'status'> | null | undefined): e is Entry =>
+  !!e && e.wantsPromoter && e.promoterStatus === 'approved' && e.status === 'confirmed';
+/** Personal promoter page: /<session code>/promotor/<ref code> (PT: /pt/<session code>/promotor/<ref code>). */
+export const promoterPath = (e: Pick<Entry, 'refCode' | 'locale'>, code: string) => path(e.locale as Locale, `/${code}/promotor/${e.refCode}`);
+/** Promoters area (ranking, commissions, kit): /<session code>/promoters. */
+export const promotersAreaPath = (locale: Locale, code: string) => path(locale, `/${code}/promoters`);
+/**
+ * A guest's own page. Three kinds of account: approved promoters get the promoter page, everyone else on the list
+ * (applicants waiting for approval included) gets the guest page; the admin uses /<code>/admin.
+ */
+export const homePath = (e: Entry, code: string) => (isPromoter(e) ? promoterPath(e, code) : clientPath(e, code));
 
 // ---------- join ----------
 
@@ -68,42 +135,77 @@ export type JoinInput = {
 export type JoinResult = {
   /** Entry id (for the Sheets sync). */
   id: string;
-  /** Sends the email for this signup (confirmation link, or login link if already confirmed). Called after the Sheets sync. */
+  /** Sends the confirmation email for this signup. Called after the Sheets sync. */
   sendEmail: () => Promise<void>;
 };
 
 /**
- * Creates (or finds) a waitlist entry. The email is not sent here: the caller sends it with
- * `sendEmail()` once the entry is also in Google Sheets.
+ * New details sent with an email that is already on the list. They replace the old ones only when
+ * the owner of the email clicks the confirmation link: otherwise anyone who knows an email could
+ * change that person's name or payout phone.
+ */
+type PendingUpdate = {
+  name: string;
+  phone: string | null;
+  instagram: string | null;
+  favoriteChapter: string | null;
+  locale: Locale;
+  utmSource: string | null;
+  utmMedium: string | null;
+  utmCampaign: string | null;
+  utmContent: string | null;
+  referrer: string | null;
+  ipHash: string | null;
+  marketingOptIn: boolean;
+  wantsPromoter: boolean;
+  /** Only applied if the entry had no promoter yet: a promoter's credit is never taken away. */
+  referredBy: string | null;
+  flagged: boolean;
+  consentVersion: string;
+  requestedAt: string;
+};
+
+/** Promoter behind a ?ref= code: approved promoters only (older links from regular guests don't count). */
+async function resolveReferrer(ref: string | undefined, ipHash: string | null) {
+  if (!ref) return { referredBy: null, flagged: false };
+  const db = await getDb();
+  const referrer = (await db.select().from(waitlistEntries).where(eq(waitlistEntries.refCode, ref.toLowerCase())).limit(1))[0];
+  if (!referrer || !isPromoter(referrer)) return { referredBy: null, flagged: false };
+  // Same network as the promoter → probably a self-referral; excluded from the counts until reviewed.
+  return { referredBy: referrer.id, flagged: !!ipHash && referrer.ipHash === ipHash };
+}
+
+/**
+ * Creates a waitlist entry, or — for an email already on the list — stores the new details, which replace
+ * all the old ones once the confirmation link is clicked. Either way a confirmation email goes out
+ * (sent by the caller with `sendEmail()`, after the Google Sheets copy).
  * The API answers the same way either way, so it never reveals whether an email is already on the list.
  */
 export async function join(input: JoinInput): Promise<JoinResult> {
   const db = await getDb();
   const existing = (await db.select().from(waitlistEntries).where(eq(waitlistEntries.email, input.emailNormalized)).limit(1))[0];
+  const ref = await resolveReferrer(input.ref, input.ipHash);
+
+  const details = {
+    name: input.name.trim(),
+    phone: input.phone?.trim() || null,
+    instagram: input.instagram || null,
+    favoriteChapter: input.favoriteChapter || null,
+    locale: input.locale,
+    utmSource: input.utm.source || null,
+    utmMedium: input.utm.medium || null,
+    utmCampaign: input.utm.campaign || null,
+    utmContent: input.utm.content || null,
+    referrer: input.referrer?.slice(0, 500) || null,
+    ipHash: input.ipHash,
+    marketingOptIn: input.marketingOptIn,
+    wantsPromoter: input.wantsPromoter,
+  };
 
   if (existing) {
-    if (existing.status === 'confirmed') {
-      return {
-        id: existing.id,
-        sendEmail: async () => {
-          const token = await issueToken('guest_login', existing.id);
-          await sendMagicLinkEmail(existing.emailRaw, existing.locale as Locale, siteUrl(`/api/me/login?token=${token}`));
-        },
-      };
-    }
-    // pending or unsubscribed → resend confirmation (re-joining re-subscribes after confirming)
-    return { id: existing.id, sendEmail: () => sendConfirmLink(existing.id, existing.emailRaw, input.locale) };
-  }
-
-  let referredBy: string | null = null;
-  let flagged = false;
-  if (input.ref) {
-    const referrer = (await db.select().from(waitlistEntries).where(eq(waitlistEntries.refCode, input.ref.toLowerCase())).limit(1))[0];
-    if (referrer) {
-      referredBy = referrer.id;
-      // Same network as the promoter → probably a self-referral; excluded from boosts until reviewed.
-      flagged = !!input.ipHash && referrer.ipHash === input.ipHash;
-    }
+    const update: PendingUpdate = { ...details, ...ref, consentVersion: CONSENT_VERSION, requestedAt: new Date().toISOString() };
+    await db.update(waitlistEntries).set({ pendingUpdate: update }).where(eq(waitlistEntries.id, existing.id));
+    return { id: existing.id, sendEmail: () => sendConfirmLink(existing.id, existing.emailRaw, input.locale, existing.status === 'confirmed') };
   }
 
   let created: Entry | undefined;
@@ -113,73 +215,105 @@ export async function join(input: JoinInput): Promise<JoinResult> {
         await db
           .insert(waitlistEntries)
           .values({
+            ...details,
+            ...ref,
             email: input.emailNormalized,
             emailRaw: input.email.trim(),
-            name: input.name.trim(),
-            phone: input.phone?.trim() || null,
-            instagram: input.instagram || null,
-            favoriteChapter: input.favoriteChapter || null,
-            locale: input.locale,
             refCode: refCode(),
-            referredBy,
-            flagged,
-            utmSource: input.utm.source || null,
-            utmMedium: input.utm.medium || null,
-            utmCampaign: input.utm.campaign || null,
-            utmContent: input.utm.content || null,
-            referrer: input.referrer?.slice(0, 500) || null,
-            ipHash: input.ipHash,
             consentAt: new Date(),
             consentVersion: CONSENT_VERSION,
-            marketingOptIn: input.marketingOptIn,
-            wantsPromoter: input.wantsPromoter,
           })
           .returning()
       )[0];
     } catch (err) {
       const msg = String((err as Error)?.message ?? err);
       if (msg.includes('waitlist_email_uq')) return join(input); // raced with a parallel submit
-      if (!msg.includes('waitlist_ref_code_uq')) throw err; // else: ref code collision → retry
+      // ref code or client code collision → retry (the database draws a new client code)
+      if (!msg.includes('waitlist_ref_code_uq') && !msg.includes('waitlist_client_code_uq')) throw err;
     }
   }
   if (!created) throw new Error('Could not allocate a referral code');
 
   const entry = created;
-  return { id: entry.id, sendEmail: () => sendConfirmLink(entry.id, entry.emailRaw, input.locale) };
+  return { id: entry.id, sendEmail: () => sendConfirmLink(entry.id, entry.emailRaw, input.locale, false) };
 }
 
-async function sendConfirmLink(entryId: string, to: string, locale: Locale) {
+async function sendConfirmLink(entryId: string, to: string, locale: Locale, isUpdate: boolean) {
   const token = await issueToken('confirm', entryId);
-  await sendConfirmEmail(to, locale, siteUrl(`/api/waitlist/confirm?token=${token}`));
+  await sendConfirmEmail(to, locale, siteUrl(`/api/waitlist/confirm?token=${token}`), isUpdate);
 }
 
 // ---------- confirm ----------
 
-export async function confirm(token: string | null): Promise<Entry | null> {
-  const t = await consumeToken(token, 'confirm');
-  if (!t?.entryId) return null;
+/**
+ * `already`: nothing to do — the email was confirmed before and no new details were waiting (e.g. a second
+ * click on the link). No session is opened then, because an old, used link must not work as a login.
+ * `updated`: new details sent with this email replaced the old ones.
+ */
+export type ConfirmResult = { entry: Entry; already: boolean; updated: boolean } | null;
+
+export async function confirm(token: string | null): Promise<ConfirmResult> {
+  if (!token) return null;
   const db = await getDb();
+  const t = await consumeToken(token, 'confirm');
+  if (!t?.entryId) {
+    const old = (await db.select().from(tokens).where(and(eq(tokens.tokenHash, sha256(token)), eq(tokens.purpose, 'confirm'))).limit(1))[0];
+    const e = old?.entryId ? await getEntry(old.entryId) : null;
+    return e?.status === 'confirmed' ? { entry: e, already: true, updated: false } : null;
+  }
   const before = (await db.select().from(waitlistEntries).where(eq(waitlistEntries.id, t.entryId)).limit(1))[0];
   if (!before) return null;
-  if (before.status === 'confirmed') return before;
+  const pu = before.pendingUpdate as PendingUpdate | null;
+  if (before.status === 'confirmed' && !pu) return { entry: before, already: true, updated: false };
 
+  const keepsReferrer = !!before.referredBy || !pu?.referredBy;
+  const replace = pu
+    ? {
+        name: pu.name,
+        phone: pu.phone,
+        instagram: pu.wantsPromoter ? pu.instagram : null,
+        favoriteChapter: pu.favoriteChapter,
+        locale: pu.locale,
+        utmSource: pu.utmSource,
+        utmMedium: pu.utmMedium,
+        utmCampaign: pu.utmCampaign,
+        utmContent: pu.utmContent,
+        referrer: pu.referrer,
+        ipHash: pu.ipHash,
+        marketingOptIn: pu.marketingOptIn,
+        wantsPromoter: pu.wantsPromoter,
+        // Applying again after a rejection puts the application back in the review queue.
+        promoterStatus: pu.wantsPromoter && before.promoterStatus === 'rejected' ? null : before.promoterStatus,
+        consentAt: new Date(pu.requestedAt),
+        consentVersion: pu.consentVersion,
+        ...(keepsReferrer ? {} : { referredBy: pu.referredBy, flagged: pu.flagged }),
+      }
+    : {};
   const entry = (
     await db
       .update(waitlistEntries)
-      .set({ status: 'confirmed', confirmedAt: before.confirmedAt ?? new Date() })
+      .set({ ...replace, pendingUpdate: null, status: 'confirmed', confirmedAt: before.confirmedAt ?? new Date() })
       .where(eq(waitlistEntries.id, before.id))
       .returning()
   )[0]!;
 
-  const locale = entry.locale as Locale;
-  const pos = (await positionOf(entry.id))?.position ?? 0;
-  await sendWelcomeEmail(entry.emailRaw, locale, pos, meUrl(locale), referralUrl(entry.refCode), unsubscribeUrl(entry.id)).catch((e) => console.error('[mail] welcome', e));
-
-  if (entry.referredBy && !entry.flagged) await notifyReferrer(entry.referredBy).catch((e) => console.error('[mail] moved-up', e));
-  return entry;
+  const firstConfirmation = before.status !== 'confirmed';
+  if (firstConfirmation) {
+    const locale = entry.locale as Locale;
+    const pos = (await positionOf(entry.id))?.position ?? 0;
+    const promoterPending = entry.wantsPromoter && !entry.promoterStatus;
+    await emailLoginUrl(entry.id)
+      .then((url) => sendWelcomeEmail(entry.emailRaw, locale, pos, url, unsubscribeUrl(entry.id), promoterPending))
+      .catch((e) => console.error('[mail] welcome', e));
+  }
+  // The promoter hears about a friend once: when the friend first confirms, or when a confirmed guest is first linked to them.
+  if (entry.referredBy && !entry.flagged && (firstConfirmation || entry.referredBy !== before.referredBy)) {
+    await notifyReferrer(entry.referredBy).catch((e) => console.error('[mail] moved-up', e));
+  }
+  return { entry, already: false, updated: !!pu };
 }
 
-/** "You moved up" — at most one per day per promoter. */
+/** "A friend joined through your link" — approved promoters only, at most one per day. */
 async function notifyReferrer(referrerId: string) {
   const db = await getDb();
   const dayAgo = new Date(Date.now() - 24 * 3600 * 1000);
@@ -190,14 +324,15 @@ async function notifyReferrer(referrerId: string) {
       and(
         eq(waitlistEntries.id, referrerId),
         eq(waitlistEntries.status, 'confirmed'),
+        eq(waitlistEntries.wantsPromoter, true),
+        eq(waitlistEntries.promoterStatus, 'approved'),
         sql`(${waitlistEntries.lastMovedUpEmailAt} IS NULL OR ${waitlistEntries.lastMovedUpEmailAt} < ${dayAgo.toISOString()}::timestamptz)`,
       ),
     )
     .returning();
   const r = updated[0];
   if (!r) return;
-  const pos = (await positionOf(r.id))?.position ?? 0;
-  await sendMovedUpEmail(r.emailRaw, r.locale as Locale, pos, meUrl(r.locale as Locale), unsubscribeUrl(r.id));
+  await sendMovedUpEmail(r.emailRaw, r.locale as Locale, await emailLoginUrl(r.id), unsubscribeUrl(r.id));
 }
 
 // ---------- positions ----------
@@ -274,4 +409,20 @@ export async function unsubscribe(entryId: string) {
   const db = await getDb();
   await db.update(waitlistEntries).set({ status: 'unsubscribed', marketingOptIn: false }).where(eq(waitlistEntries.id, entryId));
   await db.insert(auditLog).values({ actor: `guest:${entryId}`, action: 'unsubscribe' });
+}
+
+// ---------- admin: delete ----------
+
+/**
+ * Deletes a waitlist entry for good (admin, /admin/waitlist): the row, its login/confirmation tokens,
+ * and the link from friends it brought in (those friends stay on the list, without a promoter).
+ * Ticket sales already recorded for a promoter are kept: they are payout records.
+ * Returns false if the entry no longer exists.
+ */
+export async function deleteEntry(entryId: string): Promise<boolean> {
+  const db = await getDb();
+  await db.delete(tokens).where(eq(tokens.entryId, entryId));
+  await db.update(waitlistEntries).set({ referredBy: null }).where(eq(waitlistEntries.referredBy, entryId));
+  const gone = await db.delete(waitlistEntries).where(eq(waitlistEntries.id, entryId)).returning({ id: waitlistEntries.id });
+  return gone.length > 0;
 }

@@ -2,43 +2,26 @@
  * Google Sheets sync — pure part, shared by the site (Astro) and the Netlify scheduled function.
  * No `astro:*` imports here: the scheduled function is bundled by Netlify, not by Vite.
  */
-import type { waitlistEntries } from './db/schema';
-import { instagramUrl } from './instagram';
+import { getTableColumns } from 'drizzle-orm';
+import { waitlistEntries } from './db/schema';
 
 export type SheetEntry = typeof waitlistEntries.$inferSelect;
 
 /**
  * Statuses copied to the sheet: every signup, from the moment "Join the list" is clicked.
- * Pending = email not confirmed yet ("Email confirmado" = Não); it flips to Sim on confirmation.
+ * pending = email not confirmed yet; it becomes confirmed when the link is clicked.
  */
 export const SYNCED_STATUSES = ['pending', 'confirmed', 'unsubscribed'] as const;
 export const isSynced = (e: Pick<SheetEntry, 'status'>) => (SYNCED_STATUSES as readonly string[]).includes(e.status);
 
-/** Column order of the sheet. The first column (id) is the key the Apps Script upserts on. */
-export const SHEET_HEADER = [
-  'id',
-  'Data de inscrição',
-  'Data de confirmação',
-  'Estado',
-  'Nome',
-  'Email',
-  'Email confirmado',
-  'Telefone',
-  'Instagram',
-  'Idioma',
-  'Consentimento marketing',
-  'Quer ser promotor',
-  'Pedido de promotor',
-  'Amigos confirmados',
-  'Código de referral',
-  'Capítulo',
-  'UTM source',
-  'UTM medium',
-  'UTM campaign',
-  'UTM content',
-  'Referrer',
-] as const;
-// Changing these columns: the header row is rewritten on the next sync, and the full rewrite
+/**
+ * The sheet mirrors the waitlist_entries table: one column per database column, with the database name
+ * (snake_case), in the order of src/lib/db/schema.ts. The first column (id) is the key the Apps Script upserts on.
+ * client_code is the code in the guest page URL (/cliente/<client_code>); ref_code is the one in the promoter URLs.
+ */
+const COLUMNS = Object.entries(getTableColumns(waitlistEntries)).map(([key, col]) => ({ key: key as keyof SheetEntry, name: col.name }));
+export const SHEET_HEADER: readonly string[] = COLUMNS.map((c) => c.name);
+// Changing the table changes the sheet: the header row is rewritten on the next sync, and the full rewrite
 // (hourly, or "Sincronizar" in /admin/waitlist) realigns the existing rows.
 
 const lisbon = new Intl.DateTimeFormat('sv-SE', {
@@ -65,50 +48,25 @@ export function cell(v: unknown): string {
   return /^[=@\t\r]|^[+-][^\d\s(]/.test(s) ? `'${s}` : s;
 }
 
-const yesNo = (b: boolean) => (b ? 'Sim' : 'Não');
-
-export function toSheetRow(e: SheetEntry, confirmedFriends: number): string[] {
-  return [
-    e.id,
-    fmtDate(e.createdAt),
-    fmtDate(e.confirmedAt),
-    e.status,
-    e.name,
-    e.emailRaw,
-    yesNo(!!e.confirmedAt), // stays Sim after an unsubscribe: the email was verified
-    e.phone,
-    e.instagram ? instagramUrl(e.instagram) : '', // a link, not "@x": a leading @ would get the anti-formula apostrophe
-    e.locale,
-    yesNo(e.marketingOptIn),
-    yesNo(e.wantsPromoter),
-    !e.wantsPromoter ? '' : e.promoterStatus === 'approved' ? 'Aprovado' : e.promoterStatus === 'rejected' ? 'Rejeitado' : 'Pendente',
-    String(confirmedFriends),
-    e.refCode,
-    e.favoriteChapter,
-    e.utmSource,
-    e.utmMedium,
-    e.utmCampaign,
-    e.utmContent,
-    e.referrer,
-  ].map(cell);
+/** A database value as text: dates in Lisbon time, booleans as true/false, JSON as JSON, empty for null. */
+function text(v: unknown): string {
+  if (v == null) return '';
+  if (v instanceof Date) return fmtDate(v);
+  if (typeof v === 'object') return JSON.stringify(v);
+  return String(v);
 }
 
-/** Confirmed, unflagged friends per referrer — same rule as the waitlist ranking. */
-export function countRefs(entries: Pick<SheetEntry, 'referredBy' | 'status' | 'flagged'>[]): Map<string, number> {
-  const m = new Map<string, number>();
-  for (const e of entries) {
-    if (e.referredBy && e.status === 'confirmed' && !e.flagged) m.set(e.referredBy, (m.get(e.referredBy) ?? 0) + 1);
-  }
-  return m;
+/** One sheet row: every column of the database row, in SHEET_HEADER order. */
+export function toSheetRow(e: SheetEntry): string[] {
+  return COLUMNS.map((c) => cell(text(e[c.key])));
 }
 
 /** Full sheet content (oldest first) from every entry in the database. */
 export function buildRows(entries: SheetEntry[]): string[][] {
-  const refs = countRefs(entries);
   return entries
     .filter(isSynced)
     .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
-    .map((e) => toSheetRow(e, refs.get(e.id) ?? 0));
+    .map(toSheetRow);
 }
 
 export type SheetsPayload = { action: 'upsert' | 'replaceAll'; rows: string[][] };
@@ -117,7 +75,30 @@ export type SheetsPayload = { action: 'upsert' | 'replaceAll'; rows: string[][] 
  * Sends rows to the Apps Script web app. Throws on any failure (network, timeout, rejected).
  * Apps Script always answers 200 (after a redirect), so success is read from the JSON body.
  */
-export async function postToSheets(url: string, secret: string, payload: SheetsPayload, timeoutMs: number): Promise<void> {
+export type SheetsResult = {
+  ok?: boolean;
+  error?: string;
+  rows?: number;
+  /** Sent by Code.gs from the version that reports where it wrote; older deployments leave these out. */
+  spreadsheet?: string;
+  url?: string;
+  sheet?: string;
+  written?: { updatedRows?: number[]; appendedFrom?: number | null; replacedFrom?: number; lastRowBefore?: number };
+};
+
+/** One log line for a successful write: which file, tab and rows. */
+export function describeSheetsResult(r: SheetsResult): string {
+  if (!r.spreadsheet) return '(the Apps Script deployment is an old version: it does not say where it wrote — redeploy it, see scripts/google-sheets/README.md)';
+  const w = r.written ?? {};
+  const at = [
+    w.updatedRows?.length ? `updated row ${w.updatedRows.join(', ')}` : '',
+    w.appendedFrom ? `appended at row ${w.appendedFrom}` : '',
+    w.replacedFrom ? `rewrote from row ${w.replacedFrom}` : '',
+  ].filter(Boolean).join(', ');
+  return `→ "${r.spreadsheet}" › tab "${r.sheet}", ${at || 'nothing written'} (last row before: ${w.lastRowBefore ?? '?'}) ${r.url ?? ''}`;
+}
+
+export async function postToSheets(url: string, secret: string, payload: SheetsPayload, timeoutMs: number): Promise<SheetsResult> {
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'content-type': 'text/plain;charset=utf-8' }, // Apps Script reads e.postData.contents
@@ -126,11 +107,12 @@ export async function postToSheets(url: string, secret: string, payload: SheetsP
     signal: AbortSignal.timeout(timeoutMs),
   });
   const text = await res.text();
-  let body: { ok?: boolean; error?: string } | undefined;
+  let body: SheetsResult | undefined;
   try {
     body = JSON.parse(text);
   } catch {
     // An HTML page here usually means a wrong URL or a deployment not shared with "Anyone".
   }
   if (!res.ok || !body?.ok) throw new Error(`Sheets ${payload.action} failed: HTTP ${res.status} ${body?.error ?? text.slice(0, 120)}`);
+  return body;
 }

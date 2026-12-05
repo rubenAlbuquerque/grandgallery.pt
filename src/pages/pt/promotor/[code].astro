@@ -1,0 +1,6 @@
+---
+import { toCodedPage } from '@/lib/login';
+export const prerender = false;
+// Old address without a session code (links in emails sent before): the coded page, or /login.
+return toCodedPage(Astro, 'pt', `/promotor/${(Astro.params.code ?? '').toLowerCase()}`);
+---

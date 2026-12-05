@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { getEntry, positionOf, readGuestCookie, GUEST_COOKIE } from '@/lib/waitlist';
+import { getEntry, isPromoter, positionOf, readGuestCookie, GUEST_COOKIE } from '@/lib/waitlist';
 import { chapterName, nextChapter, site } from '@/config/site';
 import { asLocale } from '@/i18n';
 
@@ -22,11 +22,11 @@ function loadAssets(origin: string) {
   return assets;
 }
 
-/** 1080×1920 Instagram Story with the guest's position and code. Requires the guest session. */
+/** 1080×1920 Instagram Story with the promoter's position and link. Approved promoters only (session). */
 export const GET: APIRoute = async (ctx) => {
-  const id = readGuestCookie(ctx.cookies.get(GUEST_COOKIE)?.value);
+  const id = readGuestCookie(ctx.cookies.get(GUEST_COOKIE)?.value)?.entryId;
   const entry = id ? await getEntry(id) : null;
-  if (!entry || entry.status !== 'confirmed') return new Response('Not found', { status: 404 });
+  if (!isPromoter(entry)) return new Response('Not found', { status: 404 });
   const pos = (await positionOf(entry.id))?.position;
   const pt = asLocale(entry.locale) === 'pt';
 

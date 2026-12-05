@@ -11,7 +11,6 @@ export const prerender = true;
 const pages: { path: string; priority: string; changefreq: string }[] = [
   { path: '/', priority: '1.0', changefreq: 'weekly' },
   { path: '/waitlist/', priority: '0.9', changefreq: 'weekly' },
-  { path: '/promoters/', priority: '0.6', changefreq: 'daily' },
   { path: '/privacy/', priority: '0.2', changefreq: 'yearly' },
   { path: '/terms/', priority: '0.2', changefreq: 'yearly' },
 ];

@@ -1,5 +1,11 @@
-import { pgTable, text, timestamp, boolean, integer, uuid, index, uniqueIndex } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { pgTable, text, timestamp, boolean, integer, uuid, jsonb, index, uniqueIndex } from 'drizzle-orm/pg-core';
 
+/**
+ * Every column of this table is also a column of the Google Sheet, with the same name and in this order
+ * (src/lib/sheets-core.ts reads them from here). Add or remove a column here and the sheet follows.
+ * The guest page URL /cliente/<client_code> and the promoter URL /promotor/<ref_code> use these two codes.
+ */
 export const waitlistEntries = pgTable(
   'waitlist_entries',
   {
@@ -9,11 +15,14 @@ export const waitlistEntries = pgTable(
     name: text('name').notNull(),
     phone: text('phone'),
     instagram: text('instagram'), // bare username, lowercase; only kept for promoter applications
-    zone: text('zone'), // legacy: no longer collected
-    ageRange: text('age_range'), // legacy: no longer collected
     favoriteChapter: text('favorite_chapter'),
     locale: text('locale').notNull().default('en'),
     refCode: text('ref_code').notNull(),
+    // Guest page /cliente/<client_code> and the QR code. Random and private (unlike ref_code, which promoters share).
+    clientCode: text('client_code').notNull().default(sql`substr(md5(random()::text || clock_timestamp()::text), 1, 12)`),
+    // A new signup with an email already on the list: the new details wait here and replace the old ones
+    // only when the owner of the email clicks the confirmation link (nobody can overwrite someone else's phone).
+    pendingUpdate: jsonb('pending_update'),
     referredBy: uuid('referred_by'),
     status: text('status').notNull().default('pending'), // pending | confirmed | unsubscribed
     confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
@@ -38,6 +47,7 @@ export const waitlistEntries = pgTable(
   (t) => [
     uniqueIndex('waitlist_email_uq').on(t.email),
     uniqueIndex('waitlist_ref_code_uq').on(t.refCode),
+    uniqueIndex('waitlist_client_code_uq').on(t.clientCode),
     index('waitlist_referred_by_idx').on(t.referredBy),
     index('waitlist_status_idx').on(t.status),
   ],
@@ -56,6 +66,25 @@ export const tokens = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex('tokens_hash_uq').on(t.tokenHash)],
+);
+
+/**
+ * Tickets bought through a promoter's link: one row per ticket. Filled by the ticketing integration
+ * (Shotgun, Phase 3); until then it stays empty and promoters show 0 tickets.
+ */
+export const ticketSales = pgTable(
+  'ticket_sales',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    promoterId: uuid('promoter_id').notNull(), // waitlist_entries.id of the promoter
+    chapter: text('chapter').notNull(), // chapter slug (one party)
+    lot: text('lot').notNull(), // promoterProgram.lots[].key
+    commissionCents: integer('commission_cents').notNull(), // frozen at sale time
+    orderRef: text('order_ref').notNull(), // ticketing order/ticket id: makes imports idempotent
+    refunded: boolean('refunded').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('ticket_sales_order_uq').on(t.orderRef), index('ticket_sales_promoter_idx').on(t.promoterId, t.chapter)],
 );
 
 /** Fixed-window rate limiting. */

@@ -5,6 +5,7 @@ import Footer from '@/components/Footer.astro';
 import { dict, alternatePath, type Locale } from '@/i18n';
 import ConsentBanner from '@/components/ConsentBanner.astro';
 import { PUBLIC_GA_ID, PUBLIC_PLAUSIBLE_DOMAIN } from 'astro:env/client';
+import { site } from '@/config/site';
 
 
 interface Props {
@@ -16,9 +17,13 @@ interface Props {
   minimal?: boolean;
   noindex?: boolean;
   footer?: boolean;
+  /** Hide the "Join the list" buttons (pages for people already on the list). */
+  noCta?: boolean;
   jsonLd?: Record<string, unknown>[];
 }
-const { locale, title, description, ogImage = '/og-default.jpg', onePage = false, minimal = false, noindex = false, footer = true, jsonLd = [] } = Astro.props;
+const { locale, title, description, ogImage = '/og-default.jpg', onePage = false, minimal = false, noindex: noindexPage = false, footer = true, noCta = false, jsonLd = [] } = Astro.props;
+// Temporary addresses (*.netlify.app, previews) stay out of search engines: only the real domain is indexed.
+const noindex = noindexPage || Astro.site?.hostname !== site.domain;
 const t = dict(locale);
 const pageTitle = title ?? t.meta.title;
 const pageDesc = description ?? t.meta.description;
@@ -55,7 +60,6 @@ const ptUrl = new URL(alternatePath(Astro.url.pathname, 'pt'), Astro.site);
     <meta property="og:image" content={new URL(ogImage, Astro.site)} />
     <meta property="og:locale" content={locale === 'pt' ? 'pt_PT' : 'en_GB'} />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="preload" href="/fonts/gloock-400.woff" as="font" type="font/woff" crossorigin />
     {jsonLd.map((d) => <script type="application/ld+json" set:html={JSON.stringify(d)} />)}
     {PUBLIC_PLAUSIBLE_DOMAIN && <script defer data-domain={PUBLIC_PLAUSIBLE_DOMAIN} src="https://plausible.io/js/script.tagged-events.outbound-links.js" />}
     <script is:inline>
@@ -68,7 +72,7 @@ const ptUrl = new URL(alternatePath(Astro.url.pathname, 'pt'), Astro.site);
     </script>
   </head>
   <body class="grain" data-locale={locale} data-one-page={onePage ? '' : undefined}>
-    <Navbar locale={locale} onePage={onePage} minimal={minimal} />
+    <Navbar locale={locale} onePage={onePage} minimal={minimal} noCta={noCta} />
     <main id="main">
       <slot />
     </main>

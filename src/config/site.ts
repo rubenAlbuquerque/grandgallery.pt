@@ -44,6 +44,55 @@ export const site = {
 
 type L = { en: string; pt: string };
 
+/**
+ * Promoter program. Everything the promoter pages show comes from here: edit freely.
+ * Counting unit = tickets bought through the promoter's link for the current party (table ticket_sales).
+ */
+export const promoterProgram = {
+  /** Thermometer milestones (tickets sold for one party). Every milestone reached adds up. */
+  milestones: [
+    { tickets: 3, reward: { en: 'Your ticket free', pt: 'Entrada grátis' }, cashCents: 0 },
+    { tickets: 5, reward: { en: '€5 bonus', pt: '5 € de bónus' }, cashCents: 500 },
+    { tickets: 8, reward: { en: '€10 bonus', pt: '10 € de bónus' }, cashCents: 1000 },
+    { tickets: 10, reward: { en: '€15 bonus + VIP access', pt: '15 € de bónus + acesso VIP' }, cashCents: 1500 },
+  ],
+  /** Commission per ticket sold through the link, by ticket lot. `key` matches ticket_sales.lot. */
+  lots: [
+    { key: 'early', name: { en: 'Early access', pt: 'Acesso antecipado' }, commissionCents: 100 },
+    { key: 'lote1', name: { en: 'Lot 1', pt: '1.º lote' }, commissionCents: 150 },
+    { key: 'lote2', name: { en: 'Lot 2', pt: '2.º lote' }, commissionCents: 200 },
+  ],
+  /** Payout by MB WAY this many days after each party (once the refund window has closed). */
+  payoutDaysAfterEvent: 7,
+  /** What the promoter with the most tickets for a party wins. */
+  winnerPerks: [
+    { en: 'Choose the date of the next party', pt: 'Escolher a data da próxima festa' },
+    { en: 'VIP table for you and 3 friends', pt: 'Mesa VIP para ti e 3 amigos' },
+    { en: 'A bottle on the house', pt: 'Uma garrafa oferecida pela casa' },
+    { en: 'Featured on the Grand Gallery Instagram', pt: 'Destaque no Instagram da Grand Gallery' },
+  ],
+  /** Promoter kit. Photos: keys in src/assets/photos (credited in MEDIA_CREDITS.md). */
+  kit: {
+    photos: ['grand-gallery-poster', 'pexels-787961', 'pexels-9391352'],
+    /** Empty = "line-up revealed soon". */
+    lineup: [] as string[],
+    phrases: [
+      {
+        en: 'Carnival starts early this year. Grand Gallery is throwing the Carnival Heist in Lisbon — masks on. Get in through my link 👇',
+        pt: 'Este ano o Carnaval começa mais cedo. A Grand Gallery vai fazer o Assalto ao Carnaval em Lisboa — máscara obrigatória. Entra pelo meu link 👇',
+      },
+      {
+        en: 'Tickets open to the list first, at the lowest price. Join through my link before it goes up 🎭',
+        pt: 'Os bilhetes abrem primeiro para a lista, ao preço mais baixo. Entra pelo meu link antes que suba 🎭',
+      },
+      {
+        en: 'I’m going. You’re coming. Glitter, feathers and the best night of the year. My link 👇',
+        pt: 'Eu vou. Tu vens. Brilho, plumas e a melhor noite do ano. O meu link 👇',
+      },
+    ] as L[],
+  },
+};
+
 export type Chapter = {
   slug: string;
   /** Name per language (the moving banner always uses `en`). */
@@ -56,6 +105,8 @@ export type Chapter = {
   status: 'next' | 'soon' | 'past';
   date?: string; // ISO
   dressCode: L;
+  /** Short theme description, shown under "The room". */
+  description: L;
 };
 
 /** Bordeaux: the house accent. The lighter tone is used for text on the dark background. */
@@ -76,6 +127,10 @@ export const chapters: Chapter[] = [
       en: 'Mask on. Glitter, feathers, harlequin. Come ready to take the house.',
       pt: 'Máscara obrigatória. Brilho, plumas, arlequim. Vem pronto para tomar a casa.',
     },
+    description: {
+      en: 'The house is taken over by masks, confetti and brass. A carnival heist where every corner hides a surprise.',
+      pt: 'A casa é tomada por máscaras, confettis e metais. Um assalto de Carnaval onde cada canto esconde uma surpresa.',
+    },
   },
   {
     slug: 'baile-de-mascaras',
@@ -84,6 +139,10 @@ export const chapters: Chapter[] = [
     accent: '#9B7BFF',
     status: 'soon',
     dressCode: { en: 'Black tie and a mask that hides just enough. Velvet, lace, opera gloves.', pt: 'Black tie e uma máscara que esconda só o suficiente. Veludo, renda, luvas de ópera.' },
+    description: {
+      en: 'Candlelight, velvet and secrets. A modern masquerade where nobody is quite who they seem.',
+      pt: 'Luz de velas, veludo e segredos. Um baile de máscaras moderno onde ninguém é bem quem parece.',
+    },
   },
   {
     slug: 'festa-branca',
@@ -92,6 +151,10 @@ export const chapters: Chapter[] = [
     accent: '#E8ECF5',
     status: 'soon',
     dressCode: { en: 'Head to toe in white. Linen, silk, crisp tailoring. No other colour at the door.', pt: 'Da cabeça aos pés de branco. Linho, seda, alfaiataria. Nenhuma outra cor à porta.' },
+    description: {
+      en: 'A room dressed entirely in white, lit like a summer night. Clean, bright and effortlessly elegant.',
+      pt: 'Uma sala vestida toda de branco, iluminada como uma noite de verão. Limpa, luminosa e elegante sem esforço.',
+    },
   },
   {
     slug: 'noite-de-casino',
@@ -101,6 +164,10 @@ export const chapters: Chapter[] = [
     accentText: '#E8566A',
     status: 'soon',
     dressCode: { en: 'Dress to win. Tuxedos, satin, red and black, a little Monte Carlo.', pt: 'Veste-te para ganhar. Smoking, cetim, vermelho e preto, um toque de Monte Carlo.' },
+    description: {
+      en: 'Green felt, roulette wheels and chips on the table. Play for fun, dance for real.',
+      pt: 'Pano verde, roletas e fichas em cima da mesa. Joga a brincar, dança a sério.',
+    },
   },
   {
     slug: 'anos-20',
@@ -109,6 +176,10 @@ export const chapters: Chapter[] = [
     accent: '#C9A45C',
     status: 'soon',
     dressCode: { en: 'Flapper dresses, fringe, pearls, suspenders and slicked hair. Gold is always right.', pt: 'Vestidos de franjas, pérolas, suspensórios e cabelo penteado para trás. Dourado nunca falha.' },
+    description: {
+      en: 'Art deco, gold and jazz turned into dance music. A Gatsby party where the champagne never stops.',
+      pt: 'Art déco, dourado e jazz transformado em música de dança. Uma festa à Gatsby onde o champanhe nunca para.',
+    },
   },
   {
     slug: 'halloween',
@@ -117,6 +188,10 @@ export const chapters: Chapter[] = [
     accent: '#FF6A13',
     status: 'soon',
     dressCode: { en: 'Full costume, no half measures. Elegant horror beats cheap scares.', pt: 'Fantasia completa, sem meias medidas. Terror elegante vale mais que sustos baratos.' },
+    description: {
+      en: 'The lights go down and the room turns dark and theatrical. Elegant horror, from the door to the dance floor.',
+      pt: 'As luzes baixam e a sala fica escura e teatral. Terror elegante, da porta à pista.',
+    },
   },
   {
     slug: 'tropical-night',
@@ -125,6 +200,10 @@ export const chapters: Chapter[] = [
     accent: '#18C29C',
     status: 'soon',
     dressCode: { en: 'Prints, florals, linen shirts open one button too many. Bring the summer.', pt: 'Padrões, flores, camisas de linho com um botão a mais aberto. Traz o verão.' },
+    description: {
+      en: 'Palm leaves, warm light and rhythms from the tropics. Summer arrives, whatever the month.',
+      pt: 'Folhas de palmeira, luz quente e ritmos tropicais. O verão chega, seja qual for o mês.',
+    },
   },
   {
     slug: 'festa-neon',
@@ -133,6 +212,10 @@ export const chapters: Chapter[] = [
     accent: '#39FF14',
     status: 'soon',
     dressCode: { en: 'Fluorescent colours that glow under UV. White works too: it lights up.', pt: 'Cores fluorescentes que brilham com luz UV. Branco também serve: acende.' },
+    description: {
+      en: 'Black light, fluorescent paint and colour that glows in the dark. You become part of the light show.',
+      pt: 'Luz negra, tinta fluorescente e cor que brilha no escuro. Passas a fazer parte do espetáculo de luz.',
+    },
   },
   {
     slug: 'baile-funk',
@@ -141,6 +224,10 @@ export const chapters: Chapter[] = [
     accent: '#FFC21A',
     status: 'soon',
     dressCode: { en: 'Football shirts, gold chains, cycling shorts, bucket hats. Rio energy.', pt: 'Camisolas de futebol, correntes douradas, calções de ciclismo, chapéus de pescador. Energia do Rio.' },
+    description: {
+      en: 'Heavy bass, Rio heat and a floor that never stops moving. Funk from the first beat to the last.',
+      pt: 'Graves pesados, calor do Rio e uma pista que nunca para. Funk da primeira à última batida.',
+    },
   },
   {
     slug: 'festa-dos-memes',
@@ -149,6 +236,10 @@ export const chapters: Chapter[] = [
     accent: '#29B6FF',
     status: 'soon',
     dressCode: { en: 'Come as your favourite meme. The more recognisable, the better.', pt: 'Vem vestido do teu meme favorito. Quanto mais reconhecível, melhor.' },
+    description: {
+      en: 'The internet comes to life. The memes you know are on the walls, on the screens and on the guests.',
+      pt: 'A internet ganha vida. Os memes que conheces estão nas paredes, nos ecrãs e nos convidados.',
+    },
   },
   {
     slug: 'espuma-e-bolhas',
@@ -157,6 +248,10 @@ export const chapters: Chapter[] = [
     accent: '#8FD3FF',
     status: 'soon',
     dressCode: { en: 'Light clothes you don’t mind getting wet. Swim-ready, white or iridescent.', pt: 'Roupa leve que possa molhar. Pronta para a água, branca ou iridescente.' },
+    description: {
+      en: 'Foam cannons, floating bubbles and lasers cutting through. The wettest night of the collection.',
+      pt: 'Canhões de espuma, bolhas a flutuar e lasers a atravessar tudo. A noite mais molhada da coleção.',
+    },
   },
   {
     slug: 'passagem-de-ano',
@@ -165,6 +260,10 @@ export const chapters: Chapter[] = [
     accent: '#F6E1B8',
     status: 'soon',
     dressCode: { en: 'Sequins, metallics and black tie. Midnight deserves your best look.', pt: 'Lantejoulas, metalizados e black tie. A meia-noite merece o teu melhor visual.' },
+    description: {
+      en: 'Gold, sparkle and a countdown the whole room shouts together. The year ends here, and starts here too.',
+      pt: 'Dourado, brilho e uma contagem decrescente gritada pela sala inteira. O ano acaba aqui, e começa aqui também.',
+    },
   },
 ];
 
@@ -213,7 +312,7 @@ export const heroMedia: HeroMedia[] = [
   { type: 'image', photo: 'pexels-29030549', chapter: 'halloween', pos: '45% 40%', alt: { en: 'Halloween party in skull masks', pt: 'Festa de Halloween com máscaras de caveira' } },
   { type: 'image', photo: 'pexels-22857242', chapter: 'anos-20', pos: '50% 45%', alt: { en: '1920s couple by the piano', pt: 'Casal anos 20 junto ao piano' } },
   { type: 'image', photo: 'pexels-5156606', chapter: 'festa-neon', pos: '50% 50%', alt: { en: 'Crowd under lights and confetti', pt: 'Multidão sob luzes e confettis' } },
-  { type: 'image', photo: 'pexels-30464449', chapter: 'baile-funk', pos: '50% 30%', alt: { en: 'Guest with a disco ball', pt: 'Convidada com uma bola de espelhos' } },
+  { type: 'image', photo: 'pexels-30464449', chapter: 'baile-funk', pos: '52% 15%', alt: { en: 'Guest with a disco ball', pt: 'Convidada com uma bola de espelhos' } },
   { type: 'image', photo: 'pexels-10622503', chapter: 'festa-branca', pos: '50% 40%', alt: { en: 'Guests dressed all in white', pt: 'Convidados vestidos de branco' } },
 ];
 

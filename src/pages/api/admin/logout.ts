@@ -7,5 +7,5 @@ export const prerender = false;
 export const POST: APIRoute = async (ctx) => {
   if (!sameOrigin(ctx)) return new Response('forbidden', { status: 403 });
   ctx.cookies.delete(ADMIN_COOKIE, { path: '/' });
-  return ctx.redirect('/admin/login', 303);
+  return ctx.redirect('/login', 303);
 };

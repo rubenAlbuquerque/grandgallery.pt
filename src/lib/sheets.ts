@@ -6,41 +6,37 @@
  */
 import type { APIContext } from 'astro';
 import { SHEETS_WEBHOOK_URL, SHEETS_SECRET } from 'astro:env/server';
-import { and, count, eq, inArray } from 'drizzle-orm';
+import { inArray } from 'drizzle-orm';
 import { getDb } from './db/client';
 import { waitlistEntries } from './db/schema';
-import { buildRows, isSynced, postToSheets, toSheetRow } from './sheets-core';
+import { buildRows, describeSheetsResult, isSynced, postToSheets, toSheetRow } from './sheets-core';
 
 export const sheetsEnabled = () => !!(SHEETS_WEBHOOK_URL && SHEETS_SECRET);
 
 let warned = false;
 function enabledOrWarn(): boolean {
   if (sheetsEnabled()) return true;
-  // Warn when half-configured (any env), or when off in production.
-  if (!warned && (import.meta.env.PROD || !!SHEETS_WEBHOOK_URL !== !!SHEETS_SECRET)) {
+  // Said once per server start, in every environment: a silent "off" looks exactly like a silent success.
+  if (!warned) {
     warned = true;
-    console.warn('[sheets] SHEETS_WEBHOOK_URL / SHEETS_SECRET not set — Google Sheets sync is off');
+    const which = [!SHEETS_WEBHOOK_URL && 'SHEETS_WEBHOOK_URL', !SHEETS_SECRET && 'SHEETS_SECRET'].filter(Boolean).join(' and ');
+    console.warn(`[sheets] ${which} not set — Google Sheets sync is off`);
   }
   return false;
 }
 
-/** Upserts these entries (and their referrers, whose friend count may have changed). */
+/** Upserts these entries (one row each, every database column). */
 export async function syncEntries(ids: string[], timeoutMs = 8000): Promise<void> {
   if (!enabledOrWarn() || !ids.length) return;
   const db = await getDb();
-  const first = await db.select().from(waitlistEntries).where(inArray(waitlistEntries.id, ids));
-  const referrerIds = first.map((e) => e.referredBy).filter((x): x is string => !!x && !ids.includes(x));
-  const entries = referrerIds.length ? [...first, ...(await db.select().from(waitlistEntries).where(inArray(waitlistEntries.id, referrerIds)))] : first;
-
-  const rows: string[][] = [];
-  for (const e of entries.filter(isSynced)) {
-    const n = await db
-      .select({ n: count() })
-      .from(waitlistEntries)
-      .where(and(eq(waitlistEntries.referredBy, e.id), eq(waitlistEntries.status, 'confirmed'), eq(waitlistEntries.flagged, false)));
-    rows.push(toSheetRow(e, Number(n[0]?.n ?? 0)));
+  const entries = await db.select().from(waitlistEntries).where(inArray(waitlistEntries.id, ids));
+  const rows = entries.filter(isSynced).map(toSheetRow);
+  if (!rows.length) {
+    console.info(`[sheets] upsert skipped: none of ${ids.length} entr${ids.length === 1 ? 'y' : 'ies'} has a synced status`);
+    return;
   }
-  if (rows.length) await postToSheets(SHEETS_WEBHOOK_URL!, SHEETS_SECRET!, { action: 'upsert', rows }, timeoutMs);
+  const result = await postToSheets(SHEETS_WEBHOOK_URL!, SHEETS_SECRET!, { action: 'upsert', rows }, timeoutMs);
+  console.info(`[sheets] upsert ok: ${rows.length} row${rows.length === 1 ? '' : 's'} ${describeSheetsResult(result)}`);
 }
 
 /** Rewrites the whole sheet from the database. Returns the number of rows written. */

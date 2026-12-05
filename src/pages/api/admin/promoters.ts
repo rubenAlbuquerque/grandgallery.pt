@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
-import { isAdmin, audit } from '@/lib/admin';
+import { isAdmin, audit, adminPath } from '@/lib/admin';
 import { sameOrigin } from '@/lib/http';
 import { decide } from '@/lib/promoters';
 import { inBackground, syncEntries } from '@/lib/sheets';
@@ -18,7 +18,7 @@ export const POST: APIRoute = async (ctx) => {
   if (!sameOrigin(ctx)) return new Response('forbidden', { status: 403 });
   if (!isAdmin(ctx)) return new Response('Unauthorized', { status: 401 });
   const parsed = Body.safeParse(Object.fromEntries(await ctx.request.formData()));
-  if (!parsed.success) return ctx.redirect('/admin/promoters?done=invalid', 303);
+  if (!parsed.success) return ctx.redirect(adminPath(ctx, '/admin/promoters?done=invalid'), 303);
   const { id, decision, filter } = parsed.data;
 
   let result;
@@ -26,11 +26,11 @@ export const POST: APIRoute = async (ctx) => {
     result = await decide(id, decision);
   } catch (err) {
     console.error('[promoters] decide', err);
-    return ctx.redirect(`/admin/promoters?filter=${filter}&done=error`, 303);
+    return ctx.redirect(adminPath(ctx, `/admin/promoters?filter=${filter}&done=error`), 303);
   }
   if (result !== 'not_found' && result !== 'not_confirmed') {
     await audit(`promoter_${decision}`, `${id} → ${result}`);
     await inBackground(ctx, 'promoter decision', () => syncEntries([id]));
   }
-  return ctx.redirect(`/admin/promoters?filter=${filter}&done=${result}`, 303);
+  return ctx.redirect(adminPath(ctx, `/admin/promoters?filter=${filter}&done=${result}`), 303);
 };

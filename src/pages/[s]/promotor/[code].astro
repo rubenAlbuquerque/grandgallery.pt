@@ -1,0 +1,11 @@
+---
+import PromoterPage from '@/views/PromoterPage.astro';
+import { personalPageAccess } from '@/lib/promoter-access';
+export const prerender = false;
+// Private page: never cache (set here, not in the view — headers set inside a component come too late).
+Astro.response.headers.set('cache-control', 'private, no-store');
+const access = await personalPageAccess(Astro, 'en');
+if (access instanceof Response) return access;
+---
+
+<PromoterPage locale="en" promoter={access.promoter} code={access.code} />

@@ -14,7 +14,7 @@ Testes (29), `pnpm check` e `pnpm build` passam. Nada disto mexe no formulário 
 |---|---|
 | ✅ `robots.txt`: bots de pesquisa e de IA autorizados, `/api/` e `/w/` bloqueados, link para o sitemap | `public/robots.txt` |
 | ✅ `sitemap.xml` com as versões EN/PT de cada página (10 URLs), gerado no build e sem dependências novas | `src/pages/sitemap.xml.ts` |
-| ✅ `llms.txt`: resumo do negócio para modelos de IA | `public/llms.txt` |
+| ✅ `llms.txt`: resumo do negócio para modelos de IA | `src/pages/llms.txt.ts` (gerado) |
 | ✅ Títulos e descrições com palavras-chave (EN/PT) e `<h1>` do hero completado com "Festas temáticas em Lisboa" (texto escondido, o aspeto não muda) | `src/i18n/en.ts`, `src/i18n/pt.ts`, `src/components/scenes/Hero.astro` |
 | ✅ JSON-LD: `WebSite` novo (nome do site no Google), `Organization` com `sameAs`, descrição e área, `Event` com descrição a sério, imagem, idade e URL. O `Event` passa a estar também em `/waitlist` | `src/lib/seo.ts`, `src/views/Home.astro`, `src/views/WaitlistLanding.astro` |
 | ✅ Google Analytics 4 com banner de cookies (Consent Mode v2 básico): **desligado até definires `PUBLIC_GA_ID`** | `src/components/ConsentBanner.astro`, `src/layouts/Base.astro`, `src/components/Footer.astro`, `astro.config.mjs`, `.env.example` |
@@ -202,7 +202,7 @@ Regra: **uma palavra-chave principal por página**. Duas páginas a disputar a m
 Os modelos de IA recomendam o que encontram, repetido e coerente, em **várias fontes**. Não há um truque técnico que resolva isto sozinho.
 1. ✅ Bots de IA autorizados no `robots.txt` (1.1) e site no Bing (2.2).
 2. 🧑‍💻 Texto em HTML (não em imagens nem dentro de animações) com respostas diretas: "A Grand Gallery organiza festas temáticas em Lisboa para maiores de 18 anos…". Um FAQ com perguntas reais.
-3. ✅ 🧑‍💻 `public/llms.txt`, com um resumo do negócio (só factos que já estão no site) e links para as páginas principais. É barato de fazer, embora ainda não esteja provado que os modelos o usem. Atualiza-o quando mudar a próxima festa.
+3. ✅ 🧑‍💻 `llms.txt`, gerado em cada build por `src/pages/llms.txt.ts` a partir de `site.ts` e dos textos EN/PT: descrição da marca, experiência digital, capítulos, próxima festa, FAQ e links. Só factos que já estão no site; não precisa de ser atualizado à mão.
 4. 👤 **Os mesmos dados em todo o lado** (nome, descrição curta, cidade, site): Instagram, TikTok, Shotgun, Google Business Profile, Facebook, agendas.
 5. 👤 **Ser mencionado por outros sites** (é o que mais conta): agendas e guias que os modelos citam, como Time Out Lisboa, NiT, Lisboa Secreta, a Agenda Cultural de Lisboa, os guias de "what to do in Lisbon", a ESN Lisboa (Erasmus) e o Reddit (r/lisboa, r/lisbon). Detalhes em 4.2.
 6. 👤 Uma vez por mês, perguntar ao ChatGPT, ao Perplexity e ao Gemini "festas temáticas em Lisboa" e "festa de carnaval Lisboa 2027", e anotar se aparecem e que fontes citam. Essas fontes são as próximas a contactar.

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # End-to-end smoke test of the waitlist, referral, story image, admin and unsubscribe flows.
-# 1) rm -rf .data && pnpm dev > /tmp/gg-dev.log 2>&1   (dev prints emails to that log)
+# 1) rm -rf .data && RATE_LIMIT_IN_DEV=1 GMAIL_USER= RESEND_API_KEY= SHEETS_WEBHOOK_URL= pnpm dev > /tmp/gg-dev.log 2>&1
+#    (rate limits on, as in production; no email sender, so dev prints emails to that log; no Sheets writes)
 # 2) bash scripts/smoke.sh
 set -u
 B=${BASE:-http://localhost:4321}
@@ -68,9 +69,9 @@ curl -s $B/api/waitlist/count | grep -q '"show":false' && ok "counter hidden bel
 c=$(curl -s -o /dev/null -w '%{http_code}' $B/admin); [ "$c" = 302 ] && ok "admin redirects when logged out" || ko "admin logged out ($c)"
 c=$(curl -s -o /dev/null -w '%{http_code}' $B/api/admin/export.csv); [ "$c" = 401 ] && ok "export requires admin" || ko "export ($c)"
 sent_before=$(grep -c "^$B/api/admin/verify" $LOG)
-curl -s -o /dev/null -X POST -H "origin: $B" -d 'email=someone@else.com' $B/api/admin/login
+curl -s -o /dev/null -X POST -H "origin: $B" -H 'content-type: application/json' -d '{"email":"someone@else.com"}' $B/api/login
 [ "$(grep -c "^$B/api/admin/verify" $LOG)" = "$sent_before" ] && ok "no admin link for other emails" || ko "admin link leaked"
-curl -s -o /dev/null -X POST -H "origin: $B" -d 'email=info@grandgallery.pt' $B/api/admin/login
+curl -s -o /dev/null -X POST -H "origin: $B" -H 'content-type: application/json' -d '{"email":"info@grandgallery.pt"}' $B/api/login
 link=$(last_link admin/verify); curl -s -o /dev/null -c $J/adm "$link"
 curl -s -b $J/adm $B/admin | grep -q "Visão geral" && ok "admin overview" || ko "admin overview"
 curl -s -b $J/adm "$B/admin/waitlist?flagged=1" | grep -q "selfref" && ok "self-referral flagged in admin" || ko "flag in admin"
@@ -82,6 +83,6 @@ u=$(grep -o "$B/api/unsubscribe?t=[A-Za-z0-9._%-]*" $LOG | head -1)
 r=$(curl -s -o /dev/null -w '%{redirect_url}' "$u"); [[ "$r" == *unsubscribed* ]] && ok "unsubscribe" || ko "unsubscribe ($r)"
 
 # pages
-for p in / /pt/ /waitlist /pt/waitlist /me /privacy /pt/terms /nope; do echo "$p $(curl -s -o /dev/null -w '%{http_code}' $B$p)"; done
+for p in / /pt/ /waitlist /pt/waitlist /login /pt/login /me /privacy /pt/terms /nope; do echo "$p $(curl -s -o /dev/null -w '%{http_code}' $B$p)"; done
 
 echo "== $pass passed, $fail failed"

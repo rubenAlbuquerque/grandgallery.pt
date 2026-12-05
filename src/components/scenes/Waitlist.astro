@@ -65,7 +65,7 @@ const dateShort = new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: '2-d
     </div>
 
     <div data-waitlist-form id="join" class="lg:col-start-2 lg:row-span-2 lg:row-start-1">
-      <WaitlistForm client:load locale={locale} t={w} defaultChapter={nextChapter.slug} turnstileSiteKey={PUBLIC_TURNSTILE_SITE_KEY} privacyHref={path(locale, '/privacy')} />
+      <WaitlistForm client:visible locale={locale} t={w} defaultChapter={nextChapter.slug} turnstileSiteKey={PUBLIC_TURNSTILE_SITE_KEY} privacyHref={path(locale, '/privacy')} />
     </div>
 
     <div class="lg:col-start-1 lg:row-start-2 lg:mt-12">

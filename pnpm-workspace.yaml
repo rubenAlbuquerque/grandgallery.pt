@@ -2,3 +2,7 @@ allowBuilds:
   '@resvg/resvg-js': true
   esbuild: true
   sharp: true
+
+# Security fixes for transitive dependencies (pnpm audit), same major version as requested.
+overrides:
+  cross-spawn: ^7.1.0

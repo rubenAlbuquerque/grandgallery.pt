@@ -6,8 +6,10 @@ Atualizado a 02/12/2026. Ordem = prioridade dentro de cada secção.
 
 - [ ] **Correr `pnpm db:migrate` com o `DATABASE_URL` de produção _antes_ de publicar.** A migração `0003_promoter_instagram` só acrescenta a coluna `instagram`. Se o código novo for publicado sem ela, **todas as inscrições falham**.
 - [ ] Criar o repositório Git e ligá-lo à Netlify (ver README, "Pôr em produção"). Confirmar que o `.env` não entra no commit (o `.gitignore` já o exclui).
-- [ ] Depois do deploy, carregar em **"Sincronizar Google Sheets"** em `/admin/waitlist`. Isto reescreve a folha com as colunas novas ("Email confirmado", "Instagram") e acrescenta quem nunca confirmou.
-- [ ] Depois do deploy, fazer uma inscrição de teste no site real (EN e PT). Ver a linha aparecer no Google Sheet com "Email confirmado = Não", confirmar o email e ver mudar para "Sim".
+- [ ] **Migração `0006_drop_legacy_zone_age` (apaga as colunas `zone` e `age_range`):** neste deploy, faz primeiro o deploy e **logo a seguir** o `pnpm db:migrate`, a uma hora com pouco tráfego (ver README, "Pôr em produção").
+- [ ] Depois do deploy, carregar em **"Sincronizar Google Sheets"** em `/admin/waitlist`. A folha passa a ser um espelho da tabela `waitlist_entries` (mesmas colunas e nomes, incluindo `client_code` e `ref_code`): a sincronização reescreve o cabeçalho e realinha todas as linhas.
+- [ ] Depois do deploy, fazer uma inscrição de teste no site real (EN e PT). Ver a linha aparecer no Google Sheet com `status = pending`, confirmar o email e ver mudar para `confirmed`.
+- [ ] Testar o login no site real: botão **Log in** → `/login` com o email de admin (→ `/admin`), com um cliente (→ `/cliente/…`) e com um promotor (→ `/promotor/…`).
 - [ ] Ver se ficaram linhas de teste com emails `@example.com` no Google Sheet ligado ao `.env` local e apagá-las (enviadas por engano num teste a 02/12).
 
 ## 1. Já feito, falta só publicar

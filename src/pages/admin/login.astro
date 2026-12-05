@@ -1,24 +1,6 @@
 ---
-import Admin from '@/layouts/Admin.astro';
 import { isAdmin } from '@/lib/admin';
 export const prerender = false;
-if (isAdmin(Astro)) return Astro.redirect('/admin');
-const sent = Astro.url.searchParams.has('sent');
-const expired = Astro.url.searchParams.has('expired');
+// Old admin login address: the admin signs in on the shared login page (/login) with ADMIN_EMAIL.
+return Astro.redirect(isAdmin(Astro) ? '/admin' : `/login${Astro.url.search}`, 303);
 ---
-
-<Admin title="Login">
-  <div class="mx-auto mt-16 max-w-sm">
-    <h1 class="display text-4xl">Entrar</h1>
-    <p class="mt-3 text-sm text-mist">Enviamos um link de acesso para o email de administração. O link é válido 15 minutos e só funciona uma vez.</p>
-    {sent && <p class="mt-6 rounded-xl border border-line bg-ink-2 p-4 text-sm" role="status">Se o email estiver autorizado, o link vai a caminho.</p>}
-    {expired && <p class="mt-6 rounded-xl border border-line bg-ink-2 p-4 text-sm" role="status">Esse link expirou ou já foi usado. Pede um novo.</p>}
-    <form method="post" action="/api/admin/login" class="mt-8 space-y-3">
-      <label class="block">
-        <span class="mb-1.5 block text-sm text-mist">Email</span>
-        <input type="email" name="email" required autocomplete="email" class="field" />
-      </label>
-      <button class="btn btn-primary w-full">Enviar link</button>
-    </form>
-  </div>
-</Admin>

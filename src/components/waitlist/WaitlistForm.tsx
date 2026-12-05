@@ -29,7 +29,9 @@ const TEST_SITE_KEY = '1x00000000000000000000AA';
 function useTurnstile(siteKey: string, locale: string) {
   const ref = useRef<HTMLDivElement>(null);
   const widget = useRef<string | null>(null);
-  const [token, setToken] = useState<string>('');
+  // Kept in a ref too, so a submit that is waiting for the token sees it arrive.
+  const tokenRef = useRef('');
+  const setToken = (t: string) => (tokenRef.current = t);
   useEffect(() => {
     let cancelled = false;
     const render = () => {
@@ -38,6 +40,7 @@ function useTurnstile(siteKey: string, locale: string) {
         sitekey: siteKey,
         theme: 'dark',
         language: locale,
+        // Invisible unless Cloudflare needs the person to click: then the box shows above the button.
         appearance: 'interaction-only',
         callback: (t: string) => setToken(t),
         'expired-callback': () => setToken(''),
@@ -56,16 +59,25 @@ function useTurnstile(siteKey: string, locale: string) {
         document.head.appendChild(s);
       }
       s.addEventListener('load', render);
+      // The script may have finished loading before this effect ran: then 'load' never fires again.
+      const poll = window.setInterval(() => window.turnstile && (render(), window.clearInterval(poll)), 250);
+      window.setTimeout(() => window.clearInterval(poll), 15_000);
     }
     return () => {
       cancelled = true;
     };
   }, [siteKey, locale]);
+  /** The token, waiting up to `ms` for it: Cloudflare usually needs a second or two after the page loads. */
+  const waitForToken = async (ms = 8000) => {
+    const end = Date.now() + ms;
+    while (!tokenRef.current && Date.now() < end) await new Promise((r) => setTimeout(r, 200));
+    return tokenRef.current;
+  };
   const reset = () => {
     setToken('');
     if (widget.current) window.turnstile?.reset(widget.current);
   };
-  return { ref, token, reset };
+  return { ref, waitForToken, reset };
 }
 
 function readAttribution() {
@@ -107,6 +119,10 @@ export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteK
   const [countries, setCountries] = useState<ReturnType<typeof countryOptions>>([]);
   useEffect(() => setCountries(countryOptions(locale)), [locale]);
   const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
+  // Until React is running, the server-rendered button stays disabled: otherwise the browser would submit the
+  // form natively, reloading the page with the name, email and phone in the URL.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const [error, setError] = useState('');
   const [sentTo, setSentTo] = useState('');
   const [invalid, setInvalid] = useState<Record<string, Problem>>({});
@@ -149,12 +165,14 @@ export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteK
       form.querySelector<HTMLElement>(`[name="${Object.keys(bad)[0]}"]`)?.focus();
       return;
     }
-    if (!ts.token) {
-      setError(f.errorCaptcha);
-      return;
-    }
     setState('sending');
     setError('');
+    const turnstileToken = await ts.waitForToken();
+    if (!turnstileToken) {
+      setError(f.errorCaptcha);
+      setState('idle');
+      return;
+    }
     try {
       const res = await fetch('/api/waitlist/join', {
         method: 'POST',
@@ -171,7 +189,7 @@ export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteK
           marketing: !!data.get('marketing'),
           locale,
           website: data.get('website') || undefined,
-          turnstileToken: ts.token,
+          turnstileToken,
           ...readAttribution(),
         }),
       });
@@ -211,7 +229,7 @@ export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteK
   const err = (k: string) => (invalid[k] ? 'border-[#ff6b6b]' : '');
   const box = 'mt-0.5 h-5 w-5 shrink-0 accent-[var(--accent)]';
   return (
-    <form noValidate onSubmit={onSubmit} className="space-y-4 rounded-[2rem] border border-line bg-ink-2/70 p-6 backdrop-blur-xl sm:p-8" aria-describedby="wl-error">
+    <form method="post" noValidate onSubmit={onSubmit} className="space-y-4 rounded-[2rem] border border-line bg-ink-2/70 p-6 backdrop-blur-xl sm:p-8" aria-describedby="wl-error">
       <label className="block">
         <span className="mb-1.5 block text-sm text-mist">{f.name}</span>
         <input name="name" autoComplete="name" required maxLength={80} className={`field ${err('name')}`} aria-invalid={!!invalid.name} />
@@ -347,7 +365,7 @@ export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteK
         {error}
       </p>
 
-      <button type="submit" disabled={state === 'sending'} className="btn btn-primary w-full disabled:opacity-60">
+      <button type="submit" disabled={!ready || state === 'sending'} className="btn btn-primary w-full disabled:opacity-60">
         {state === 'sending' ? f.submitting : f.submit}
       </button>
 

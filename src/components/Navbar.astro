@@ -9,8 +9,10 @@ interface Props {
   onePage?: boolean;
   /** minimal = wordmark + language + CTA only (campaign landing) */
   minimal?: boolean;
+  /** Hide the login button and the mobile sticky CTA (login page and signed-in pages). */
+  noCta?: boolean;
 }
-const { locale, onePage = false, minimal = false } = Astro.props;
+const { locale, onePage = false, minimal = false, noCta = false } = Astro.props;
 const t = dict(locale);
 const home = path(locale, '/');
 const href = (id: string) => (onePage ? `#${id}` : `${home}#${id}`);
@@ -20,6 +22,8 @@ const onSale = site.salesStatus === 'onSale' && !!site.shotgunUrl;
 const cta = onSale
   ? { label: t.nav.tickets, href: `${site.shotgunUrl}${site.shotgunUrl.includes('?') ? '&' : '?'}utm_source=website&utm_medium=nav_cta`, external: true }
   : { label: t.nav.join, href: minimal ? '#join' : path(locale, '/waitlist'), external: false };
+// Top-right button: one login page for guests, promoters and the admin (signed-in visitors go straight to their page).
+const loginHref = path(locale, '/login');
 const other: Locale = locale === 'en' ? 'pt' : 'en';
 const otherHref = alternatePath(Astro.url.pathname, other);
 ---
@@ -56,16 +60,13 @@ const otherHref = alternatePath(Astro.url.pathname, other);
         <a href={locale === 'en' ? '#' : otherHref} class:list={['rounded-full px-2.5 py-1.5 transition-colors', locale === 'en' ? 'bg-cream text-ink' : 'text-mist hover:text-cream']} aria-current={locale === 'en' ? 'true' : undefined} data-lang-switch={locale === 'en' ? undefined : 'en'} hreflang="en" lang="en">EN</a>
         <a href={locale === 'pt' ? '#' : otherHref} class:list={['rounded-full px-2.5 py-1.5 transition-colors', locale === 'pt' ? 'bg-cream text-ink' : 'text-mist hover:text-cream']} aria-current={locale === 'pt' ? 'true' : undefined} data-lang-switch={locale === 'pt' ? undefined : 'pt'} hreflang="pt" lang="pt">PT</a>
       </div>
-      <a
-        href={cta.href}
-        class="btn btn-primary hidden !min-h-10 !px-5 sm:inline-flex"
-        target={cta.external ? '_blank' : undefined}
-        rel={cta.external ? 'noopener' : undefined}
-        data-track={cta.external ? 'tickets_click' : 'cta_join'}
-        data-track-props='{"where":"nav"}'
-      >
-        {cta.label}
-      </a>
+      {
+        !noCta && (
+          <a href={loginHref} class="btn btn-primary !min-h-10 !px-4 sm:!px-5" data-track="login_click" data-track-props='{"where":"nav"}'>
+            {t.nav.login}
+          </a>
+        )
+      }
       {
         !minimal && (
           <button type="button" class="grid h-10 w-10 place-items-center rounded-full border border-line lg:hidden" aria-expanded="false" aria-controls="mobile-menu" data-menu-open>
@@ -101,9 +102,12 @@ const otherHref = alternatePath(Astro.url.pathname, other);
           </li>
         ))}
       </ul>
-      <div class="relative p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div class="relative space-y-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <a href={cta.href} class="btn btn-primary w-full" target={cta.external ? '_blank' : undefined} rel={cta.external ? 'noopener' : undefined} data-menu-link>
           {cta.label}
+        </a>
+        <a href={loginHref} class="btn btn-ghost w-full" data-menu-link>
+          {t.nav.login}
         </a>
       </div>
     </div>
@@ -111,8 +115,10 @@ const otherHref = alternatePath(Astro.url.pathname, other);
 }
 
 <!-- Mobile sticky CTA (hidden over the hero and while a waitlist form is on screen) -->
+{!noCta && (
 <div class="fixed inset-x-0 bottom-0 z-40 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-transform duration-500 sm:hidden translate-y-full" data-sticky-cta>
   <a href={cta.href} class="btn btn-primary w-full shadow-2xl" target={cta.external ? '_blank' : undefined} rel={cta.external ? 'noopener' : undefined} data-track={cta.external ? 'tickets_click' : 'cta_join'} data-track-props='{"where":"sticky"}'>
     {cta.label}
   </a>
 </div>
+)}

@@ -22,16 +22,19 @@ function doPost(e) {
 
     const lock = LockService.getScriptLock();
     lock.waitLock(20000); // site requests can arrive at the same time
+    let where;
     try {
       const sheet = sheet_(header);
-      if (body.action === 'upsert') upsert_(sheet, header.length, rows);
-      else if (body.action === 'replaceAll') replaceAll_(sheet, header.length, rows);
+      if (body.action === 'upsert') where = upsert_(sheet, header.length, rows);
+      else if (body.action === 'replaceAll') where = replaceAll_(sheet, header.length, rows);
       else return json_({ ok: false, error: 'bad action' });
       SpreadsheetApp.flush();
     } finally {
       lock.releaseLock();
     }
-    return json_({ ok: true, rows: rows.length });
+    // Where the rows went, so the site's log can say it: a write to the wrong file or far below looks like "nothing".
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    return json_({ ok: true, rows: rows.length, spreadsheet: ss.getName(), url: ss.getUrl(), sheet: SHEET_NAME, written: where });
   } catch (err) {
     console.error(err);
     return json_({ ok: false, error: 'script error' });
@@ -61,25 +64,40 @@ function write_(sheet, row, width, values) {
   sheet.getRange(row, 1, values.length, width).setNumberFormat('@').setValues(values);
 }
 
-function upsert_(sheet, width, rows) {
+/**
+ * Last row with an id in column A (1 = only the header). Not sheet.getLastRow(): that counts content in ANY
+ * column (a formula, checkboxes, a note far to the right…), which would push new signups far below the data.
+ */
+function lastDataRow_(sheet) {
   const last = sheet.getLastRow();
+  if (last < 2) return 1;
+  const col = sheet.getRange(2, 1, last - 1, 1).getValues();
+  for (let i = col.length - 1; i >= 0; i--) if (String(col[i][0]).trim() !== '') return i + 2;
+  return 1;
+}
+
+function upsert_(sheet, width, rows) {
+  const last = lastDataRow_(sheet);
   const ids = last > 1 ? sheet.getRange(2, 1, last - 1, 1).getValues().map((r) => String(r[0])) : [];
   const index = {};
   ids.forEach((id, i) => (index[id] = i + 2));
 
   const appended = [];
+  const updated = [];
   rows.forEach((r) => {
     const at = index[String(r[0])];
-    if (at) write_(sheet, at, width, [r]);
+    if (at) (write_(sheet, at, width, [r]), updated.push(at));
     else appended.push(r);
   });
   write_(sheet, last + 1, width, appended);
+  return { updatedRows: updated, appendedFrom: appended.length ? last + 1 : null, lastRowBefore: last };
 }
 
 function replaceAll_(sheet, width, rows) {
   const last = sheet.getLastRow();
   if (last > 1) sheet.getRange(2, 1, last - 1, width).clearContent();
   write_(sheet, 2, width, rows);
+  return { replacedFrom: 2, lastRowBefore: last };
 }
 
 function safeEqual_(a, b) {

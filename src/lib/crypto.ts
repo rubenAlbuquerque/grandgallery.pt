@@ -23,6 +23,14 @@ export function randomToken(bytes = 32): string {
   return randomBytes(bytes).toString('base64url');
 }
 
+/**
+ * Temporary session code: the first segment of every private page URL (/<code>/admin, /<code>/cliente/…).
+ * A new one is drawn at every login and kept in the signed session cookie; a page only opens when the
+ * code in its URL is the one in the visitor's cookie, so a copied URL is useless in another browser.
+ */
+export const sessionCode = () => randomToken(12); // 16 url-safe characters
+export const isSessionCode = (s: string | undefined): s is string => !!s && /^[A-Za-z0-9_-]{16}$/.test(s);
+
 const REF_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789'; // no 0/o/1/l/i
 export function refCode(length = 7): string {
   const buf = randomBytes(length);

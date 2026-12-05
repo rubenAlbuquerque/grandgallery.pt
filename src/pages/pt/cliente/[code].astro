@@ -1,0 +1,6 @@
+---
+import { clientPageRedirect } from '@/lib/client-access';
+export const prerender = false;
+// Old address without a session code (and the QR code): the coded page of the signed-in guest or admin, or /login.
+return clientPageRedirect(Astro, 'pt');
+---

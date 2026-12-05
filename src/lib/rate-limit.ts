@@ -7,6 +7,10 @@ import { rateLimits } from './db/schema';
  * Returns true when the request is allowed.
  */
 export async function allow(key: string, limit: number, windowSeconds: number): Promise<boolean> {
+  // Local dev: every request comes from localhost (one IP) and tests reuse the same emails, so the limits would
+  // only get in the way. Production (any deploy) always enforces them.
+  // scripts/smoke.sh tests the limit itself: it needs the server started with RATE_LIMIT_IN_DEV=1.
+  if (!import.meta.env.PROD && !process.env.RATE_LIMIT_IN_DEV) return true;
   const db = await getDb();
   const now = new Date();
   const windowStartCutoff = new Date(now.getTime() - windowSeconds * 1000);

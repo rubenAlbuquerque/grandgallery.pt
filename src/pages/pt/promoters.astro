@@ -1,9 +1,6 @@
 ---
-import Promoters from '@/views/Promoters.astro';
+import { toCodedPage } from '@/lib/login';
 export const prerender = false;
-// Public and identical for everyone: Netlify's CDN serves it for 5 minutes instead of hitting the database on every visit.
-Astro.response.headers.set('cache-control', 'public, max-age=0, must-revalidate');
-Astro.response.headers.set('netlify-cdn-cache-control', 'public, durable, s-maxage=300, stale-while-revalidate=600');
+// Old address without a session code: the coded promoters area (/<code>/promoters), or /login.
+return toCodedPage(Astro, 'pt', '/promoters');
 ---
-
-<Promoters locale="pt" />

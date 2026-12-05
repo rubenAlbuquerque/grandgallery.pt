@@ -29,7 +29,7 @@ export async function overview() {
 
   const by = (col: string) =>
     q<{ k: string | null; n: string }>(sql`SELECT ${sql.raw(col)} AS k, count(*) AS n FROM waitlist_entries WHERE status = 'confirmed' GROUP BY 1 ORDER BY 2 DESC LIMIT 12`);
-  const [source, zone, chapter, age] = await Promise.all([by(`COALESCE(utm_source, CASE WHEN referred_by IS NOT NULL THEN 'referral' ELSE '(direct)' END)`), by('zone'), by('favorite_chapter'), by('age_range')]);
+  const [source, chapter] = await Promise.all([by(`COALESCE(utm_source, CASE WHEN referred_by IS NOT NULL THEN 'referral' ELSE '(direct)' END)`), by('favorite_chapter')]);
 
   const topReferrers = await q<{ name: string; email_raw: string; ref_code: string; confirmed: string; joined: string }>(sql`
     SELECT e.name, e.email_raw, e.ref_code,
@@ -42,7 +42,7 @@ export async function overview() {
   return {
     totals: { total: n(totals?.total), confirmed: n(totals?.confirmed), pending: n(totals?.pending), unsub: n(totals?.unsub), flagged: n(totals?.flagged), referred: n(totals?.referred), marketing: n(totals?.marketing), promoters: n(totals?.promoters) },
     daily: daily.map((d) => ({ day: d.day, joined: n(d.joined), confirmed: n(d.confirmed) })),
-    breakdown: { source, zone, chapter, age },
+    breakdown: { source, chapter },
     topReferrers: topReferrers.map((r) => ({ ...r, confirmed: n(r.confirmed), joined: n(r.joined) })),
   };
 }

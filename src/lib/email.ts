@@ -1,14 +1,28 @@
-import { RESEND_API_KEY, EMAIL_FROM, PUBLIC_SITE_URL } from 'astro:env/server';
+import { RESEND_API_KEY, EMAIL_FROM, GMAIL_USER, GMAIL_APP_PASSWORD, PUBLIC_SITE_URL } from 'astro:env/server';
 import { dict, fmt, type Locale } from '@/i18n';
 import { site } from '@/config/site';
 
 type Mail = { to: string; subject: string; html: string; text: string; headers?: Record<string, string> };
 
+/**
+ * Sending, in order of preference:
+ * 1. Gmail (GMAIL_USER + GMAIL_APP_PASSWORD): works without an own domain; for before grandgallery.pt is verified.
+ * 2. Resend (RESEND_API_KEY): needs a verified domain to send to anyone but the account owner.
+ * 3. Neither, in dev: the email is printed to the terminal.
+ */
+/** "ru***@gmail.com": enough to recognise a test address in the log, without storing the full email there. */
+const mask = (email: string) => email.replace(/^(.{0,2})[^@]*@/, '$1***@');
+
 export async function sendMail(mail: Mail): Promise<void> {
+  if (GMAIL_USER && GMAIL_APP_PASSWORD) {
+    await sendWithGmail(mail);
+    console.info(`[mail] sent via Gmail to ${mask(mail.to)}: "${mail.subject}"`);
+    return;
+  }
   if (!RESEND_API_KEY) {
-    if (import.meta.env.PROD) throw new Error('RESEND_API_KEY is not set');
+    if (import.meta.env.PROD) throw new Error('No email sender configured: set GMAIL_USER + GMAIL_APP_PASSWORD, or RESEND_API_KEY');
     // Dev: print instead of sending. Links are what you need to test the flow.
-    console.warn('[mail] RESEND_API_KEY is empty: this email was NOT sent, only printed below. Set it in .env and restart to send real emails.');
+    console.warn('[mail] no email sender configured: this email was NOT sent, only printed below. Set GMAIL_USER + GMAIL_APP_PASSWORD (or RESEND_API_KEY) in .env and restart.');
     console.info(`\n[mail] to=${mail.to}\n[mail] subject=${mail.subject}\n${mail.text}\n`);
     return;
   }
@@ -16,6 +30,33 @@ export async function sendMail(mail: Mail): Promise<void> {
   const resend = new Resend(RESEND_API_KEY);
   const { error } = await resend.emails.send({ from: EMAIL_FROM, ...mail });
   if (error) throw new Error(`Resend: ${error.message}`);
+  console.info(`[mail] sent via Resend to ${mask(mail.to)}: "${mail.subject}"`);
+}
+
+type Transport = { sendMail: (m: Record<string, unknown>) => Promise<{ accepted?: unknown[] }> };
+let gmail: Promise<Transport> | undefined;
+
+async function sendWithGmail(mail: Mail): Promise<void> {
+  gmail ??= import('nodemailer').then(({ default: nodemailer }) =>
+    nodemailer.createTransport({
+      host: 'smtp.gmail.com',
+      port: 465,
+      secure: true,
+      // Google shows app passwords in groups of four ("abcd efgh ijkl mnop"): spaces are not part of it.
+      auth: { user: GMAIL_USER!, pass: GMAIL_APP_PASSWORD!.replace(/\s+/g, '') },
+    }),
+  );
+  // Gmail only sends as the signed-in address: keep EMAIL_FROM's display name, use the Gmail address.
+  const name = EMAIL_FROM.match(/^\s*"?([^"<]+?)"?\s*</)?.[1] ?? 'Grand Gallery';
+  const transport = await gmail;
+  try {
+    await transport.sendMail({ from: { name, address: GMAIL_USER! }, to: mail.to, subject: mail.subject, html: mail.html, text: mail.text, headers: mail.headers });
+  } catch (err) {
+    gmail = undefined; // rebuild the connection on the next email (e.g. after fixing the password)
+    const msg = err instanceof Error ? err.message : String(err);
+    // 535 = wrong user or app password (or 2-Step Verification off, so app passwords don't exist).
+    throw new Error(`Gmail: ${msg}${/535|Invalid login|BadCredentials/i.test(msg) ? ' — check GMAIL_USER and that GMAIL_APP_PASSWORD is an app password, not the Gmail password' : ''}`);
+  }
 }
 
 export const siteUrl = (p = '/') => new URL(p, PUBLIC_SITE_URL).toString();
@@ -54,29 +95,33 @@ function unsubHeaders(url: string) {
   return { 'List-Unsubscribe': `<${url}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' };
 }
 
-export async function sendConfirmEmail(to: string, locale: Locale, confirmUrl: string) {
-  const t = dict(locale).emails.confirm;
+/** `isUpdate`: the email was already on the list — the link confirms the new details sent with the form. */
+export async function sendConfirmEmail(to: string, locale: Locale, confirmUrl: string, isUpdate = false) {
+  const t = isUpdate ? dict(locale).emails.confirmUpdate : dict(locale).emails.confirm;
   const { html, text } = layout({ locale, preview: t.preview, title: t.title, paragraphs: [t.body], cta: { label: t.cta, href: confirmUrl }, after: [t.ignore] });
   await sendMail({ to, subject: t.subject, html, text });
 }
 
-export async function sendWelcomeEmail(to: string, locale: Locale, pos: number, meUrl: string, refUrl: string, unsubscribeUrl: string) {
+/** After confirming. No promoter link here: that only comes with the promoter approval email. */
+export async function sendWelcomeEmail(to: string, locale: Locale, pos: number, meUrl: string, unsubscribeUrl: string, promoterPending = false) {
   const t = dict(locale).emails.welcome;
   const { html, text } = layout({
     locale,
     preview: t.preview,
     title: t.title,
-    paragraphs: [fmt(t.body, { pos }), t.shareTitle, fmt(t.shareBody, { boost: site.referralBoost }), refUrl],
+    // Applicants are guests until approved: same guest page and QR as everyone, plus a note about the review.
+    paragraphs: [fmt(t.body, { pos }), t.qr],
     cta: { label: t.cta, href: meUrl },
+    after: promoterPending ? [t.promoterPending] : [],
     unsubscribeUrl,
   });
   await sendMail({ to, subject: fmt(t.subject, { pos }), html, text, headers: unsubHeaders(unsubscribeUrl) });
 }
 
-export async function sendMovedUpEmail(to: string, locale: Locale, pos: number, meUrl: string, unsubscribeUrl: string) {
+export async function sendMovedUpEmail(to: string, locale: Locale, pageUrl: string, unsubscribeUrl: string) {
   const t = dict(locale).emails.movedUp;
-  const { html, text } = layout({ locale, preview: t.preview, title: t.title, paragraphs: [fmt(t.body, { pos })], cta: { label: t.cta, href: meUrl }, unsubscribeUrl });
-  await sendMail({ to, subject: fmt(t.subject, { pos }), html, text, headers: unsubHeaders(unsubscribeUrl) });
+  const { html, text } = layout({ locale, preview: t.preview, title: t.title, paragraphs: [t.body], cta: { label: t.cta, href: pageUrl }, unsubscribeUrl });
+  await sendMail({ to, subject: t.subject, html, text, headers: unsubHeaders(unsubscribeUrl) });
 }
 
 /** Sent once, when the admin approves a promoter application. */
@@ -90,7 +135,7 @@ export async function sendPromoterWelcomeEmail(
     locale,
     preview: t.preview,
     title: t.title,
-    paragraphs: [t.body, t.linkTitle, links.referral, fmt(t.linkBody, { boost: site.referralBoost }), t.pageTitle],
+    paragraphs: [t.body, t.linkTitle, links.referral, t.linkBody, t.pageTitle],
     cta: { label: t.cta, href: links.me },
     after: [t.pageNote, t.rankingTitle, links.ranking, t.rulesTitle, links.rules],
     unsubscribeUrl: links.unsubscribe,

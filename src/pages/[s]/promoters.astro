@@ -1,0 +1,11 @@
+---
+import Promoters from '@/views/Promoters.astro';
+import { promotersAreaAccess } from '@/lib/promoter-access';
+export const prerender = false;
+// Promoters only (and the admin): private, never cached — the ranking is live.
+Astro.response.headers.set('cache-control', 'private, no-store');
+const access = await promotersAreaAccess(Astro, 'en');
+if (access instanceof Response) return access;
+---
+
+<Promoters locale="en" {...access} />

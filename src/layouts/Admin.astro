@@ -1,11 +1,14 @@
 ---
 import '@/styles/global.css';
+import { adminPath } from '@/lib/admin';
 
 interface Props {
   title: string;
   authed?: boolean;
 }
 const { title, authed = false } = Astro.props;
+// Admin pages live under the admin's temporary session code: /<code>/admin…
+const home = adminPath(Astro, '/admin');
 Astro.response.headers.set('cache-control', 'private, no-store');
 Astro.response.headers.set('x-robots-tag', 'noindex, nofollow');
 ---
@@ -22,13 +25,13 @@ Astro.response.headers.set('x-robots-tag', 'noindex, nofollow');
   <body class="min-h-screen bg-ink text-cream">
     <header class="border-b border-line">
       <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-8">
-        <a href="/admin" class="font-display text-lg tracking-[0.06em]">GRAND GALLERY <span class="label ml-2 text-xs text-accent-fg">admin</span></a>
+        <a href={home} class="font-display text-lg tracking-[0.06em]">GRAND GALLERY <span class="label ml-2 text-xs text-accent-fg">admin</span></a>
         {
           authed && (
             <nav class="flex items-center gap-4 text-sm">
-              <a href="/admin" class="text-mist hover:text-cream">Visão geral</a>
-              <a href="/admin/waitlist" class="text-mist hover:text-cream">Waitlist</a>
-              <a href="/admin/promoters" class="text-mist hover:text-cream">Promotores</a>
+              <a href={home} class="text-mist hover:text-cream">Visão geral</a>
+              <a href={`${home}/waitlist`} class="text-mist hover:text-cream">Waitlist</a>
+              <a href={`${home}/promoters`} class="text-mist hover:text-cream">Promotores</a>
               <form method="post" action="/api/admin/logout">
                 <button class="text-mist hover:text-cream">Sair</button>
               </form>

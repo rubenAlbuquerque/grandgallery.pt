@@ -29,6 +29,27 @@
       "when": 1796248579987,
       "tag": "0003_promoter_instagram",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796344045845,
+      "tag": "0004_ticket_sales",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796345919157,
+      "tag": "0005_client_code",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796429462649,
+      "tag": "0006_drop_legacy_zone_age",
+      "breakpoints": true
     }
   ]
 }

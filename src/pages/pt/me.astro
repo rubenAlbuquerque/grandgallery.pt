@@ -1,8 +1,8 @@
 ---
-import Me from '@/views/Me.astro';
+import { loginPath, signedInHome } from '@/lib/login';
 export const prerender = false;
-// Personal page: never cache (set here, not in the view — headers set inside a component come too late).
 Astro.response.headers.set('cache-control', 'private, no-store');
+// Old address of the guest page (still in emails already sent): the visitor's own page, or the login page.
+const home = await signedInHome(Astro);
+return Astro.redirect(home ?? loginPath('pt') + Astro.url.search, 303);
 ---
-
-<Me locale="pt" />

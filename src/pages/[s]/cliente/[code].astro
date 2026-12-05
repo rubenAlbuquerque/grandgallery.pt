@@ -1,0 +1,11 @@
+---
+import ClientPage from '@/views/ClientPage.astro';
+import { clientPageAccess } from '@/lib/client-access';
+export const prerender = false;
+// Personal page: never cache (set here, not in the view — headers set inside a component come too late).
+Astro.response.headers.set('cache-control', 'private, no-store');
+const access = await clientPageAccess(Astro, 'en');
+if (access instanceof Response) return access;
+---
+
+<ClientPage locale="en" {...access} />

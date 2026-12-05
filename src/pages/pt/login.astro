@@ -1,0 +1,12 @@
+---
+import Login from '@/views/Login.astro';
+import { signedInHome } from '@/lib/login';
+export const prerender = false;
+// Personal page: never cache (set here, not in the view — headers set inside a component come too late).
+Astro.response.headers.set('cache-control', 'private, no-store');
+// Already signed in: straight to the admin or to the guest's own page.
+const home = await signedInHome(Astro);
+if (home) return Astro.redirect(home, 303);
+---
+
+<Login locale="pt" />

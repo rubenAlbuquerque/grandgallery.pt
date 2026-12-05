@@ -1,0 +1,13 @@
+# The project lives in WSL but is edited from Windows too: store every text file with LF line endings,
+# whatever the editor writes, so diffs only show real changes.
+* text=auto eol=lf
+
+# Binary assets: never touch.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.avif binary
+*.woff binary
+*.woff2 binary
+*.ico binary

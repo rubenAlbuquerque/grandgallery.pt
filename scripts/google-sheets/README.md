@@ -1,6 +1,10 @@
 # Google Sheets — configuração
 
-O site copia para uma folha do Google Sheets **todas as inscrições**, incluindo as que ainda não confirmaram o email (coluna **Email confirmado** = Não, que passa a Sim quando a pessoa clica no link):
+O site copia para uma folha do Google Sheets **todas as inscrições**, incluindo as que ainda não confirmaram o email (`status` = `pending`, que passa a `confirmed` quando a pessoa clica no link).
+
+A folha é um **espelho da tabela `waitlist_entries`**: tem as mesmas colunas, com os mesmos nomes e pela mesma ordem (`id`, `email`, `email_raw`, `name`, …, `ref_code`, `client_code`, …). Os valores são os da base de dados: datas na hora de Lisboa, `true`/`false`, e JSON no `pending_update`. O `client_code` é o código do URL da página do cliente (`/cliente/<client_code>`); o `ref_code` é o do link e da página do promotor (`/w/<ref_code>`, `/promotor/<ref_code>`).
+
+A cópia é feita:
 - **em tempo real**, quando alguém carrega em "Entrar na lista", confirma o email ou se desinscreve;
 - **de hora a hora**, com uma reescrita completa da folha (função agendada `netlify/functions/sheets-sync.mts`), que corrige qualquer envio que tenha falhado.
 
@@ -39,7 +43,7 @@ Em local podes pôr as mesmas variáveis no `.env`, de preferência a apontar pa
 
 Depois de editares `Code.gs` no Apps Script: **Implementar → Gerir implementações → ✏️ → Versão: Nova versão → Implementar**. Assim o URL `/exec` mantém-se. Uma "Nova implementação" cria outro URL, que terias de atualizar na Netlify.
 
-Se mudares as colunas em `src/lib/sheets-core.ts` (`SHEET_HEADER` e `toSheetRow`), o cabeçalho da folha atualiza-se sozinho no envio seguinte. Corre uma sincronização manual para realinhar as linhas.
+As colunas vêm da definição da tabela em `src/lib/db/schema.ts`. Se acrescentares ou removeres uma coluna (com uma migração), a folha acompanha: o cabeçalho atualiza-se sozinho no envio seguinte. Corre uma sincronização manual para realinhar as linhas.
 
 ## Problemas comuns
 
@@ -53,5 +57,5 @@ Se mudares as colunas em `src/lib/sheets-core.ts` (`SHEET_HEADER` e `toSheetRow`
 
 A folha tem nomes, emails e telefones:
 - Partilha-a só com contas da empresa e nunca com "qualquer pessoa com o link".
-- Para campanhas de marketing, filtra por `Email confirmado = Sim`, `Estado = confirmed` e `Consentimento marketing = Sim`. Um email não confirmado pode ter sido escrito por outra pessoa: não lhe envies campanhas.
+- Para campanhas de marketing, filtra por `status = confirmed` e `marketing_opt_in = true`. Um email não confirmado pode ter sido escrito por outra pessoa: não lhe envies campanhas.
 - Notas da equipa vão para **outra aba**, ligadas pelo `id` ou pelo email (`PROCV`/`XLOOKUP`).
