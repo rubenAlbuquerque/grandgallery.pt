@@ -46,13 +46,13 @@ const waitlistHref = path(locale, '/waitlist');
     <p class="label mb-6 text-sm text-gold" data-hero-fade>{t.hero.eyebrow}</p>
     <h1 class="text-[clamp(4rem,min(16vw,17vh),12rem)]">
       <Wordmark variant="stacked" />
-      <span class="sr-only"> — {t.hero.seoH1}</span>
+      <span class="sr-only"> - {t.hero.seoH1}</span>
     </h1>
     <p class="display mt-6 max-w-3xl text-[clamp(1.6rem,3.2vw,2.6rem)]" data-hero-fade>{t.hero.tagline}</p>
     <p class="mt-4 max-w-xl text-mist" data-hero-fade>{t.hero.sub}</p>
     <div class="mt-8 flex flex-col items-center gap-3 sm:flex-row" data-hero-fade>
       <a href={waitlistHref} class="btn btn-primary" data-track="cta_join" data-track-props='{"where":"hero"}'>{t.hero.cta}</a>
-      <a href="#chapters" class="btn btn-ghost" data-scene-link="chapters" data-scene-label={`${t.nav.chapters} — 04`}>{t.hero.cta2}</a>
+      <a href="#chapters" class="btn btn-ghost" data-scene-link="chapters" data-scene-label={`${t.nav.chapters} - 04`}>{t.hero.cta2}</a>
     </div>
     <p class="mt-5 hidden text-sm text-mist" data-counter={t.hero.counter}></p>
   </div>

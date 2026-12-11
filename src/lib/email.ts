@@ -2,7 +2,7 @@ import { RESEND_API_KEY, EMAIL_FROM, GMAIL_USER, GMAIL_APP_PASSWORD, PUBLIC_SITE
 import { dict, fmt, type Locale } from '@/i18n';
 import { site } from '@/config/site';
 
-type Mail = { to: string; subject: string; html: string; text: string; headers?: Record<string, string> };
+type Mail = { to: string; subject: string; html: string; text: string; headers?: Record<string, string>; replyTo?: string };
 
 /**
  * Sending, in order of preference:
@@ -28,7 +28,15 @@ export async function sendMail(mail: Mail): Promise<void> {
   }
   const { Resend } = await import('resend');
   const resend = new Resend(RESEND_API_KEY);
-  const { error } = await resend.emails.send({ from: EMAIL_FROM, ...mail });
+  const { error } = await resend.emails.send({
+    from: EMAIL_FROM,
+    to: mail.to,
+    subject: mail.subject,
+    html: mail.html,
+    text: mail.text,
+    headers: mail.headers,
+    replyTo: mail.replyTo,
+  });
   if (error) throw new Error(`Resend: ${error.message}`);
   console.info(`[mail] sent via Resend to ${mask(mail.to)}: "${mail.subject}"`);
 }
@@ -50,7 +58,7 @@ async function sendWithGmail(mail: Mail): Promise<void> {
   const name = EMAIL_FROM.match(/^\s*"?([^"<]+?)"?\s*</)?.[1] ?? 'Grand Gallery';
   const transport = await gmail;
   try {
-    await transport.sendMail({ from: { name, address: GMAIL_USER! }, to: mail.to, subject: mail.subject, html: mail.html, text: mail.text, headers: mail.headers });
+    await transport.sendMail({ from: { name, address: GMAIL_USER! }, to: mail.to, subject: mail.subject, html: mail.html, text: mail.text, headers: mail.headers, replyTo: mail.replyTo });
   } catch (err) {
     gmail = undefined; // rebuild the connection on the next email (e.g. after fixing the password)
     const msg = err instanceof Error ? err.message : String(err);

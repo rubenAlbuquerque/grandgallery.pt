@@ -37,7 +37,7 @@ const blocks = [
   </ul>
 
   <section class="mt-10 rounded-2xl border border-line p-6">
-    <h2 class="label text-sm text-gold">Inscrições — últimos 30 dias</h2>
+    <h2 class="label text-sm text-gold">Inscrições - últimos 30 dias</h2>
     <div class="mt-6 flex h-40 items-end gap-1" role="img" aria-label="Inscrições por dia nos últimos 30 dias">
       {
         o.daily.map((d) => (
@@ -63,7 +63,7 @@ const blocks = [
               {b.rows.length === 0 && <li class="text-mist">Sem dados.</li>}
               {b.rows.map((r) => (
                 <li>
-                  <div class="flex justify-between"><span>{r.k ?? '—'}</span><span class="text-mist">{r.n}</span></div>
+                  <div class="flex justify-between"><span>{r.k ?? '-'}</span><span class="text-mist">{r.n}</span></div>
                   <div class="mt-1 h-1 rounded bg-line"><div class="h-1 rounded bg-gold" style={`width:${(Number(r.n) / total) * 100}%`} /></div>
                 </li>
               ))}

@@ -35,7 +35,7 @@ const fill = stats ? pct(stats.tickets) : 0;
 const remaining = ms?.next && stats ? ms.next.tickets - stats.tickets : 0;
 ---
 
-<Base locale={locale} title={`${p.title} — Grand Gallery`} noindex minimal noCta footer={false}>
+<Base locale={locale} title={`${p.title} - Grand Gallery`} noindex minimal noCta footer={false}>
   <section class="relative isolate min-h-[100svh] overflow-hidden px-4 pb-24 pt-28 sm:px-8 sm:pt-36">
     <div class="harlequin absolute inset-0 -z-10 opacity-40" aria-hidden="true"></div>
     <div class="absolute inset-0 -z-10 bg-gradient-to-b from-ink/40 via-ink/90 to-ink" aria-hidden="true"></div>
@@ -54,7 +54,7 @@ const remaining = ms?.next && stats ? ms.next.tickets - stats.tickets : 0;
               </div>
               <div class="bg-ink p-6">
                 <p class="text-sm text-mist">{p.stats.rank}</p>
-                <p class="display mt-2 text-4xl">{stats.rank ? `#${stats.rank}` : '—'}</p>
+                <p class="display mt-2 text-4xl">{stats.rank ? `#${stats.rank}` : '-'}</p>
                 {stats.rank && <p class="mt-1 text-xs text-mist/70">{fmt(p.stats.of, { n: stats.promoters })}</p>}
               </div>
               <div class="bg-ink p-6">

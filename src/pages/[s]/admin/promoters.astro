@@ -76,11 +76,11 @@ const badge = (s: string | null) =>
                   {r.instagram ? (
                     <a href={instagramUrl(r.instagram)} target="_blank" rel="noopener noreferrer" class="text-cream underline decoration-gold underline-offset-4 hover:text-gold">@{r.instagram} ↗</a>
                   ) : (
-                    <span class="text-mist">—</span>
+                    <span class="text-mist">-</span>
                   )}
                 </td>
                 <td class="py-3 text-mist">{r.email}</td>
-                <td class="py-3 font-mono text-xs text-mist">{r.phone ?? '—'}</td>
+                <td class="py-3 font-mono text-xs text-mist">{r.phone ?? '-'}</td>
                 <td class="py-3">{r.status === 'confirmed' ? 'Confirmada' : r.status === 'pending' ? <span class="text-mist">Por confirmar</span> : <span class="text-mist">Saiu da lista</span>}</td>
                 <td class="py-3 text-right">{r.friends}</td>
                 <td class:list={['py-3 pl-4', color]}>

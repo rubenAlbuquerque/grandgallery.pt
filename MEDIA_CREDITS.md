@@ -26,22 +26,22 @@ Ficheiros em `src/assets/photos/pexels-<id>.webp`, descarregados do Pexels (lice
 | Ficheiro | Usado em | Fonte | Fotógrafo |
 |---|---|---|---|
 | `pexels-787961.webp` | Hero | https://www.pexels.com/photo/787961/ | Andrea Piacquadio |
-| `pexels-3171811.webp` | Hero, About | https://www.pexels.com/photo/3171811/ | cottonbro studio |
-| `pexels-35660996.webp` | Hero, About | https://www.pexels.com/photo/35660996/ | Miguel Rodríguez |
+| `pexels-3171811.webp` | About | https://www.pexels.com/photo/3171811/ | cottonbro studio |
+| `pexels-35660996.webp` | About | https://www.pexels.com/photo/35660996/ | Miguel Rodríguez |
 | `pexels-4307128.webp` | Hero | https://www.pexels.com/photo/4307128/ | to confirm |
-| `pexels-7594357.webp` | Hero | https://www.pexels.com/photo/7594357/ | Pavel Danilyuk |
+| `pexels-7594357.webp` | (ficheiro no projecto, fora do site) | https://www.pexels.com/photo/7594357/ | Pavel Danilyuk |
 | `pexels-29030549.webp` | Hero, Chapters (Halloween) | https://www.pexels.com/photo/29030549/ | to confirm |
-| `pexels-22857242.webp` | Hero, Chapters (Anos 20) | https://www.pexels.com/photo/22857242/ | to confirm |
+| `pexels-22857242.webp` | Chapters (Anos 20) | https://www.pexels.com/photo/22857242/ | to confirm |
 | `pexels-5156606.webp` | Hero | https://www.pexels.com/photo/5156606/ | to confirm |
-| `pexels-30464449.webp` | Hero, About, Chapters (Baile Funk) | https://www.pexels.com/photo/30464449/ | Matheus Bertelli |
-| `pexels-10622503.webp` | Hero, Chapters (Festa Branca) | https://www.pexels.com/photo/10622503/ | to confirm |
+| `pexels-30464449.webp` | About, Chapters (Baile Funk) | https://www.pexels.com/photo/30464449/ | Matheus Bertelli |
+| `pexels-10622503.webp` | Chapters (Festa Branca) | https://www.pexels.com/photo/10622503/ | to confirm |
 | `pexels-9391352.webp` | Chapters (Assalto ao Carnaval) | https://www.pexels.com/photo/9391352/ | Mikhail Nilov |
 | `pexels-35661001.webp` | Chapters (Baile de Máscaras) | https://www.pexels.com/photo/35661001/ | Miguel Rodríguez |
 | `pexels-7594359.webp` | Chapters (Noite de Casino) | https://www.pexels.com/photo/7594359/ | Pavel Danilyuk |
 | `pexels-7294041.webp` | Chapters (Tropical Night) | https://www.pexels.com/photo/7294041/ | Kindel Media (to confirm) |
 | `pexels-20513978.webp` | Chapters (Festa Néon) | https://www.pexels.com/photo/20513978/ | Israyosoy S. |
 | `pexels-18725268.webp` | Chapters (Festa dos Memes) | https://www.pexels.com/photo/18725268/ | to confirm |
-| `pexels-4306971.webp` | Chapters (Espuma & Bolhas) | https://www.pexels.com/photo/4306971/ | Zachary DeBottis |
+| `pexels-4306971.webp` | Hero, Chapters (Espuma & Bolhas) | https://www.pexels.com/photo/4306971/ | Zachary DeBottis |
 | `pexels-3171736.webp` | Chapters (Passagem de Ano) | https://www.pexels.com/photo/3171736/ | cottonbro studio |
 | `pexels-3419649.webp` | Experience | https://www.pexels.com/photo/3419649/ | to confirm |
 | `pexels-6173868.webp` | Experience | https://www.pexels.com/photo/6173868/ | to confirm |
@@ -52,6 +52,6 @@ Ficheiros em `src/assets/photos/pexels-<id>.webp`, descarregados do Pexels (lice
 | `pexels-8041348.webp` | Experience | https://www.pexels.com/photo/8041348/ | to confirm |
 | `pexels-14801125.webp` | Experience | https://www.pexels.com/photo/14801125/ | to confirm |
 | `pexels-3171837.webp` | Experience | https://www.pexels.com/photo/3171837/ | cottonbro studio |
-| `pexels-11556738.webp` | Experience | https://www.pexels.com/photo/11556738/ | to confirm |
+| `pexels-11556738.webp` | Hero, Experience | https://www.pexels.com/photo/11556738/ | to confirm |
 | `pexels-6405673.webp` | Experience | https://www.pexels.com/photo/6405673/ | to confirm |
 | `pexels-7269213.webp` | Experience | https://www.pexels.com/photo/7269213/ | to confirm |

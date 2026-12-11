@@ -110,14 +110,14 @@ const dt = new Intl.DateTimeFormat('pt-PT', { dateStyle: 'short', timeStyle: 'sh
             const pos = positions.get(r.id);
             return (
               <tr class="border-t border-line">
-                <td class="p-3 font-mono">{pos?.position ?? '—'}</td>
+                <td class="p-3 font-mono">{pos?.position ?? '-'}</td>
                 <td>{r.name}{r.flagged && <span class="ml-2 rounded bg-[#ff6b6b]/20 px-1.5 text-xs text-[#ff8f8f]">flag</span>}</td>
                 <td class="text-mist">{r.emailRaw}</td>
-                <td class="text-mist">{r.phone ?? '—'}</td>
+                <td class="text-mist">{r.phone ?? '-'}</td>
                 <td>{r.status === 'confirmed' ? '✓' : r.status === 'pending' ? '…' : '×'} <span class="text-mist">{r.status}</span></td>
-                <td class="text-mist">{r.wantsPromoter ? 'Sim' : '—'}</td>
-                <td class="text-mist">{r.favoriteChapter ?? '—'}</td>
-                <td class="text-mist">{r.utmSource ?? (r.referredBy ? 'referral' : '—')}</td>
+                <td class="text-mist">{r.wantsPromoter ? 'Sim' : '-'}</td>
+                <td class="text-mist">{r.favoriteChapter ?? '-'}</td>
+                <td class="text-mist">{r.utmSource ?? (r.referredBy ? 'referral' : '-')}</td>
                 <td class="text-right">{pos?.refs ?? 0}</td>
                 <td class="p-3 text-mist">{dt.format(r.createdAt)}</td>
                 <td class="p-3 text-right">

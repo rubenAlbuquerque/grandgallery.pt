@@ -11,8 +11,8 @@ export const site = {
   /** Shotgun event/organiser URL. Empty = "Get tickets" CTA stays hidden. */
   shotgunUrl: '',
   /**
-   * Social profiles. Empty URL = the card shows "Soon".
-   * Screenshot of each profile: src/assets/social/<key>.webp (registered in Contact.astro).
+   * Social profiles. Empty URL = the icon in Contact shows "Soon" and is not a link.
+   * Shotgun is the ticket button, not one of these icons.
    */
   social: {
     instagram: { url: 'https://www.instagram.com/grand.gallery.pt/', handle: '@grand.gallery.pt' },
@@ -78,8 +78,8 @@ export const promoterProgram = {
     lineup: [] as string[],
     phrases: [
       {
-        en: 'Carnival starts early this year. Grand Gallery is throwing the Carnival Heist in Lisbon — masks on. Get in through my link 👇',
-        pt: 'Este ano o Carnaval começa mais cedo. A Grand Gallery vai fazer o Assalto ao Carnaval em Lisboa — máscara obrigatória. Entra pelo meu link 👇',
+        en: 'Carnival starts early this year. Grand Gallery is throwing the Carnival Heist in Lisbon - masks on. Get in through my link 👇',
+        pt: 'Este ano o Carnaval começa mais cedo. A Grand Gallery vai fazer o Assalto ao Carnaval em Lisboa - máscara obrigatória. Entra pelo meu link 👇',
       },
       {
         en: 'Tickets open to the list first, at the lowest price. Join through my link before it goes up 🎭',
@@ -304,16 +304,12 @@ export type HeroMedia =
   | { type: 'image'; photo: string; chapter: string; pos?: string; alt: L }
   | { type: 'video'; src: string; poster?: string; chapter: string; alt: L };
 export const heroMedia: HeroMedia[] = [
-  { type: 'image', photo: 'pexels-787961', chapter: 'assalto-ao-carnaval', pos: '50% 35%', alt: { en: 'Friends in carnival masks', pt: 'Amigas com máscaras de carnaval' } },
-  { type: 'image', photo: 'pexels-3171811', chapter: 'passagem-de-ano', pos: '50% 40%', alt: { en: 'Friends toasting under confetti', pt: 'Amigos a brindar debaixo de confettis' } },
-  { type: 'image', photo: 'pexels-35660996', chapter: 'baile-de-mascaras', pos: '50% 30%', alt: { en: 'Masquerade couple in black tie', pt: 'Casal mascarado em black tie' } },
-  { type: 'image', photo: 'pexels-4307128', chapter: 'espuma-e-bolhas', pos: '50% 50%', alt: { en: 'Foam party with lasers', pt: 'Festa da espuma com lasers' } },
-  { type: 'image', photo: 'pexels-7594357', chapter: 'noite-de-casino', pos: '50% 50%', alt: { en: 'Guests around a casino table', pt: 'Convidados à volta de uma mesa de casino' } },
+  { type: 'image', photo: 'pexels-11556738', chapter: 'baile-funk', pos: '50% 35%', alt: { en: 'Friends with a disco ball on the dance floor', pt: 'Amigos com uma bola de espelhos na pista' } },
   { type: 'image', photo: 'pexels-29030549', chapter: 'halloween', pos: '45% 40%', alt: { en: 'Halloween party in skull masks', pt: 'Festa de Halloween com máscaras de caveira' } },
-  { type: 'image', photo: 'pexels-22857242', chapter: 'anos-20', pos: '50% 45%', alt: { en: '1920s couple by the piano', pt: 'Casal anos 20 junto ao piano' } },
+  { type: 'image', photo: 'pexels-787961', chapter: 'assalto-ao-carnaval', pos: '50% 35%', alt: { en: 'Friends in carnival masks', pt: 'Amigas com máscaras de carnaval' } },
+  { type: 'image', photo: 'pexels-4307128', chapter: 'espuma-e-bolhas', pos: '50% 50%', alt: { en: 'Foam party with lasers', pt: 'Festa da espuma com lasers' } },
   { type: 'image', photo: 'pexels-5156606', chapter: 'festa-neon', pos: '50% 50%', alt: { en: 'Crowd under lights and confetti', pt: 'Multidão sob luzes e confettis' } },
-  { type: 'image', photo: 'pexels-30464449', chapter: 'baile-funk', pos: '52% 15%', alt: { en: 'Guest with a disco ball', pt: 'Convidada com uma bola de espelhos' } },
-  { type: 'image', photo: 'pexels-10622503', chapter: 'festa-branca', pos: '50% 40%', alt: { en: 'Guests dressed all in white', pt: 'Convidados vestidos de branco' } },
+  { type: 'image', photo: 'pexels-4306971', chapter: 'espuma-e-bolhas', pos: '50% 50%', alt: { en: 'Crowd at a foam party', pt: 'Multidão numa festa da espuma' } },
 ];
 
 /** Photo per chapter (Chapters section). */

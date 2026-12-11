@@ -39,7 +39,7 @@ export async function sendAdminLoginLink() {
   const url = siteUrl(`/api/admin/verify?token=${token}`);
   await sendMail({
     to: adminEmail(),
-    subject: 'Grand Gallery — admin login',
+    subject: 'Grand Gallery - admin login',
     text: `Login link (valid 15 minutes, single use):\n${url}\n\nIf you didn't request this, ignore it.`,
     html: `<p>Login link (valid 15 minutes, single use):</p><p><a href="${url}">Open admin</a></p><p>If you didn't request this, ignore it.</p>`,
   });

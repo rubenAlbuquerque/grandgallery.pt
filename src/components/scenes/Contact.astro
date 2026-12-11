@@ -1,124 +1,246 @@
 ---
-import { Image } from 'astro:assets';
-import { dict, type Locale } from '@/i18n';
+import { dict, path, type Locale } from '@/i18n';
 import { site } from '@/config/site';
+import { PUBLIC_TURNSTILE_SITE_KEY } from 'astro:env/client';
 
 interface Props {
   locale: Locale;
 }
 const { locale } = Astro.props;
 const t = dict(locale).contact;
-const partnerSubject = encodeURIComponent(locale === 'pt' ? 'Parceria — Grand Gallery' : 'Partnership — Grand Gallery');
+const partnerSubject = encodeURIComponent(locale === 'pt' ? 'Parceria - Grand Gallery' : 'Partnership - Grand Gallery');
+const shotgun = site.shotgunUrl || site.social.shotgun.url;
+const ticketsHref = shotgun
+  ? `${shotgun}${shotgun.includes('?') ? '&' : '?'}utm_source=website&utm_medium=contact`
+  : path(locale, '/waitlist');
 
-/**
- * Profile screenshots: drop src/assets/social/<key>.webp (or .png/.jpg), e.g. instagram.webp.
- * Until a screenshot exists, the card shows a plain brand-colour background.
- */
-const shots = import.meta.glob<{ default: ImageMetadata }>('/src/assets/social/*.{webp,png,jpg,jpeg}', { eager: true });
-const shotFor = (key: string) => Object.entries(shots).find(([p]) => p.split('/').pop()!.split('.')[0] === key)?.[1].default;
-
+const icon =
+  'h-5 w-5';
 const networks = [
-  { key: 'instagram', name: 'Instagram', mono: 'IG' },
-  { key: 'tiktok', name: 'TikTok', mono: 'TT' },
-  { key: 'shotgun', name: 'Shotgun', mono: 'SG' },
-  { key: 'threads', name: 'Threads', mono: '@' },
-  { key: 'facebook', name: 'Facebook', mono: 'f' },
+  {
+    key: 'instagram',
+    name: 'Instagram',
+    url: site.social.instagram.url,
+    handle: site.social.instagram.handle,
+    svg: `<svg class="${icon}" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.6"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>`,
+  },
+  {
+    key: 'tiktok',
+    name: 'TikTok',
+    url: site.social.tiktok.url,
+    handle: site.social.tiktok.handle,
+    svg: `<svg class="${icon}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.5 3c.4 2.6 1.9 4.4 4.5 4.7v2.4c-1.5 0-2.9-.5-4.1-1.3v6.7a6.2 6.2 0 1 1-6.2-6.2c.3 0 .7 0 1 .1v2.6a3.6 3.6 0 1 0 2.5 3.4V3h2.3Z"/></svg>`,
+  },
+  {
+    key: 'threads',
+    name: 'Threads',
+    url: site.social.threads.url,
+    handle: site.social.threads.handle,
+    svg: `<svg class="${icon}" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9.2 11.6c.7-3.2 3-4.6 5.6-4.4 1.6.1 2.9.8 3.6 2M8.4 15.2c1.2 2.4 3.6 3.6 6.2 2.8 2-.6 3.3-2 3.6-3.8.4-2.4-1-4.2-3.4-4.6-2.2-.4-4 .4-4.6 2.2-.5 1.6.2 3.2 1.8 3.8 1.4.5 2.8.1 3.6-.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/></svg>`,
+  },
+  {
+    key: 'facebook',
+    name: 'Facebook',
+    url: site.social.facebook.url,
+    handle: site.social.facebook.handle,
+    svg: `<svg class="${icon}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.2 21v-7.2h2.4l.4-2.8h-2.8V9.2c0-.8.2-1.4 1.4-1.4H17V5.2c-.3 0-1.2-.2-2.3-.2-2.3 0-3.8 1.4-3.8 4v2h-2.5v2.8H10.9V21h3.3Z"/></svg>`,
+  },
 ] as const;
 ---
 
-<section id="contact" data-scene class="relative border-t border-line py-28 sm:py-36">
+<section id="contact" data-scene class="relative border-t border-line pt-12 pb-8 sm:pt-16 sm:pb-10">
   <div class="mx-auto max-w-[1400px] px-4 sm:px-8">
-    <p class="label mb-6 text-sm text-gold" data-reveal>06 — {t.label}</p>
+    <p class="label mb-6 text-sm text-gold" data-reveal>06 - {t.label}</p>
+    <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.72fr)] lg:gap-10">
+    <div>
     <h2 class="display text-[clamp(2.2rem,4.5vw,3.8rem)]" data-reveal>{t.socialTitle}</h2>
 
-    <!-- Social profiles: the screenshot, with the network on top. The whole card is the link. -->
-    <ul class="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
-      {
-        networks.map((n, i) => {
-          const s = site.social[n.key];
-          const shot = shotFor(n.key);
-          const Tag = s.url ? 'a' : 'div';
-          return (
-            <li data-reveal={i} class:list={[i === networks.length - 1 && 'col-span-2 lg:col-span-1']}>
-              <Tag
-                href={s.url || undefined}
-                target={s.url ? '_blank' : undefined}
-                rel={s.url ? 'noopener' : undefined}
-                aria-label={s.url ? `${n.name} — ${s.handle}` : undefined}
-                class:list={['group relative block aspect-[4/5] overflow-hidden rounded-[1.5rem] border border-line', s.url && 'transition-colors hover:border-cream/50', i === networks.length - 1 && 'max-lg:aspect-[8/5]']}
-                data-track={s.url ? 'social_click' : undefined}
-                data-track-props={s.url ? JSON.stringify({ network: n.key }) : undefined}
-                data-social={n.key}
-              >
-                {shot ? (
-                  // Profile screenshots are wide, dark-mode: show the whole thing on a matching dark ground, below the network strip.
-                  <div class="absolute inset-0 grid place-items-center bg-[#101010] px-3 pb-3 pt-[4.5rem]">
-                    <Image src={shot} alt={`${n.name} — ${s.handle}`} class="max-h-full w-full object-contain transition-transform duration-700 group-hover:scale-[1.03]" widths={[400, 800]} sizes="(min-width: 1024px) 20vw, 50vw" loading="lazy" />
-                  </div>
-                ) : (
-                  <div class="absolute inset-0 bg-[radial-gradient(120%_90%_at_30%_10%,color-mix(in_oklab,var(--brand)_55%,transparent),transparent_70%)] bg-ink-2" aria-hidden="true" />
-                )}
-                {n.key === 'instagram' && <div class="absolute inset-0 hidden grid-cols-3 gap-0.5 pt-[4.5rem]" data-ig-feed aria-hidden="true" />}
-                <div class:list={['absolute inset-x-0 top-0 flex items-center gap-3 p-4', shot ? 'bg-ink' : 'bg-gradient-to-b from-ink/95 via-ink/75 to-transparent pb-8']}>
-                  <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-cream text-xs font-bold text-ink" aria-hidden="true">{n.mono}</span>
-                  <span class="min-w-0 flex-1">
-                    <span class="block text-sm font-semibold text-cream">{n.name}</span>
-                    <span class="block truncate text-xs text-mist">{s.handle}</span>
-                  </span>
-                  <span class:list={['label shrink-0 text-xs', s.url ? 'text-brand-fg' : 'text-mist/70']}>{s.url ? '↗' : t.soon}</span>
-                </div>
-              </Tag>
+    <div class="mt-10 flex flex-wrap items-center gap-3" data-reveal>
+      <ul class="flex flex-wrap items-center gap-3">
+        {
+          networks.map((n) => (
+            <li>
+              {n.url ? (
+                <a
+                  href={n.url}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label={`${n.name} - ${n.handle}`}
+                  class="grid h-12 w-12 place-items-center rounded-full border border-line text-cream transition-colors hover:border-cream hover:text-gold"
+                  data-track="social_click"
+                  data-track-props={JSON.stringify({ network: n.key })}
+                  set:html={n.svg}
+                />
+              ) : (
+                <span class="grid h-12 w-12 place-items-center rounded-full border border-line text-mist/40" title={t.soon} aria-label={`${n.name} - ${t.soon}`} set:html={n.svg} />
+              )}
             </li>
-          );
-        })
-      }
-    </ul>
+          ))
+        }
+      </ul>
+      <a
+        class="btn btn-primary"
+        href={ticketsHref}
+        target={shotgun ? '_blank' : undefined}
+        rel={shotgun ? 'noopener' : undefined}
+        data-track="tickets_click"
+        data-track-props='{"where":"contact"}'
+      >
+        {t.tickets}
+      </a>
+    </div>
 
-    <!-- Partner with us -->
-    <div class="harlequin relative mt-16 overflow-hidden rounded-[2rem] border border-line p-8 sm:p-12" data-reveal>
+    <form class="mt-14 max-w-3xl" data-contact-form data-locale={locale} data-sitekey={PUBLIC_TURNSTILE_SITE_KEY || '1x00000000000000000000AA'} data-send={t.send} data-sending={t.sending} data-sent={t.sent} data-error={t.error} data-invalid={t.invalid} novalidate>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <label class="block">
+          <span class="label mb-2 block text-sm tracking-[0.16em] text-cream sm:text-base">{t.name}</span>
+          <input class="field" type="text" name="name" required maxlength="80" autocomplete="name" />
+        </label>
+        <label class="block">
+          <span class="label mb-2 block text-sm tracking-[0.16em] text-cream sm:text-base">{t.email}</span>
+          <input class="field" type="email" name="email" required maxlength="254" autocomplete="email" />
+        </label>
+      </div>
+      <label class="mt-3 block">
+        <span class="label mb-2 block text-sm tracking-[0.16em] text-cream sm:text-base">{t.message}</span>
+        <textarea class="field min-h-36 resize-y py-3" name="message" required maxlength="2000" rows="5"></textarea>
+      </label>
+      <input class="hidden" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+      <div class="mt-3" data-turnstile></div>
+      <div class="mt-5 flex flex-wrap items-center gap-4">
+        <button class="btn btn-primary" type="submit">{t.send}</button>
+        <p class="text-sm text-mist" data-contact-status role="status"></p>
+      </div>
+    </form>
+    </div>
+
+    <div class="harlequin relative overflow-hidden rounded-[2rem] border border-line p-8 sm:p-10" data-reveal>
       <div class="absolute inset-0 bg-gradient-to-r from-ink via-ink/85 to-ink/40"></div>
-      <div class="relative grid items-end gap-8 md:grid-cols-[1fr_auto]">
-        <div>
-          <p class="label text-sm text-brand-fg">Partners</p>
-          <h3 class="display mt-3 text-4xl sm:text-5xl">{t.partnersTitle}</h3>
-          <p class="mt-4 max-w-md text-mist">{t.partnersText}</p>
-          <a href={`mailto:${site.contactEmail}`} class="display mt-6 inline-block border-b border-brand pb-1 text-[clamp(1.4rem,3vw,2.2rem)] transition-colors hover:text-brand-fg">
+      <div class="relative">
+        <p class="label text-sm text-brand-fg">{t.partnersLabel}</p>
+        <h3 class="display mt-3 text-4xl sm:text-5xl">{t.partnersTitle}</h3>
+        <p class="mt-4 max-w-md text-mist">{t.partnersText}</p>
+        <ul class="mt-5 space-y-3 text-sm leading-relaxed text-mist">
+          {t.partnersPoints.map((line) => (
+            <li class="border-l border-brand/70 pl-3">{line}</li>
+          ))}
+        </ul>
+        <p class="mt-5 text-sm text-cream">{t.partnersNote}</p>
+        <div class="mt-6 flex flex-wrap items-center gap-x-3 gap-y-3">
+          <a href={`mailto:${site.contactEmail}`} class="display whitespace-nowrap border-b border-brand pb-1 text-[clamp(1rem,1.6vw,1.2rem)] leading-none transition-colors hover:text-brand-fg">
             {site.contactEmail}
           </a>
+          <a class="btn btn-primary shrink-0" href={`mailto:${site.contactEmail}?subject=${partnerSubject}`} data-track="partner_email">{t.partnersCta}</a>
         </div>
-        <a class="btn btn-primary" href={`mailto:${site.contactEmail}?subject=${partnerSubject}`} data-track="partner_email">{t.partnersCta}</a>
       </div>
+    </div>
     </div>
   </div>
 </section>
 
 <script>
-  // Live Instagram grid. Only appears when the server has an INSTAGRAM_TOKEN (see src/pages/api/instagram.ts);
-  // otherwise the endpoint answers 404 and the card keeps its static screenshot.
-  const grid = document.querySelector<HTMLElement>('[data-ig-feed]');
-  if (grid) {
-    const io = new IntersectionObserver(async ([e]) => {
-      if (!e?.isIntersecting) return;
-      io.disconnect();
+  type Turnstile = {
+    render: (el: HTMLElement, opts: Record<string, unknown>) => string;
+    reset: (id?: string) => void;
+  };
+  const turnstile = () => (window as Window & { turnstile?: Turnstile }).turnstile;
+
+  const form = document.querySelector<HTMLFormElement>('[data-contact-form]');
+  if (form) {
+    const status = form.querySelector<HTMLElement>('[data-contact-status]');
+    const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    const slot = form.querySelector<HTMLElement>('[data-turnstile]');
+    const sitekey = form.dataset.sitekey ?? '';
+    let token = '';
+    let widget: string | undefined;
+
+    const render = () => {
+      const api = turnstile();
+      if (!slot || !api || widget) return;
+      widget = api.render(slot, {
+        sitekey,
+        theme: 'dark',
+        language: form.dataset.locale,
+        appearance: 'interaction-only',
+        callback: (t: string) => {
+          token = t;
+        },
+        'expired-callback': () => {
+          token = '';
+        },
+        'error-callback': () => {
+          token = '';
+        },
+      });
+    };
+    if (turnstile()) render();
+    else {
+      const id = 'cf-turnstile-script';
+      let script = document.getElementById(id) as HTMLScriptElement | null;
+      if (!script) {
+        script = document.createElement('script');
+        script.id = id;
+        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        script.async = true;
+        document.head.appendChild(script);
+      }
+      script.addEventListener('load', render);
+      const poll = window.setInterval(() => {
+        if (!turnstile()) return;
+        render();
+        window.clearInterval(poll);
+      }, 250);
+      window.setTimeout(() => window.clearInterval(poll), 15000);
+    }
+
+    const waitForToken = async () => {
+      const end = Date.now() + 8000;
+      while (!token && Date.now() < end) await new Promise((r) => setTimeout(r, 200));
+      return token;
+    };
+
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      if (!button || !status) return;
+      const data = new FormData(form);
+      const name = String(data.get('name') ?? '').trim();
+      const email = String(data.get('email') ?? '').trim();
+      const message = String(data.get('message') ?? '').trim();
+      status.textContent = '';
+      if (!name || !email.includes('@') || !message) {
+        status.textContent = form.dataset.invalid ?? '';
+        return;
+      }
+      button.disabled = true;
+      button.textContent = form.dataset.sending ?? '';
+      const turnstileToken = await waitForToken();
       try {
-        const res = await fetch('/api/instagram');
-        if (!res.ok) return;
-        const { posts } = (await res.json()) as { posts: { image: string }[] };
-        if (!posts?.length) return;
-        for (const p of posts.slice(0, 6)) {
-          const img = document.createElement('img');
-          img.src = p.image;
-          img.alt = '';
-          img.loading = 'lazy';
-          img.className = 'aspect-square h-full w-full object-cover';
-          grid.appendChild(img);
+        const res = await fetch('/api/contact', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            name,
+            email,
+            message,
+            locale: form.dataset.locale,
+            turnstileToken,
+            website: String(data.get('website') ?? ''),
+          }),
+        });
+        if (!res.ok) {
+          status.textContent = form.dataset.error ?? '';
+          return;
         }
-        grid.classList.remove('hidden');
-        grid.classList.add('grid');
+        form.reset();
+        token = '';
+        if (widget) turnstile()?.reset(widget);
+        status.textContent = form.dataset.sent ?? '';
       } catch {
-        /* the static card stays */
+        status.textContent = form.dataset.error ?? '';
+      } finally {
+        button.disabled = false;
+        button.textContent = form.dataset.send ?? '';
       }
     });
-    io.observe(grid);
   }
 </script>

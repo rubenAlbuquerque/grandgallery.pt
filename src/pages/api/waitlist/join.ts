@@ -67,7 +67,7 @@ export const POST: APIRoute = async (ctx) => {
       emailNormalized,
       phone: b.phone,
       // Only kept for promoter applications. The form requires it for promoters; the API accepts its absence
-      // so a page opened before this field existed can still sign up (admin sees "—" and can ask).
+      // so a page opened before this field existed can still sign up (admin sees "-" and can ask).
       instagram: b.wantsPromoter ? (normalizeInstagram(b.instagram) ?? undefined) : undefined,
       favoriteChapter: b.favoriteChapter,
       locale: b.locale,

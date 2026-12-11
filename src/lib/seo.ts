@@ -48,7 +48,7 @@ export async function nextEventLd(locale: Locale) {
   return {
     '@context': 'https://schema.org',
     '@type': 'Event',
-    name: `${chapterName(nextChapter, locale)} — Grand Gallery`,
+    name: `${chapterName(nextChapter, locale)} - Grand Gallery`,
     startDate: nextChapter.date,
     eventStatus: 'https://schema.org/EventScheduled',
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
@@ -69,13 +69,13 @@ export function chaptersLd(locale: Locale) {
   return {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: `Grand Gallery — ${t.title}`,
+    name: `Grand Gallery - ${t.title}`,
     url: new URL(`${path(locale, '/')}#chapters`, origin).href,
     numberOfItems: chapters.length,
     itemListElement: chapters.map((c, i) => ({
       '@type': 'ListItem',
       position: i + 1,
-      name: `${chapterName(c, locale)} — ${c.subtitle[locale]}`,
+      name: `${chapterName(c, locale)} - ${c.subtitle[locale]}`,
       description: `${c.description[locale]} ${t.dressCode}: ${c.dressCode[locale]}`,
     })),
   };

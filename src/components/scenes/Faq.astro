@@ -8,10 +8,10 @@ const { locale } = Astro.props;
 const t = dict(locale).faq;
 ---
 
-<section id="faq" data-scene class="relative border-t border-line py-28 sm:py-40">
+<section id="faq" data-scene class="relative border-t border-line pt-28 pb-12 sm:pt-40 sm:pb-14">
   <div class="mx-auto grid max-w-[1400px] gap-12 px-4 sm:px-8 lg:grid-cols-[0.8fr_1.2fr]">
     <div class="lg:sticky lg:top-28 lg:self-start">
-      <p class="label mb-6 text-sm text-gold" data-reveal>05 — {t.label}</p>
+      <p class="label mb-6 text-sm text-gold" data-reveal>05 - {t.label}</p>
       <h2 class="display text-[clamp(2.8rem,6vw,5.5rem)]" data-reveal>{t.title}</h2>
       <label class="mt-10 block" data-reveal>
         <span class="sr-only">{t.search}</span>

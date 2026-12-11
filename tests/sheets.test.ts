@@ -98,5 +98,5 @@ describe('sheets', () => {
 describe('shortName', () => {
   it('first name + last initial', () => expect(shortName('ana rita  silva')).toBe('Ana S.'));
   it('single name', () => expect(shortName('  joão ')).toBe('João'));
-  it('empty', () => expect(shortName('   ')).toBe('—'));
+  it('empty', () => expect(shortName('   ')).toBe('-'));
 });

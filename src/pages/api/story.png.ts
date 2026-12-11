@@ -53,7 +53,7 @@ export const GET: APIRoute = async (ctx) => {
       h('div', col, [
         h('div', { fontSize: 28, letterSpacing: 10, textTransform: 'uppercase', color: '#ffffff', backgroundColor: accent, padding: '10px 24px', borderRadius: 999 }, pt ? 'Lista privada' : 'Private list'),
         h('div', { ...col, marginTop: 34 }, nameLines.map((l) => h('div', { fontFamily: 'Gloock', fontSize: 124, lineHeight: 1.02 }, l))),
-        h('div', { fontSize: 34, marginTop: 26, color: '#E8DCC8' }, pt ? '30 · 01 · 2027 — Lisboa' : '30 · 01 · 2027 — Lisbon'),
+        h('div', { fontSize: 34, marginTop: 26, color: '#E8DCC8' }, pt ? '30 · 01 · 2027 - Lisboa' : '30 · 01 · 2027 - Lisbon'),
       ]),
       h('div', col, [
         pos ? h('div', { display: 'flex', fontFamily: 'Gloock', fontSize: 200, lineHeight: 1 }, `#${pos}`) : h('div', {}, ''),

@@ -18,7 +18,7 @@ Disallow: /api/
 Disallow: /w/`;
 
   const body = live
-    ? `# Grand Gallery — ${origin}
+    ? `# Grand Gallery - ${origin}
 
 User-agent: *
 ${rules}

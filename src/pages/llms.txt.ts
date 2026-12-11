@@ -73,8 +73,8 @@ ${social.map((s) => `- ${s.url}`).join('\n')}
 
 - [Home (English)](${url('/')}): what Grand Gallery is, the experience, the chapters, FAQ
 - [Início (Português)](${url('/pt/')}): the same page in Portuguese
-- [Waitlist — ${chapterName(nextChapter, 'en')}](${url('/waitlist/')}): join the list for early access
-- [Lista de espera — ${chapterName(nextChapter, 'pt')}](${url('/pt/waitlist/')})
+- [Waitlist - ${chapterName(nextChapter, 'en')}](${url('/waitlist/')}): join the list for early access
+- [Lista de espera - ${chapterName(nextChapter, 'pt')}](${url('/pt/waitlist/')})
 
 ## Optional
 
