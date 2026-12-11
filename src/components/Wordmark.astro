@@ -24,7 +24,8 @@ const { variant = 'inline', class: cls = '' } = Astro.props;
     <span class:list={['inline-flex flex-col items-center text-cream', cls]} aria-label="Grand Gallery Lisboa">
       <span class="font-display leading-[0.85] tracking-[0.02em]" data-split>GRAND</span>
       <span class="font-display leading-[0.85] tracking-[0.02em]" data-split>GALLERY</span>
-      <span class="mt-[0.35em] text-[0.14em] font-medium tracking-[0.6em] text-white">LISBOA</span>
+      {/* Letter spacing also adds space after the last letter: the same amount on the left keeps it centred. */}
+      <span class="mt-[0.35em] pl-[0.6em] text-[0.14em] font-medium tracking-[0.6em] text-white">LISBOA</span>
     </span>
   )
 }

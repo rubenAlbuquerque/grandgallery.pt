@@ -15,7 +15,7 @@ pnpm dev            # http://localhost:4321
 ```
 
 Não precisas de configurar nada para desenvolver:
-- **Base de dados:** sem `DATABASE_URL`, usa um Postgres embutido (PGlite) em `./.data` e aplica as migrações sozinho **quando o servidor arranca**. Depois de chegar uma migração nova (pasta `drizzle/`), **reinicia o `pnpm dev`**. Se não o fizeres, aparece `column "…" does not exist`. Para recomeçar do zero: `rm -rf .data`.
+- **Base de dados:** sem `DATABASE_URL`, usa um Postgres embutido (PGlite) em `./.data` e aplica as migrações sozinho **quando o servidor arranca**. Depois de chegar uma migração nova (pasta `netlify/database/migrations/`), **reinicia o `pnpm dev`**. Se não o fizeres, aparece `column "…" does not exist`. Para recomeçar do zero: `rm -rf .data`.
   - Nunca corras dois servidores sobre a mesma pasta `.data` (o PGlite só aceita um processo). Para um segundo servidor ou para testes: `PGLITE_DIR=/tmp/gg-test pnpm dev --port 4399`.
   - Se o teu `.env` tiver `SHEETS_WEBHOOK_URL`, as inscrições locais vão para essa folha. Para testar sem isso: `SHEETS_WEBHOOK_URL= SHEETS_SECRET= pnpm dev`.
 - **Emails:** sem `RESEND_API_KEY`, os emails (com os links de confirmação e de login) são impressos no terminal.
@@ -59,8 +59,9 @@ Para testar o admin localmente: abre `/login` (botão **Log in** no canto superi
 | `bash scripts/smoke.sh` | Teste ponta-a-ponta da waitlist, referral, Story, admin e unsubscribe (com o servidor arrancado como diz o topo do script: limites de tentativas ligados, sem envio de emails) |
 | `node scripts/screens.mjs` | Screenshots de todas as secções (desktop e mobile) com Playwright |
 | `pnpm media` | Regera os recortes do logo e as imagens otimizadas a partir de `images/` |
-| `pnpm db:generate` | Gera uma migração depois de mudares `src/lib/db/schema.ts` |
-| `pnpm db:migrate` | Aplica as migrações na base de produção (precisa de `DATABASE_URL`) |
+| `pnpm db:generate` | Gera uma migração em `netlify/database/migrations/` depois de mudares `src/lib/db/schema.ts`. O Netlify aplica-a no deploy seguinte |
+| `npx netlify db status` | Migrações já aplicadas e pendentes na base de produção |
+| `npx netlify db connect` | Consola SQL na base de produção (`--query "SELECT …"` para uma só consulta) |
 
 ## Promotores
 
@@ -71,12 +72,10 @@ Para testar o admin localmente: abre `/login` (botão **Log in** no canto superi
 
 ## Pôr em produção (Netlify + grandgallery.pt)
 
-> **Antes de cada deploy que traga migrações novas** (pasta `drizzle/`), corre `pnpm db:migrate` com o `DATABASE_URL` de produção. As migrações que só acrescentam colunas podem correr antes do deploy sem partir a versão que está online.
->
-> **Exceção, `0006_drop_legacy_zone_age`:** esta migração apaga as colunas `zone` e `age_range`, e a versão antiga do site ainda as lê. O `pnpm db:migrate` aplica todas as migrações pendentes de uma vez, por isso, neste deploy, faz **primeiro o deploy e logo a seguir** o `pnpm db:migrate`. Entre um e outro, as inscrições podem falhar durante uns segundos (o código novo precisa das colunas da 0004 e da 0005). Faz isto a uma hora com pouco tráfego.
+> **Migrações:** o Netlify aplica sozinho, em cada deploy, as migrações novas de `netlify/database/migrations/`. Uma migração já aplicada não pode ser editada nem apagada: qualquer mudança ao esquema é uma migração nova (`pnpm db:generate`, que as numera com timestamp).
 
 1. Cria um repositório Git com este projeto e liga-o na Netlify (**Add new site → Import from Git**). O `netlify.toml` já define o build.
-2. **Base de dados:** ativa o **Netlify DB** (que define `NETLIFY_DATABASE_URL`) ou cria uma base no Neon e define `DATABASE_URL`. Depois corre `pnpm db:migrate` uma vez, com essa variável no ambiente.
+2. **Base de dados (Netlify Database):** não há nada a ativar. Como o `package.json` inclui `@netlify/database`, o primeiro deploy cria a base e o Netlify passa `NETLIFY_DB_URL` às funções. A app liga-se com `@netlify/database` ([src/lib/db/connect.ts](src/lib/db/connect.ts)). Para usar outra base Postgres (Neon), define `DATABASE_URL`, que tem prioridade.
 3. **Variáveis de ambiente** na Netlify (ver `.env.example`):
    - `SESSION_SECRET`: gera com `openssl rand -hex 32`
    - `PUBLIC_SITE_URL=https://grandgallery.pt`
@@ -118,7 +117,7 @@ src/
   scripts/site.ts        Lenis, transições entre secções, scrollspy, menu, idioma, contagem, analytics
   lib/                   db, waitlist, email, crypto, admin, rate-limit, turnstile
   pages/                 rotas (EN em /, PT em /pt) + /api/*
-drizzle/                 migrações SQL
+netlify/database/migrations/  migrações SQL (aplicadas pelo Netlify em cada deploy)
 scripts/                 media, smoke test, screenshots
 images/                  originais usados pelo `pnpm media` (colagem do logo, fotos do Assalto ao Carnaval)
 docs/                    especificação (PROMPT.md), TODO, planos de SEO e Google Sheets, media a produzir

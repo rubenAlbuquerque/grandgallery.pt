@@ -63,8 +63,13 @@ const otherHref = alternatePath(Astro.url.pathname, other);
       {
         !noCta && (
           <>
-            <a href={loginHref} class="rounded-full border border-cream bg-cream px-6 py-2.5 text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-ink transition-colors hover:border-line hover:bg-transparent hover:text-mist" data-track="login_click" data-track-props='{"where":"nav"}' data-nav-login>
-              {t.nav.login}
+            {/* Mobile: icon only (40 px circle, same size as the menu button). From sm: the "Log in" text. */}
+            <a href={loginHref} class="rounded-full border border-cream bg-cream p-2.5 text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-ink transition-colors hover:border-line hover:bg-transparent hover:text-mist sm:px-6" data-track="login_click" data-track-props='{"where":"nav"}' data-nav-login>
+              <svg class="block h-[18px] w-[18px] sm:hidden" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.8" />
+                <path d="M4 20.5c1.4-3.6 4.4-5.5 8-5.5s6.6 1.9 8 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+              <span class="sr-only sm:not-sr-only">{t.nav.login}</span>
             </a>
             {/* Past the hero, the login button turns into the waitlist (or tickets) CTA. */}
             <a href={cta.href} target={cta.external ? '_blank' : undefined} rel={cta.external ? 'noopener' : undefined} class="hidden whitespace-nowrap rounded-full border border-brand bg-brand px-6 py-2.5 text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-on-brand transition-colors hover:border-brand-fg hover:bg-transparent hover:text-brand-fg" data-track={cta.external ? 'tickets_click' : 'cta_join'} data-track-props='{"where":"nav"}' data-nav-cta>

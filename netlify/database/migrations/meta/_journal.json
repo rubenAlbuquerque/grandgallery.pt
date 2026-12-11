@@ -6,49 +6,49 @@
       "idx": 0,
       "version": "7",
       "when": 1795469378149,
-      "tag": "0000_init",
+      "tag": "0001_init",
       "breakpoints": true
     },
     {
       "idx": 1,
       "version": "7",
       "when": 1795567334681,
-      "tag": "0001_promoter_opt_in",
+      "tag": "0002_promoter_opt_in",
       "breakpoints": true
     },
     {
       "idx": 2,
       "version": "7",
       "when": 1796158911654,
-      "tag": "0002_promoter_review",
+      "tag": "0003_promoter_review",
       "breakpoints": true
     },
     {
       "idx": 3,
       "version": "7",
       "when": 1796248579987,
-      "tag": "0003_promoter_instagram",
+      "tag": "0004_promoter_instagram",
       "breakpoints": true
     },
     {
       "idx": 4,
       "version": "7",
       "when": 1796344045845,
-      "tag": "0004_ticket_sales",
+      "tag": "0005_ticket_sales",
       "breakpoints": true
     },
     {
       "idx": 5,
       "version": "7",
       "when": 1796345919157,
-      "tag": "0005_client_code",
+      "tag": "0006_client_code",
       "breakpoints": true
     },
     {
       "idx": 6,
       "version": "7",
       "when": 1796429462649,
-      "tag": "0006_drop_legacy_zone_age",
+      "tag": "0007_drop_legacy_zone_age",
       "breakpoints": true
     }
   ]

@@ -21,8 +21,10 @@ const socials = [
 ---
 
 <footer class="relative border-t border-line bg-ink pb-28 pt-20 sm:pb-12">
-  <div class="mx-auto grid max-w-[1400px] gap-12 px-4 sm:px-8 md:grid-cols-[1.4fr_1fr_1fr]">
-    <div>
+  <!-- Mobile: wordmark centred on top, then the page links and "Follow" side by side, then the legal links.
+       Desktop: wordmark | page links | Follow, with the legal links under Follow. -->
+  <div class="mx-auto grid max-w-[1400px] grid-cols-2 gap-x-6 gap-y-10 px-4 sm:px-8 md:grid-cols-[1.4fr_1fr_1fr] md:gap-x-12 md:gap-y-6">
+    <div class="col-span-2 flex flex-col items-center text-center md:col-span-1 md:row-span-2 md:items-start md:text-left">
       <a href={home} class="inline-block text-[4.5rem] sm:text-[6rem]"><Wordmark variant="stacked" /></a>
       <p class="mt-6 max-w-sm text-mist">{t.hero.tagline}</p>
     </div>
@@ -31,7 +33,7 @@ const socials = [
         {links.map((l) => <li><a class="text-mist transition-colors hover:text-cream" href={`${home}#${l.id}`}>{l.label}</a></li>)}
       </ul>
     </nav>
-    <div class="space-y-6">
+    <div class="min-w-0 space-y-6">
       {
         socials.length > 0 && (
           <div>
@@ -42,13 +44,15 @@ const socials = [
           </div>
         )
       }
-      <a class="block text-mist hover:text-cream" href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
-      <ul class="flex gap-5 text-sm text-mist/70">
+      <a class="block text-sm text-mist [overflow-wrap:anywhere] hover:text-cream sm:text-base" href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
+    </div>
+    <div class="col-span-2 md:col-span-1 md:col-start-3">
+      <ul class="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-mist/70 md:justify-start">
         <li><a class="hover:text-cream" href={path(locale, '/privacy')}>{t.footer.privacy}</a></li>
         <li><a class="hover:text-cream" href={path(locale, '/terms')}>{t.footer.terms}</a></li>
         {PUBLIC_GA_ID && <li><button type="button" class="hover:text-cream" data-consent-open>{t.footer.cookies}</button></li>}
       </ul>
     </div>
   </div>
-  <p class="mx-auto mt-16 max-w-[1400px] px-4 text-xs text-mist/50 sm:px-8">© {new Date().getFullYear()} Grand Gallery Lisboa. {t.footer.rights}</p>
+  <p class="mx-auto mt-16 max-w-[1400px] px-4 text-center text-xs text-mist/50 sm:px-8 md:text-left">© {new Date().getFullYear()} Grand Gallery Lisboa. {t.footer.rights}</p>
 </footer>
