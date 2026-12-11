@@ -64,6 +64,25 @@ function initNav() {
   };
   onScroll();
   window.addEventListener('scroll', onScroll, { passive: true });
+
+  // Swap "Log in" for the waitlist CTA once the hero is out of view (home only).
+  const login = $('[data-nav-login]', nav);
+  const cta = $('[data-nav-cta]', nav);
+  const hero = $('[data-hero]');
+  if (!login || !cta || !hero || !('IntersectionObserver' in window)) return;
+  let past: boolean | null = null;
+  new IntersectionObserver(([e]) => {
+    const next = !e.isIntersecting;
+    if (next === past) return;
+    const first = past === null;
+    past = next;
+    const show = past ? cta : login;
+    login.classList.toggle('hidden', past);
+    cta.classList.toggle('hidden', !past);
+    if (!first && !reduced()) {
+      show.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    }
+  }).observe(hero);
 }
 
 // ---------- reveal on scroll ----------
