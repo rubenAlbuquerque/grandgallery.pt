@@ -69,9 +69,9 @@ curl -s $B/api/waitlist/count | grep -q '"show":false' && ok "counter hidden bel
 c=$(curl -s -o /dev/null -w '%{http_code}' $B/admin); [ "$c" = 302 ] && ok "admin redirects when logged out" || ko "admin logged out ($c)"
 c=$(curl -s -o /dev/null -w '%{http_code}' $B/api/admin/export.csv); [ "$c" = 401 ] && ok "export requires admin" || ko "export ($c)"
 sent_before=$(grep -c "^$B/api/admin/verify" $LOG)
-curl -s -o /dev/null -X POST -H "origin: $B" -H 'content-type: application/json' -d '{"email":"someone@else.com"}' $B/api/login
+curl -s -o /dev/null -X POST -H "origin: $B" -H 'content-type: application/json' -d '{"email":"someone@else.com"}' $B/api/login/link
 [ "$(grep -c "^$B/api/admin/verify" $LOG)" = "$sent_before" ] && ok "no admin link for other emails" || ko "admin link leaked"
-curl -s -o /dev/null -X POST -H "origin: $B" -H 'content-type: application/json' -d '{"email":"info@grandgallery.pt"}' $B/api/login
+curl -s -o /dev/null -X POST -H "origin: $B" -H 'content-type: application/json' -d '{"email":"info@grandgallery.pt"}' $B/api/login/link
 link=$(last_link admin/verify); curl -s -o /dev/null -c $J/adm "$link"
 curl -s -b $J/adm $B/admin | grep -q "Visão geral" && ok "admin overview" || ko "admin overview"
 curl -s -b $J/adm "$B/admin/waitlist?flagged=1" | grep -q "selfref" && ok "self-referral flagged in admin" || ko "flag in admin"

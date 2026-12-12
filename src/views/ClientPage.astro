@@ -33,6 +33,7 @@ const code = formatClientCode(entry.clientCode);
 
     <div class="mx-auto max-w-xl">
       <h1 class="display text-5xl sm:text-7xl">{heading}</h1>
+      {q.has('newpass') && <p class="mt-6 rounded-xl border border-line bg-ink-2 p-4 text-sm text-mist" role="status">{m.newPassword}</p>}
 
       {
         !confirmed && (

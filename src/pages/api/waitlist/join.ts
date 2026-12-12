@@ -82,13 +82,13 @@ export const POST: APIRoute = async (ctx) => {
     console.error('[waitlist] join failed', err);
     return json({ error: 'server' }, 500);
   }
-  // 1) Copy to Google Sheets ("Email confirmado" = Não until the link is clicked), 2) then send the email.
-  // Both run after the response (Netlify waitUntil) and never fail the signup: a Sheets failure is fixed by
-  // the hourly full rewrite and does not stop the email; an email failure is logged (the person can submit again).
-  // Sheets gets at most 5 s so the email still fits in the function's 10 s.
+  // 1) Send the confirmation email first: it is what the person is waiting for. 2) Then copy to Google Sheets.
+  // Both run after the response (Netlify waitUntil) and never fail the signup. The email goes first so a slow
+  // Google never eats into its time within the function's 10 s; a Sheets failure or timeout is fixed by the
+  // hourly full rewrite. An email failure is logged (the person can submit again).
   await afterResponse(ctx, '[waitlist] join follow-up', async () => {
-    await syncEntries([joined.id], 5000).catch((err) => console.error('[sheets] join', err));
     await joined.sendEmail().catch((err) => console.error('[mail] join', err));
+    await syncEntries([joined.id], 3000).catch((err) => console.error('[sheets] join', err));
   });
   return json({ ok: true });
 };

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeInstagram } from '../src/lib/instagram';
+import { generatePassword, hashPassword, normalizePassword, verifyPassword } from '../src/lib/password';
 import { buildPhone, countryOptions } from '../src/lib/phone';
 import { normalizeEmail, isDisposable } from '../src/lib/email-normalize';
 import { fmt, path, alternatePath } from '../src/i18n';
@@ -89,5 +90,26 @@ describe('buildPhone', () => {
     expect(opts[0]).toMatchObject({ code: 'PT', dial: '351' });
     expect(opts.every((o) => /^\d{1,4}$/.test(o.dial))).toBe(true);
     expect(new Set(opts.map((o) => o.code)).size).toBe(opts.length);
+  });
+});
+
+describe('passwords', () => {
+  it('generates readable passwords in groups of four', () => {
+    const p = generatePassword();
+    expect(p).toMatch(/^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$/);
+    expect(p).not.toMatch(/[01ilo]/);
+    expect(generatePassword()).not.toBe(p);
+  });
+  it('forgives case, spaces and dashes when typed', () => expect(normalizePassword(' K7MQ x2pa-9FBN ')).toBe('k7mqx2pa9fbn'));
+  it('verifies the right password and rejects others', async () => {
+    const stored = await hashPassword('k7mq-x2pa-9fbn');
+    expect(stored).not.toContain('k7mq');
+    expect(await verifyPassword('k7mq-x2pa-9fbn', stored)).toBe(true);
+    expect(await verifyPassword('K7MQ X2PA 9FBN', stored)).toBe(true);
+    expect(await verifyPassword('k7mq-x2pa-9fbm', stored)).toBe(false);
+  });
+  it('rejects when there is no stored password', async () => {
+    expect(await verifyPassword('anything', null)).toBe(false);
+    expect(await verifyPassword('anything', 'garbage')).toBe(false);
   });
 });

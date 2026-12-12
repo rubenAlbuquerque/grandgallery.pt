@@ -161,7 +161,8 @@ export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteK
     if (promoter && !instagram) bad.instagram = instagramRaw ? 'invalid' : 'missing';
     setInvalid(bad);
     if (Object.keys(bad).length) {
-      setError('');
+      // Unticked boxes are easy to miss (only their text turns red): say it right above the button.
+      setError(bad.ageConfirm || bad.consent ? f.errorBoxes : '');
       form.querySelector<HTMLElement>(`[name="${Object.keys(bad)[0]}"]`)?.focus();
       return;
     }
@@ -226,6 +227,13 @@ export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteK
     );
   }
 
+  /** A required box was ticked: it stops being red, and the message above the button goes once no box is missing. */
+  const boxTicked = (k: 'ageConfirm' | 'consent') => {
+    const rest = { ...invalid };
+    delete rest[k];
+    setInvalid(rest);
+    if (error === f.errorBoxes && !rest.ageConfirm && !rest.consent) setError('');
+  };
   const err = (k: string) => (invalid[k] ? 'border-[#ff6b6b]' : '');
   const box = 'mt-0.5 h-5 w-5 shrink-0 accent-[var(--accent)]';
   return (
@@ -290,11 +298,11 @@ export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteK
 
       <div className="space-y-3 pt-2 text-sm">
         <label className="flex items-start gap-3">
-          <input type="checkbox" name="ageConfirm" required className={box} aria-invalid={!!invalid.ageConfirm} />
+          <input type="checkbox" name="ageConfirm" required className={box} aria-invalid={!!invalid.ageConfirm} onChange={(e) => e.target.checked && boxTicked('ageConfirm')} />
           <span className={invalid.ageConfirm ? 'text-[#ff8f8f]' : 'text-mist'}>{f.ageConfirm}</span>
         </label>
         <label className="flex items-start gap-3">
-          <input type="checkbox" name="consent" required className={box} aria-invalid={!!invalid.consent} />
+          <input type="checkbox" name="consent" required className={box} aria-invalid={!!invalid.consent} onChange={(e) => e.target.checked && boxTicked('consent')} />
           <span className={invalid.consent ? 'text-[#ff8f8f]' : 'text-mist'}>
             <a href={privacyHref} target="_blank" className="underline decoration-gold underline-offset-4 hover:text-cream">
               {f.consent}
@@ -318,23 +326,29 @@ export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteK
         {promoter && (
           <label id="promoter-instagram" className="block rounded-2xl border border-accent bg-ink/60 p-4">
             <span className="mb-1.5 block text-sm text-cream">{f.instagram}</span>
-            <input
-              name="instagram"
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              required
-              maxLength={120}
-              placeholder="@"
-              value={igRaw}
-              onChange={(e) => {
-                setIgRaw(e.target.value);
-                if (invalid.instagram) setInvalid(({ instagram: _, ...rest }) => rest);
-              }}
-              className={`field ${invalid.instagram || igBadLive ? 'border-[#ff6b6b]' : ''}`}
-              aria-invalid={!!invalid.instagram || igBadLive}
-              aria-describedby="instagram-hint"
-            />
+            {/* The "@" is fixed text inside the box: the person types only the username (a pasted link still works) */}
+            <span className="relative block">
+              <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-mist">@</span>
+              <input
+                name="instagram"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+                maxLength={120}
+                value={igRaw}
+                onChange={(e) => {
+                  // A typed or pasted "@" would show twice next to the fixed one.
+                  setIgRaw(e.target.value.replace(/^\s*@+/, ''));
+                  if (invalid.instagram) setInvalid(({ instagram: _, ...rest }) => rest);
+                }}
+                // A pasted profile link becomes just the username once the person leaves the box.
+                onBlur={() => igHandle && igHandle !== igRaw.trim() && setIgRaw(igHandle)}
+                className={`field !pl-8 ${invalid.instagram || igBadLive ? 'border-[#ff6b6b]' : ''}`}
+                aria-invalid={!!invalid.instagram || igBadLive}
+                aria-describedby="instagram-hint"
+              />
+            </span>
             <span id="instagram-hint" className={`mt-1 block text-xs ${invalid.instagram || igBadLive ? 'text-[#ff8f8f]' : 'text-mist/70'}`}>
               {invalid.instagram === 'missing' ? f.required : invalid.instagram || igBadLive ? f.invalidInstagram : f.instagramHint}
             </span>

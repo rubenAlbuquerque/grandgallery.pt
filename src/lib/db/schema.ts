@@ -102,3 +102,15 @@ export const auditLog = pgTable('audit_log', {
   detail: text('detail'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * Account passwords (guests and promoters), one per waitlist entry. A table of its own, not a column of
+ * waitlist_entries: that table is copied whole to Google Sheets and to the admin CSV, and a password hash
+ * must never end up there. Stored as a scrypt hash (src/lib/password.ts); the password itself is only
+ * ever in the email that sends it.
+ */
+export const passwords = pgTable('passwords', {
+  entryId: uuid('entry_id').primaryKey(), // waitlist_entries.id
+  hash: text('hash').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});

@@ -9,7 +9,7 @@ import { waitlistEntries } from './db/schema';
 import { path, type Locale } from '@/i18n';
 import { nextChapter, promoterProgram } from '@/config/site';
 import { sendPromoterWelcomeEmail, siteUrl } from './email';
-import { emailLoginUrl, referralUrl, unsubscribeUrl } from './waitlist';
+import { emailLoginUrl, promoterStatusOkSql, referralUrl, unsubscribeUrl } from './waitlist';
 import { shortName } from './names';
 
 export type PromoterFilter = 'pending' | 'approved' | 'rejected' | 'all';
@@ -122,7 +122,7 @@ export function milestoneState(tickets: number) {
 export type BoardRow = { rank: number; name: string; tickets: number; friends: number; me: boolean };
 
 /**
- * Ranking for one party: approved, still-subscribed promoters, by tickets sold through their link,
+ * Ranking for one party: promoters (see PROMOTER_APPROVAL), still subscribed, by tickets sold through their link,
  * then confirmed friends, then who confirmed first. Only promoters with at least one friend or ticket are listed.
  */
 export async function leaderboard(limit = 20, meId?: string | null, chapter = nextChapter.slug) {
@@ -130,7 +130,7 @@ export async function leaderboard(limit = 20, meId?: string | null, chapter = ne
   const rows = await db
     .select({ id: waitlistEntries.id, name: waitlistEntries.name, tickets: ticketsFor(chapter), friends: confirmedFriends, confirmedAt: waitlistEntries.confirmedAt })
     .from(waitlistEntries)
-    .where(and(eq(waitlistEntries.wantsPromoter, true), eq(waitlistEntries.promoterStatus, 'approved'), eq(waitlistEntries.status, 'confirmed')));
+    .where(and(eq(waitlistEntries.wantsPromoter, true), promoterStatusOkSql(), eq(waitlistEntries.status, 'confirmed')));
   const ranked = rows
     .sort((a, b) => b.tickets - a.tickets || b.friends - a.friends || new Date(a.confirmedAt ?? 0).getTime() - new Date(b.confirmedAt ?? 0).getTime())
     .map((r, i): BoardRow => ({ rank: i + 1, name: shortName(r.name), tickets: r.tickets, friends: r.friends, me: r.id === meId }));

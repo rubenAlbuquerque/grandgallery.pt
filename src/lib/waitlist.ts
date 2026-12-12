@@ -1,11 +1,13 @@
 import type { AstroCookies } from 'astro';
 import { and, count, eq, gt, isNull, sql } from 'drizzle-orm';
 import { getDb } from './db/client';
-import { tokens, waitlistEntries, auditLog } from './db/schema';
+import { tokens, waitlistEntries, auditLog, passwords } from './db/schema';
 import { isSessionCode, randomToken, refCode, seal, sessionCode, sha256, unseal } from './crypto';
 import { site } from '@/config/site';
 import { path, type Locale } from '@/i18n';
-import { sendConfirmEmail, sendMagicLinkEmail, sendMovedUpEmail, sendWelcomeEmail, siteUrl } from './email';
+import { sendConfirmEmail, sendMagicLinkEmail, sendMovedUpEmail, sendNewPasswordEmail, sendWelcomeEmail, siteUrl } from './email';
+import { generatePassword, hashPassword, verifyPassword } from './password';
+import { qrPng } from './qr';
 
 export const CONSENT_VERSION = '2026-12-v3'; // v3: phone required, promoter's Instagram, promoter free ticket
 export type Entry = typeof waitlistEntries.$inferSelect;
@@ -100,9 +102,24 @@ export async function getEntryByClientCode(code: string): Promise<Entry | null> 
 
 // ---------- promoters ----------
 
-/** Only approved promoters have a promoter page, a personal link and a place in the ranking. */
+/**
+ * Promoter approval by the admin (/admin/promoters).
+ *   true:  applicants are guests until the admin approves them.
+ *   false: turned off for now: whoever ticks "I want to be a promoter" is a promoter as soon as their email is
+ *          confirmed. The admin can still reject one, which takes the promoter page away.
+ * Set it back to true to bring the approval back.
+ */
+export const PROMOTER_APPROVAL = false;
+
+/** The promoter_status that counts as a promoter, with or without the approval. */
+const promoterStatusOk = (s: string | null) => (PROMOTER_APPROVAL ? s === 'approved' : s !== 'rejected');
+/** The same rule, as a database condition. */
+export const promoterStatusOkSql = () =>
+  PROMOTER_APPROVAL ? eq(waitlistEntries.promoterStatus, 'approved') : sql`coalesce(${waitlistEntries.promoterStatus}, '') <> 'rejected'`;
+
+/** Only promoters (see PROMOTER_APPROVAL) have a promoter page, a personal link and a place in the ranking. */
 export const isPromoter = (e: Pick<Entry, 'wantsPromoter' | 'promoterStatus' | 'status'> | null | undefined): e is Entry =>
-  !!e && e.wantsPromoter && e.promoterStatus === 'approved' && e.status === 'confirmed';
+  !!e && e.wantsPromoter && promoterStatusOk(e.promoterStatus) && e.status === 'confirmed';
 /** Personal promoter page: /<session code>/promotor/<ref code> (PT: /pt/<session code>/promotor/<ref code>). */
 export const promoterPath = (e: Pick<Entry, 'refCode' | 'locale'>, code: string) => path(e.locale as Locale, `/${code}/promotor/${e.refCode}`);
 /** Promoters area (ranking, commissions, kit): /<session code>/promoters. */
@@ -135,7 +152,7 @@ export type JoinInput = {
 export type JoinResult = {
   /** Entry id (for the Sheets sync). */
   id: string;
-  /** Sends the confirmation email for this signup. Called after the Sheets sync. */
+  /** Sends the confirmation email for this signup. Called before the Sheets sync. */
   sendEmail: () => Promise<void>;
 };
 
@@ -178,7 +195,7 @@ async function resolveReferrer(ref: string | undefined, ipHash: string | null) {
 /**
  * Creates a waitlist entry, or — for an email already on the list — stores the new details, which replace
  * all the old ones once the confirmation link is clicked. Either way a confirmation email goes out
- * (sent by the caller with `sendEmail()`, after the Google Sheets copy).
+ * (sent by the caller with `sendEmail()`, before the Google Sheets copy).
  * The API answers the same way either way, so it never reveals whether an email is already on the list.
  */
 export async function join(input: JoinInput): Promise<JoinResult> {
@@ -299,18 +316,67 @@ export async function confirm(token: string | null): Promise<ConfirmResult> {
 
   const firstConfirmation = before.status !== 'confirmed';
   if (firstConfirmation) {
-    const locale = entry.locale as Locale;
-    const pos = (await positionOf(entry.id))?.position ?? 0;
-    const promoterPending = entry.wantsPromoter && !entry.promoterStatus;
-    await emailLoginUrl(entry.id)
-      .then((url) => sendWelcomeEmail(entry.emailRaw, locale, pos, url, unsubscribeUrl(entry.id), promoterPending))
-      .catch((e) => console.error('[mail] welcome', e));
+    // The second email: what the guest page shows (code, QR, discount) and the account password.
+    await sendWelcome(entry).catch((e) => console.error('[mail] welcome', e));
   }
   // The promoter hears about a friend once: when the friend first confirms, or when a confirmed guest is first linked to them.
   if (entry.referredBy && !entry.flagged && (firstConfirmation || entry.referredBy !== before.referredBy)) {
     await notifyReferrer(entry.referredBy).catch((e) => console.error('[mail] moved-up', e));
   }
   return { entry, already: false, updated: !!pu };
+}
+
+// ---------- passwords ----------
+
+/** Draws a new password for this entry and stores its hash (replacing any old one). Returns the password itself. */
+async function setNewPassword(entryId: string): Promise<string> {
+  const db = await getDb();
+  const password = generatePassword();
+  const hash = await hashPassword(password);
+  await db
+    .insert(passwords)
+    .values({ entryId, hash })
+    .onConflictDoUpdate({ target: passwords.entryId, set: { hash, updatedAt: new Date() } });
+  return password;
+}
+
+/** First confirmation: a new password, then the welcome email with it, the personal code, the QR and the discount. */
+async function sendWelcome(entry: Entry) {
+  // Without a password the email still goes out (code, QR, discount); "Forgot your password?" gives one later.
+  const password = await setNewPassword(entry.id).catch((e) => {
+    console.error('[welcome] could not set a password (is the passwords table migrated? restart the dev server)', e);
+    return null;
+  });
+  await sendWelcomeEmail({
+    to: entry.emailRaw,
+    locale: entry.locale as Locale,
+    pos: (await positionOf(entry.id))?.position ?? 0,
+    password,
+    code: formatClientCode(entry.clientCode),
+    qrPng: await qrPng(clientQrUrl(entry)),
+    meUrl: await emailLoginUrl(entry.id),
+    unsubscribeUrl: unsubscribeUrl(entry.id),
+    promoter: !entry.wantsPromoter ? undefined : PROMOTER_APPROVAL && !entry.promoterStatus ? 'pending' : isPromoter(entry) ? 'ready' : undefined,
+  });
+}
+
+/** "Forgot your password?" link clicked: a new password, by email. The old one stops working. */
+export async function sendNewPassword(entry: Entry) {
+  const password = await setNewPassword(entry.id);
+  await sendNewPasswordEmail(entry.emailRaw, entry.locale as Locale, password);
+}
+
+/**
+ * Email + password login. Returns the entry, or null when anything is wrong — unknown email, unconfirmed,
+ * left the list, no password yet or the wrong one — without saying which. The hash is always checked,
+ * so the time taken doesn't tell whether the email is on the list either.
+ */
+export async function passwordLogin(emailNormalized: string, password: string): Promise<Entry | null> {
+  const db = await getDb();
+  const e = (await db.select().from(waitlistEntries).where(eq(waitlistEntries.email, emailNormalized)).limit(1))[0];
+  const stored = e ? (await db.select().from(passwords).where(eq(passwords.entryId, e.id)).limit(1))[0]?.hash : null;
+  const ok = await verifyPassword(password, stored);
+  return ok && e && e.status === 'confirmed' ? e : null;
 }
 
 /** "A friend joined through your link" — approved promoters only, at most one per day. */
@@ -325,7 +391,7 @@ async function notifyReferrer(referrerId: string) {
         eq(waitlistEntries.id, referrerId),
         eq(waitlistEntries.status, 'confirmed'),
         eq(waitlistEntries.wantsPromoter, true),
-        eq(waitlistEntries.promoterStatus, 'approved'),
+        promoterStatusOkSql(),
         sql`(${waitlistEntries.lastMovedUpEmailAt} IS NULL OR ${waitlistEntries.lastMovedUpEmailAt} < ${dayAgo.toISOString()}::timestamptz)`,
       ),
     )
@@ -401,8 +467,9 @@ export async function requestGuestLink(emailNormalized: string, locale: Locale) 
     await sendConfirmEmail(e.emailRaw, locale, siteUrl(`/api/waitlist/confirm?token=${token}`));
     return;
   }
+  // "Forgot your password?": the link logs in and emails a new password (reset=1, see /api/me/login).
   const token = await issueToken('guest_login', e.id);
-  await sendMagicLinkEmail(e.emailRaw, locale, siteUrl(`/api/me/login?token=${token}`));
+  await sendMagicLinkEmail(e.emailRaw, locale, siteUrl(`/api/me/login?token=${token}&reset=1`));
 }
 
 export async function unsubscribe(entryId: string) {
@@ -414,7 +481,7 @@ export async function unsubscribe(entryId: string) {
 // ---------- admin: delete ----------
 
 /**
- * Deletes a waitlist entry for good (admin, /admin/waitlist): the row, its login/confirmation tokens,
+ * Deletes a waitlist entry for good (admin, /admin/waitlist): the row, its login/confirmation tokens, its password,
  * and the link from friends it brought in (those friends stay on the list, without a promoter).
  * Ticket sales already recorded for a promoter are kept: they are payout records.
  * Returns false if the entry no longer exists.
@@ -422,6 +489,7 @@ export async function unsubscribe(entryId: string) {
 export async function deleteEntry(entryId: string): Promise<boolean> {
   const db = await getDb();
   await db.delete(tokens).where(eq(tokens.entryId, entryId));
+  await db.delete(passwords).where(eq(passwords.entryId, entryId));
   await db.update(waitlistEntries).set({ referredBy: null }).where(eq(waitlistEntries.referredBy, entryId));
   const gone = await db.delete(waitlistEntries).where(eq(waitlistEntries.id, entryId)).returning({ id: waitlistEntries.id });
   return gone.length > 0;

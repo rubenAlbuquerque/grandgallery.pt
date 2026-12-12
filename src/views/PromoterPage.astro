@@ -45,6 +45,7 @@ const remaining = ms?.next && stats ? ms.next.tickets - stats.tickets : 0;
         stats && ms && (
           <>
             <h1 class="display text-5xl sm:text-7xl">{welcome ? p.welcome : `${p.title}, ${promoter.name.split(' ')[0]}.`}</h1>
+            {Astro.url.searchParams.has('newpass') && <p class="mt-6 rounded-xl border border-line bg-ink-2 p-4 text-sm text-mist" role="status">{m.newPassword}</p>}
 
             {/* Metrics: right under the title */}
             <div class="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-[2rem] border border-line bg-line md:grid-cols-4">
