@@ -57,7 +57,7 @@ const kitPhotos = promoterProgram.kit.photos.map((key) => photo(key));
 
             {/* 1. Live ranking */}
             <div class="mt-10 flex items-end justify-between gap-4">
-              <h2 class="display text-3xl sm:text-4xl">{t.boardTitle}</h2>
+              <h2 id="ranking" class="display scroll-mt-28 text-3xl sm:text-4xl">{t.boardTitle}</h2>
               <p class="flex items-center gap-2 text-xs text-mist" aria-live="off">
                 <span class="relative flex h-2.5 w-2.5" aria-hidden="true">
                   <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-75 motion-reduce:animate-none" />
@@ -136,7 +136,7 @@ const kitPhotos = promoterProgram.kit.photos.map((key) => photo(key));
 
               {/* 4. Commission per lot */}
               <div class="rounded-[2rem] border border-line bg-ink-2/80 p-8">
-                <h2 class="display text-3xl">{t.commissionTitle}</h2>
+                <h2 id="commissions" class="display scroll-mt-28 text-3xl">{t.commissionTitle}</h2>
                 <p class="mt-2 text-sm text-mist">{t.commissionText}</p>
                 <table class="mt-6 w-full text-left text-sm">
                   <thead class="label text-xs text-gold">
@@ -179,7 +179,7 @@ const kitPhotos = promoterProgram.kit.photos.map((key) => photo(key));
 
             {/* 6. Promoter kit */}
             <div class="mt-12">
-              <h2 class="display text-3xl sm:text-4xl">{t.kitTitle}</h2>
+              <h2 id="kit" class="display scroll-mt-28 text-3xl sm:text-4xl">{t.kitTitle}</h2>
               <p class="mt-2 text-mist">{t.kitText}</p>
 
               <p class="label mt-8 text-sm text-gold">{t.kitPhotos}</p>

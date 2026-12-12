@@ -114,3 +114,18 @@ export const passwords = pgTable('passwords', {
   hash: text('hash').notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * People who opened a promoter's link (/w/<ref code>): one row per promoter and visitor, so each person counts once.
+ * visitor_hash is a keyed hash of IP + browser (never stored in clear). Bots and link previews are not counted.
+ */
+export const linkVisits = pgTable(
+  'link_visits',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    promoterId: uuid('promoter_id').notNull(), // waitlist_entries.id of the promoter
+    visitorHash: text('visitor_hash').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('link_visits_promoter_visitor_uq').on(t.promoterId, t.visitorHash)],
+);

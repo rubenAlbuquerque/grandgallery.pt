@@ -3,13 +3,15 @@
  * An application = a waitlist entry with wants_promoter = true.
  * promoter_status: null (not reviewed) | 'approved' | 'rejected'.
  */
-import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import type { AstroCookies } from 'astro';
+import { and, count, desc, eq, isNull, sql } from 'drizzle-orm';
 import { getDb } from './db/client';
-import { waitlistEntries } from './db/schema';
+import { linkVisits, waitlistEntries } from './db/schema';
+import { hashIp } from './crypto';
 import { path, type Locale } from '@/i18n';
 import { nextChapter, promoterProgram } from '@/config/site';
 import { sendPromoterWelcomeEmail, siteUrl } from './email';
-import { emailLoginUrl, promoterStatusOkSql, referralUrl, unsubscribeUrl } from './waitlist';
+import { emailLoginUrl, GUEST_COOKIE, isPromoter, promoterStatusOkSql, readGuestCookie, referralUrl, unsubscribeUrl } from './waitlist';
 import { shortName } from './names';
 
 export type PromoterFilter = 'pending' | 'approved' | 'rejected' | 'all';
@@ -148,6 +150,25 @@ export async function leaderboard(limit = 20, meId?: string | null, chapter = ne
   };
 }
 
+// ---------- link visits ----------
+
+/** Link previews and crawlers (WhatsApp, Instagram, Telegram… fetch the link when it is pasted): not people. */
+const BOT_UA = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|discord|slack|skype|embedly|vkshare|headless|curl|wget|python|okhttp|^$/i;
+
+/**
+ * Someone opened /w/<ref code>: counted once per person (IP + browser) for promoters only.
+ * Not counted: bots and link previews, and the promoter opening their own link.
+ */
+export async function recordLinkVisit(refCode: string, ip: string | undefined, userAgent: string, cookies: AstroCookies) {
+  if (BOT_UA.test(userAgent) || !ip) return;
+  const db = await getDb();
+  const promoter = (await db.select().from(waitlistEntries).where(eq(waitlistEntries.refCode, refCode)).limit(1))[0];
+  if (!isPromoter(promoter)) return;
+  if (readGuestCookie(cookies.get(GUEST_COOKIE)?.value)?.entryId === promoter.id) return;
+  const visitorHash = hashIp(`${ip}|${userAgent}`)!;
+  await db.insert(linkVisits).values({ promoterId: promoter.id, visitorHash }).onConflictDoNothing();
+}
+
 /** Everything the personal promoter page shows. */
 export async function promoterStats(entryId: string, chapter = nextChapter.slug) {
   const db = await getDb();
@@ -159,9 +180,17 @@ export async function promoterStats(entryId: string, chapter = nextChapter.slug)
   )[0];
   const tickets = r?.tickets ?? 0;
   const m = milestoneState(tickets);
-  const board = await leaderboard(0, entryId, chapter);
+  const board = await leaderboard(3, entryId, chapter);
+  // A failing count (e.g. link_visits not migrated yet: restart the dev server) must not take the whole page down.
+  const visitors = await db
+    .select({ n: count() })
+    .from(linkVisits)
+    .where(eq(linkVisits.promoterId, entryId))
+    .then((r) => Number(r[0]?.n ?? 0))
+    .catch((err) => (console.error('[promoters] link visits count failed', err), 0));
   return {
     tickets,
+    visitors,
     joined: r?.joined ?? 0,
     confirmed: r?.confirmed ?? 0,
     commissionCents: r?.commission ?? 0,
@@ -169,6 +198,9 @@ export async function promoterStats(entryId: string, chapter = nextChapter.slug)
     earningsCents: (r?.commission ?? 0) + m.bonusCents,
     rank: board.myRank,
     promoters: board.promoters,
+    /** Top 3 of the ranking, and the viewer's own row when they aren't in it. */
+    top: board.top,
+    me: board.me,
     milestones: m,
   };
 }

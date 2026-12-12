@@ -1,18 +1,20 @@
 ---
 /**
- * Personal promoter page (/promotor/<code>). Permanent: it is not tied to one party, so the header has
- * no chapter or date. Metrics and the thermometer count the current party (nextChapter).
+ * Personal promoter page (/<code>/promotor/<ref code>): the promoter's dashboard. General for every party: no party
+ * name or date anywhere. Tickets, earnings, the thermometer and the ranking count the next party (nextChapter, in
+ * promoterStats); link visits and sign-ups count since the start.
+ * Layout: header → 5 metrics → personal link + live ranking (left) | thermometer (right).
  * Access is checked by the page files (src/lib/promoter-access.ts): signed-out visitors are sent to /login.
  */
 import Base from '@/layouts/Base.astro';
 import { dict, fmt, path, type Locale } from '@/i18n';
-import { nextChapter, chapterName, promoterProgram } from '@/config/site';
+import { promoterProgram } from '@/config/site';
 import { promotersAreaPath, referralUrl, type Entry } from '@/lib/waitlist';
 import { promoterStats } from '@/lib/promoters';
 
 interface Props {
   locale: Locale;
-  /** Always an approved promoter: anyone else is redirected by the page files. */
+  /** Always a promoter: anyone else is redirected by the page files. */
   promoter: Entry;
   /** The promoter's temporary session code: the first segment of their private URLs. */
   code: string;
@@ -24,149 +26,348 @@ const m = t.me;
 
 const stats = await promoterStats(promoter.id);
 const link = referralUrl(promoter.refCode);
+const linkShown = link.replace(/^https?:\/\/(www\.)?/, '');
 const shareText = `${m.shareText} ${link}`;
-const welcome = Astro.url.searchParams.has('welcome');
+const q = Astro.url.searchParams;
+const welcome = q.has('welcome');
 const eur = (c: number) => new Intl.NumberFormat(locale === 'pt' ? 'pt-PT' : 'en-GB', { style: 'currency', currency: 'EUR' }).format(c / 100);
+const nf = (n: number) => new Intl.NumberFormat(locale === 'pt' ? 'pt-PT' : 'en-GB').format(n);
+const area = promotersAreaPath(locale, code);
 
-const ms = stats?.milestones;
-const max = ms?.max ?? 10;
+const ms = stats.milestones;
+const max = ms.max;
 const pct = (n: number) => Math.min(100, (n / max) * 100);
-const fill = stats ? pct(stats.tickets) : 0;
-const remaining = ms?.next && stats ? ms.next.tickets - stats.tickets : 0;
+const fill = pct(stats.tickets);
+const remaining = ms.next ? ms.next.tickets - stats.tickets : 0;
+// Progress towards the next prize only, from the milestone before it: the bar that makes the next ticket count.
+const prevAt = ms.reached.at(-1)?.tickets ?? 0;
+const nextPct = ms.next ? Math.round(((stats.tickets - prevAt) / (ms.next.tickets - prevAt)) * 100) : 100;
+
+// Line icons (24×24, stroke = text colour).
+const I = {
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+  ticket: '<path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z"/><path d="M14 7v2M14 11v2M14 15v2"/>',
+  trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
+  euro: '<path d="M18 7a7 7 0 1 0 0 10"/><path d="M4 10h10M4 14h10"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/>',
+  check: '<path d="M5 12l5 5L20 7"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  share: '<path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/>',
+  whatsapp: '<path d="M3.5 20.5l1.3-4A8.5 8.5 0 1 1 8 19.3z"/><path d="M9.2 8.4c.1 3 2.6 5.5 5.6 5.6l1-1.3-1.8-.9-.8.8a4.2 4.2 0 0 1-2.4-2.4l.8-.8-.9-1.8z"/>',
+  telegram: '<path d="M21.5 4.5 2.5 11.8l6.2 2.1 2.3 6.6 3.4-4.4 5.3 3.9z"/><path d="M8.7 13.9 21.5 4.5"/>',
+  instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/>',
+};
+const icon = (d: string, cls = 'h-5 w-5') =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="${cls}" aria-hidden="true">${d}</svg>`;
+
+const metrics = [
+  { icon: I.eye, label: p.stats.visitors, value: nf(stats.visitors), hint: p.stats.visitorsHint },
+  { icon: I.users, label: p.stats.friends, value: nf(stats.confirmed), hint: stats.joined > stats.confirmed ? fmt(p.stats.joined, { n: stats.joined - stats.confirmed }) : p.stats.friendsHint },
+  { icon: I.ticket, label: p.stats.tickets, value: nf(stats.tickets), hint: p.stats.ticketsHint },
+  // The display font draws "#" like "≠": the sign goes in the text font.
+  { icon: I.trophy, label: p.stats.rank, prefix: stats.rank ? '#' : '', value: stats.rank ? String(stats.rank) : '-', hint: stats.rank ? fmt(p.stats.of, { n: stats.promoters }) : '' },
+];
+const board = [...stats.top, ...(stats.me ? [stats.me] : [])];
+const medal = (r: number) => (r === 1 ? 'bg-gold text-ink' : r === 2 ? 'bg-cream/80 text-ink' : r === 3 ? 'bg-[#b0794b] text-ink' : 'bg-ink-3 text-mist');
+const shareBtn = 'grid h-11 w-11 place-items-center rounded-full border border-line bg-ink text-cream transition hover:border-accent hover:text-accent-fg focus-visible:border-accent';
 ---
 
-<Base locale={locale} title={`${p.title} - Grand Gallery`} noindex minimal noCta footer={false}>
-  <section class="relative isolate min-h-[100svh] overflow-hidden px-4 pb-24 pt-28 sm:px-8 sm:pt-36">
-    <div class="harlequin absolute inset-0 -z-10 opacity-40" aria-hidden="true"></div>
-    <div class="absolute inset-0 -z-10 bg-gradient-to-b from-ink/40 via-ink/90 to-ink" aria-hidden="true"></div>
+<Base locale={locale} title={`${p.kicker} - Grand Gallery`} noindex minimal noCta footer={false}>
+  <section class="relative isolate min-h-[100svh] overflow-hidden px-4 pb-24 pt-28 sm:px-8 sm:pt-32">
+    <div class="harlequin absolute inset-0 -z-10 opacity-20" aria-hidden="true"></div>
+    <div class="absolute inset-0 -z-10 bg-gradient-to-b from-ink/60 via-ink/95 to-ink" aria-hidden="true"></div>
 
-    <div class="mx-auto max-w-4xl">
-      {
-        stats && ms && (
-          <>
-            <h1 class="display text-5xl sm:text-7xl">{welcome ? p.welcome : `${p.title}, ${promoter.name.split(' ')[0]}.`}</h1>
-            {Astro.url.searchParams.has('newpass') && <p class="mt-6 rounded-xl border border-line bg-ink-2 p-4 text-sm text-mist" role="status">{m.newPassword}</p>}
+    <div class="mx-auto max-w-6xl">
+      {/* Header */}
+      <header class="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
+        <div>
+          <p class="label text-xs text-gold">{p.kicker}</p>
+          <h1 class="display mt-2 text-4xl sm:text-5xl">{welcome ? p.welcome : `${p.title}, ${promoter.name.split(' ')[0]}.`}</h1>
+          <p class="mt-2 text-sm text-mist">{p.stats.party}</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="rounded-full border border-line bg-ink-2 px-4 py-2 text-xs text-mist">
+            {p.code} <span class="ml-1 font-mono text-sm tracking-widest text-cream">{promoter.refCode.toUpperCase()}</span>
+          </span>
+          <form method="post" action="/api/me/logout">
+            <input type="hidden" name="locale" value={locale} />
+            <button class="rounded-full px-3 py-2 text-xs text-mist underline-offset-4 hover:text-cream hover:underline">{m.logout}</button>
+          </form>
+        </div>
+      </header>
 
-            {/* Metrics: right under the title */}
-            <div class="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-[2rem] border border-line bg-line md:grid-cols-4">
-              <div class="bg-ink p-6">
-                <p class="text-sm text-mist">{p.stats.tickets}</p>
-                <p class="display mt-2 text-4xl text-accent-fg">{stats.tickets}</p>
+      {q.has('newpass') && <p class="mt-6 rounded-xl border border-line bg-ink-2 p-4 text-sm text-mist" role="status">{m.newPassword}</p>}
+
+      {/* Metrics */}
+      <div class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {
+          metrics.map((x) => (
+            <div class="rounded-2xl border border-line bg-ink-2/80 p-5">
+              <div class="flex items-center gap-2 text-mist">
+                <Fragment set:html={icon(x.icon, 'h-4 w-4 text-gold')} />
+                <p class="truncate text-xs uppercase tracking-wider">{x.label}</p>
               </div>
-              <div class="bg-ink p-6">
-                <p class="text-sm text-mist">{p.stats.rank}</p>
-                <p class="display mt-2 text-4xl">{stats.rank ? `#${stats.rank}` : '-'}</p>
-                {stats.rank && <p class="mt-1 text-xs text-mist/70">{fmt(p.stats.of, { n: stats.promoters })}</p>}
-              </div>
-              <div class="bg-ink p-6">
-                <p class="text-sm text-mist">{p.stats.friends}</p>
-                <p class="display mt-2 text-4xl">{stats.confirmed}</p>
-                <p class="mt-1 text-xs text-mist/70">{fmt(p.stats.joined, { n: stats.joined })}</p>
-              </div>
-              <div class="bg-ink p-6">
-                <p class="text-sm text-mist">{p.stats.earnings}</p>
-                <p class="display mt-2 text-4xl text-accent-fg">{eur(stats.earningsCents)}</p>
-                <p class="mt-1 text-xs text-mist/70">{fmt(p.stats.earningsHint, { days: promoterProgram.payoutDaysAfterEvent })}</p>
-              </div>
+              <p class="display mt-3 text-4xl text-cream">
+                {'prefix' in x && x.prefix && <span class="mr-0.5 align-top font-sans text-2xl text-mist">{x.prefix}</span>}
+                {x.value}
+              </p>
+              {x.hint && <p class="mt-1 text-xs text-mist/70">{x.hint}</p>}
             </div>
-            <p class="mt-3 text-xs text-mist/70">{fmt(p.stats.party, { party: chapterName(nextChapter, locale) })}</p>
+          ))
+        }
+        {/* Earnings: highlighted, with the payout rules behind the (i) */}
+        <div class="relative col-span-2 rounded-2xl border border-accent/50 bg-gradient-to-br from-accent/15 to-ink-2/80 p-5 sm:col-span-1">
+          <div class="flex items-center gap-2 pr-8 text-mist">
+            <Fragment set:html={icon(I.euro, 'h-4 w-4 text-gold')} />
+            <p class="text-xs uppercase tracking-wider">{p.stats.earnings}</p>
+          </div>
+          <button
+            type="button"
+            class="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full text-mist transition hover:bg-ink-3 hover:text-cream"
+            aria-label={p.stats.earningsInfo}
+            aria-expanded="false"
+            aria-controls="earnings-info"
+            data-info
+          >
+            <Fragment set:html={icon(I.info, 'h-4 w-4')} />
+          </button>
+          <div id="earnings-info" role="tooltip" hidden class="absolute right-3 top-11 z-20 w-64 rounded-xl border border-line bg-ink-3 p-4 text-xs leading-relaxed text-mist shadow-2xl shadow-black/60" data-info-panel>
+            {fmt(p.stats.earningsHint, { days: promoterProgram.payoutDaysAfterEvent })}
+          </div>
+          <p class="display mt-3 text-4xl text-accent-fg">{eur(stats.earningsCents)}</p>
+          <p class="mt-1 text-xs text-mist/70">{p.nextParty}</p>
+        </div>
+      </div>
 
-            <div class="mt-6 grid gap-6 md:grid-cols-[1fr_1.2fr]">
-              {/* Thermometer: tickets sold for this party, with the prizes at 3, 5, 8 and 10 */}
-              <div class="rounded-[2rem] border border-line bg-ink-2/80 p-8">
-                <p class="label text-sm text-gold">{p.thermoTitle}</p>
-                <p class="mt-1 text-xs text-mist/70">{chapterName(nextChapter, locale)}</p>
-                <div class="mt-8 flex gap-6">
-                  <div class="flex flex-col items-center" aria-hidden="true">
-                    <div class="relative h-80 w-8 overflow-hidden rounded-t-full border border-line bg-ink">
-                      <div
-                        class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-accent to-gold transition-[height] duration-[1800ms] ease-out motion-reduce:transition-none"
-                        style="height:0%"
-                        data-thermo-fill={fill}
-                      />
-                      {promoterProgram.milestones.map((x) => (
-                        <span class="absolute inset-x-0 h-px bg-cream/40" style={`bottom:${pct(x.tickets)}%`} />
-                      ))}
-                    </div>
-                    <div class="-mt-1 grid h-14 w-14 place-items-center rounded-full border border-line bg-accent font-semibold text-on-accent">
-                      {stats.tickets}
+      <div class="mt-6 grid gap-6 lg:grid-cols-2">
+        {/* Left: personal link + live ranking */}
+        <div class="flex flex-col gap-6">
+          <div class="rounded-[1.75rem] border border-line bg-ink-2/80 p-6 sm:p-7">
+            <p class="label text-xs text-gold">{p.linkTitle}</p>
+            <div class="mt-3 flex items-center gap-2 rounded-xl border border-line bg-ink py-1.5 pl-4 pr-1.5">
+              <span class="min-w-0 flex-1 truncate font-mono text-sm text-cream" title={link}>{linkShown}</span>
+              <button
+                type="button"
+                class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-on-accent transition hover:brightness-110"
+                data-copy={link}
+                data-copied={m.copied}
+              >
+                <Fragment set:html={icon(I.copy, 'h-3.5 w-3.5')} />
+                <span data-copy-label>{m.copy}</span>
+              </button>
+            </div>
+            <p class="mt-2 text-xs text-mist/70">{p.linkHint}</p>
+
+            <p class="label mt-6 text-xs text-gold">{p.shareTitle}</p>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <a class={shareBtn} href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener" aria-label="WhatsApp" title="WhatsApp" data-track="referral_share" data-track-props='{"channel":"whatsapp"}'>
+                <Fragment set:html={icon(I.whatsapp)} />
+              </a>
+              <a class={shareBtn} href={`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(m.shareText)}`} target="_blank" rel="noopener" aria-label="Telegram" title="Telegram" data-track="referral_share" data-track-props='{"channel":"telegram"}'>
+                <Fragment set:html={icon(I.telegram)} />
+              </a>
+              <a class={shareBtn} href="/api/story.png" download={`grand-gallery-${promoter.refCode}.png`} aria-label={`${m.story}: ${m.storyHint}`} title={`${m.story}: ${m.storyHint}`} data-track="referral_share" data-track-props='{"channel":"instagram_story"}'>
+                <Fragment set:html={icon(I.instagram)} />
+              </a>
+              <button type="button" class={shareBtn} aria-label={p.shareMore} title={p.shareMore} data-native-share={link} data-share-text={m.shareText} data-track="referral_share" data-track-props='{"channel":"native"}'>
+                <Fragment set:html={icon(I.share)} />
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-1 flex-col rounded-[1.75rem] border border-line bg-ink-2/80 p-6 sm:p-7">
+            <div class="flex items-center justify-between">
+              <p class="label text-xs text-gold">{p.boardTitle}</p>
+              <span class="inline-flex items-center gap-1.5 text-xs text-mist">
+                <span class="relative flex h-2 w-2"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60"></span><span class="relative inline-flex h-2 w-2 rounded-full bg-accent"></span></span>
+                {t.promoters.live}
+              </span>
+            </div>
+            {
+              board.length ? (
+                <ol class="mt-4 space-y-2">
+                  {board.map((r) => (
+                    <li class:list={['flex items-center gap-3 rounded-xl px-3 py-2.5', r.me ? 'border border-accent/60 bg-accent/10' : 'bg-ink/60']}>
+                      <span class:list={['grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold', medal(r.rank)]}>{r.rank}</span>
+                      <span class="min-w-0 flex-1 truncate text-sm text-cream">
+                        {r.name}
+                        {r.me && <span class="ml-1 text-xs text-accent-fg">({p.boardYou})</span>}
+                      </span>
+                      <span class="shrink-0 text-xs text-mist">{fmt(p.boardTickets, { n: r.tickets })}</span>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p class="mt-4 rounded-xl bg-ink/60 p-4 text-sm text-mist">{p.boardEmpty}</p>
+              )
+            }
+            <div class="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line pt-4 text-sm">
+              <a href={`${area}#ranking`} class="group inline-flex items-center gap-1.5 font-semibold text-cream hover:text-accent-fg">
+                {p.areaCta}
+                <Fragment set:html={icon(I.arrow, 'h-4 w-4 transition group-hover:translate-x-0.5')} />
+              </a>
+              <a href={`${area}#commissions`} class="text-mist hover:text-cream">{p.areaLinks.commissions}</a>
+              <a href={`${area}#kit`} class="text-mist hover:text-cream">{p.areaLinks.kit}</a>
+            </div>
+          </div>
+        </div>
+
+        {/* Right: thermometer */}
+        <div class="rounded-[1.75rem] border border-line bg-ink-2/80 p-6 sm:p-7">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <p class="label text-xs text-gold">{p.thermoTitle}</p>
+              <p class="mt-1 text-xs text-mist/70">{p.nextParty}</p>
+            </div>
+            <p class="text-right">
+              <span class="display text-4xl text-cream">{stats.tickets}</span><span class="text-lg text-mist">/{max}</span>
+              <span class="block text-xs text-mist/70">{fmt(p.thermoProgress, { n: stats.tickets, max })}</span>
+            </p>
+          </div>
+
+          {/* Tube and milestones share one box, so each goal sits exactly on its mark. */}
+          <div class="relative mb-16 mt-8 h-80" role="img" aria-label={`${p.thermoTitle}: ${fmt(p.thermoProgress, { n: stats.tickets, max })}`}>
+            <div class="absolute inset-y-0 left-5 w-3 -translate-x-1/2 overflow-hidden rounded-full bg-ink ring-1 ring-line">
+              <div class="thermo-fill absolute inset-x-0 bottom-0 rounded-full bg-gradient-to-t from-accent to-gold" style="height:0%" data-thermo-fill={fill}></div>
+            </div>
+            {/* Bulb with the count */}
+            <div class="absolute -bottom-9 left-5 grid h-10 w-10 -translate-x-1/2 place-items-center rounded-full bg-accent text-sm font-bold text-on-accent shadow-[0_0_24px] shadow-accent/50">
+              {stats.tickets}
+            </div>
+            {
+              promoterProgram.milestones.map((x) => {
+                const done = stats.tickets >= x.tickets;
+                const isNext = ms.next?.tickets === x.tickets;
+                return (
+                  <div class="absolute inset-x-0 flex translate-y-1/2 items-center" style={`bottom:${pct(x.tickets)}%`}>
+                    <span class="relative grid w-10 shrink-0 place-items-center">
+                      {isNext && <span class="absolute h-5 w-5 animate-ping rounded-full bg-accent/50" />}
+                      <span class:list={['relative h-3.5 w-3.5 rounded-full border-2', done ? 'border-gold bg-gold' : isNext ? 'border-accent bg-ink' : 'border-line bg-ink']} />
+                    </span>
+                    <span class:list={['ml-2 h-px w-4 shrink-0', done ? 'bg-gold/60' : 'bg-line']} />
+                    <div
+                      class:list={[
+                        'ml-2 flex min-w-0 flex-1 items-center justify-between gap-3 rounded-xl px-3 py-2 transition',
+                        done ? 'bg-gold/10' : isNext ? 'border border-accent/70 bg-accent/10 shadow-lg shadow-accent/10' : 'opacity-50',
+                      ]}
+                    >
+                      <span class="min-w-0">
+                        <span class="block text-[0.7rem] uppercase tracking-wider text-mist">{fmt(p.thermoAt, { n: x.tickets })}</span>
+                        <span class:list={['block truncate text-sm', done || isNext ? 'font-semibold text-cream' : 'text-mist']}>{x.reward[locale]}</span>
+                      </span>
+                      <span class:list={['shrink-0', done ? 'text-gold' : 'text-mist/60']} title={done ? p.thermoDone : undefined}>
+                        <Fragment set:html={icon(done ? I.check : I.lock, 'h-4 w-4')} />
+                      </span>
                     </div>
                   </div>
-                  <ol class="relative h-80 flex-1" aria-label={p.thermoTitle}>
-                    {promoterProgram.milestones.map((x) => {
-                      const done = stats.tickets >= x.tickets;
-                      return (
-                        <li class="absolute left-0 right-0 flex translate-y-1/2 items-center gap-3" style={`bottom:${pct(x.tickets)}%`}>
-                          <span class:list={['grid h-8 w-8 shrink-0 place-items-center rounded-full border text-xs font-semibold', done ? 'border-accent bg-accent text-on-accent' : 'border-line bg-ink text-mist']}>
-                            {done ? '✓' : x.tickets}
-                          </span>
-                          <span class:list={['text-sm leading-tight', done ? 'font-semibold text-cream' : 'text-mist']}>
-                            <span class="block text-xs text-mist/70">{fmt(p.thermoAt, { n: x.tickets })}</span>
-                            {x.reward[locale]}
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ol>
-                </div>
-                <p class="mt-8 text-sm text-mist" role="status">
-                  {ms.next ? fmt(remaining === 1 ? p.thermoNextOne : p.thermoNext, { n: remaining, reward: ms.next.reward[locale] }) : p.thermoAll}
+                );
+              })
+            }
+          </div>
+
+          {/* Next prize: a short bar that fills ticket by ticket */}
+          <div class="rounded-2xl border border-line bg-ink/70 p-4">
+            {
+              ms.next ? (
+                <>
+                  <div class="flex items-center justify-between gap-3 text-xs">
+                    <span class="uppercase tracking-wider text-mist">{p.thermoNextLabel}</span>
+                    <span class="font-semibold text-cream">{ms.next.reward[locale]}</span>
+                  </div>
+                  <div class="mt-3 h-2 overflow-hidden rounded-full bg-ink-3">
+                    <div class="thermo-fill relative h-full rounded-full bg-gradient-to-r from-accent to-gold" style="width:0%" data-next-fill={nextPct}></div>
+                  </div>
+                  <p class="mt-3 text-sm text-mist" role="status">
+                    {fmt(remaining === 1 ? p.thermoNextOne : p.thermoNext, { n: remaining, reward: ms.next.reward[locale] })}
+                  </p>
+                </>
+              ) : (
+                <p class="flex items-center gap-2 text-sm font-semibold text-cream" role="status">
+                  <Fragment set:html={icon(I.trophy, 'h-5 w-5 text-gold')} />
+                  {p.thermoAll}
                 </p>
-              </div>
+              )
+            }
+          </div>
+        </div>
+      </div>
 
-              {/* Links: personal link, share, ranking */}
-              <div class="rounded-[2rem] border border-line bg-ink-2/80 p-8">
-                <p class="label text-sm text-gold">{m.yourLink}</p>
-                <div class="mt-3 flex gap-2">
-                  <input class="field font-mono text-sm" readonly value={link} aria-label={m.yourLink} data-ref-link />
-                  <button type="button" class="btn btn-ghost shrink-0 !px-4" data-copy={link} data-copied={m.copied}>{m.copy}</button>
-                </div>
-                <p class="label mt-8 text-sm text-gold">{m.share}</p>
-                <div class="mt-3 grid grid-cols-2 gap-2">
-                  <a class="btn btn-primary !px-3" href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener" data-track="referral_share" data-track-props='{"channel":"whatsapp"}'>WhatsApp</a>
-                  <a class="btn btn-ghost !px-3" href={`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(m.shareText)}`} target="_blank" rel="noopener" data-track="referral_share" data-track-props='{"channel":"telegram"}'>Telegram</a>
-                  <a class="btn btn-ghost !px-3" href="/api/story.png" download={`grand-gallery-${promoter.refCode}.png`} data-track="referral_share" data-track-props='{"channel":"instagram_story"}'>Story</a>
-                  <button type="button" class="btn btn-ghost !px-3" data-native-share={link} data-share-text={m.shareText} data-track="referral_share" data-track-props='{"channel":"native"}'>{m.share}…</button>
-                </div>
-                <p class="mt-3 text-xs text-mist/70">{m.story}: {m.storyHint}</p>
-                <a href={promotersAreaPath(locale, code)} class="btn btn-primary mt-8 w-full">{p.areaCta} →</a>
-                <p class="mt-3 text-center text-xs text-mist/70">{p.areaHint}</p>
-              </div>
-            </div>
-
-            <form method="post" action="/api/me/logout" class="mt-12">
-              <input type="hidden" name="locale" value={locale} />
-              <button class="text-sm text-mist underline underline-offset-4 hover:text-cream">{m.logout}</button>
-            </form>
-            <a href={path(locale, '/')} class="mt-4 inline-block text-sm text-mist hover:text-cream">← Grand Gallery</a>
-          </>
-        )
-      }
+      <a href={path(locale, '/')} class="mt-10 inline-block text-sm text-mist hover:text-cream">← Grand Gallery</a>
     </div>
   </section>
 </Base>
+
+<style>
+  /* A light that runs up the filled part of the tube and bar. */
+  .thermo-fill {
+    transition: height 1.8s cubic-bezier(0.22, 1, 0.36, 1), width 1.4s cubic-bezier(0.22, 1, 0.36, 1) 0.4s;
+    background-size: 100% 200%;
+  }
+  .thermo-fill::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, transparent 0%, rgb(255 255 255 / 0.35) 50%, transparent 100%);
+    background-size: 100% 200%;
+    animation: thermo-shine 2.6s ease-in-out infinite;
+  }
+  @keyframes thermo-shine {
+    from { background-position: 0 100%; }
+    to { background-position: 0 -100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .thermo-fill { transition: none; }
+    .thermo-fill::after { animation: none; }
+  }
+</style>
 
 <script>
   import { track } from '@/scripts/site';
 
   if (location.search) history.replaceState(null, '', location.pathname);
 
-  // Thermometer: the bar rises from empty to the current count.
-  const fill = document.querySelector<HTMLElement>('[data-thermo-fill]');
-  if (fill) requestAnimationFrame(() => requestAnimationFrame(() => (fill.style.height = `${fill.dataset.thermoFill}%`)));
+  // Thermometer and next-prize bar: they fill up from empty to the current count.
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      document.querySelectorAll<HTMLElement>('[data-thermo-fill]').forEach((el) => (el.style.height = `${el.dataset.thermoFill}%`));
+      document.querySelectorAll<HTMLElement>('[data-next-fill]').forEach((el) => (el.style.width = `${el.dataset.nextFill}%`));
+    }),
+  );
+
+  // (i) next to "Earnings": opens and closes the payout note; a click elsewhere or Escape closes it.
+  const info = document.querySelector<HTMLButtonElement>('[data-info]');
+  const panel = document.querySelector<HTMLElement>('[data-info-panel]');
+  const setInfo = (open: boolean) => {
+    if (!info || !panel) return;
+    panel.hidden = !open;
+    info.setAttribute('aria-expanded', String(open));
+  };
+  info?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setInfo(!!panel?.hidden);
+  });
+  document.addEventListener('click', (e) => panel && !panel.contains(e.target as Node) && setInfo(false));
+  document.addEventListener('keydown', (e) => e.key === 'Escape' && setInfo(false));
 
   document.querySelector<HTMLButtonElement>('[data-copy]')?.addEventListener('click', async (e) => {
     const b = e.currentTarget as HTMLButtonElement;
-    const original = b.textContent;
+    const label = b.querySelector<HTMLElement>('[data-copy-label]')!;
+    const original = label.textContent;
     try {
       await navigator.clipboard.writeText(b.dataset.copy!);
     } catch {
-      document.querySelector<HTMLInputElement>('[data-ref-link]')?.select();
+      const ta = Object.assign(document.createElement('textarea'), { value: b.dataset.copy! });
+      document.body.append(ta);
+      ta.select();
       document.execCommand('copy');
+      ta.remove();
     }
-    b.textContent = b.dataset.copied!;
+    label.textContent = b.dataset.copied!;
     track('referral_share', { channel: 'copy' });
-    setTimeout(() => (b.textContent = original), 1800);
+    setTimeout(() => (label.textContent = original), 1800);
   });
 
   document.querySelector<HTMLButtonElement>('[data-native-share]')?.addEventListener('click', async (e) => {
