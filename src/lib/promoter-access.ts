@@ -22,10 +22,13 @@ export async function personalPageAccess(Astro: AstroGlobal, locale: Locale): Pr
   return { promoter: guest, code };
 }
 
-/** /<code>/promoters (ranking, commissions, kit): approved promoters and the admin only. */
+/**
+ * /<code>/promoters (ranking, commissions, kit): the admin sees it here. Promoters have it as the
+ * "Promoters area" tab of their own page, so they go there, opened on that tab (#area).
+ */
 export async function promotersAreaAccess(Astro: AstroGlobal, locale: Locale): Promise<Response | { viewer: Entry | null; code: string }> {
   const { guest, code, admin } = await urlViewer(Astro);
-  if (isPromoter(guest)) return { viewer: guest, code };
+  if (isPromoter(guest)) return Astro.redirect(`${promoterPath(guest, code)}#area`, 303);
   if (admin) return { viewer: null, code };
   // Signed in but not an approved promoter: back to their own page. Otherwise: login.
   if (guest) return Astro.redirect(homePath(guest, code), 303);

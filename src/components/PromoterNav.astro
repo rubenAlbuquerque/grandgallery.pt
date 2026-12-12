@@ -1,0 +1,121 @@
+---
+/**
+ * Header of the promoter page (/<code>/promotor/<ref code>): kicker, "Hi, <name>.", promoter code and
+ * "Log out", then two tabs that switch the content below on the same page, without loading another one:
+ *   "My dashboard"   → the element with data-tab-panel="dashboard"
+ *   "Promoters area" → the element with data-tab-panel="area" (also opened by #area or any id inside it)
+ * The admin sees the promoters area on its own (src/views/Promoters.astro): no tabs, a way back to the admin.
+ */
+import { dict, type Locale } from '@/i18n';
+import type { Entry } from '@/lib/waitlist';
+
+interface Props {
+  locale: Locale;
+  /** The signed-in promoter, or null for the admin. */
+  viewer: Entry | null;
+  /** The viewer's temporary session code (first segment of the private URLs). */
+  code: string;
+  title: string;
+  subtitle?: string;
+}
+const { locale, viewer, code, title, subtitle } = Astro.props;
+const t = dict(locale);
+const n = t.promoterNav;
+
+const tabs = [
+  { key: 'dashboard', label: n.dashboard },
+  { key: 'area', label: n.area },
+];
+---
+
+<header>
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="label text-xs text-gold">{n.kicker}</p>
+      <h1 class="display mt-2 text-4xl sm:text-5xl">{title}</h1>
+      {subtitle && <p class="mt-2 max-w-2xl text-sm text-mist">{subtitle}</p>}
+    </div>
+    <div class="flex items-center gap-3">
+      {
+        viewer ? (
+          <>
+            <span class="rounded-full border border-line bg-ink-2 px-4 py-2 text-xs text-mist">
+              {n.code} <span class="ml-1 font-mono text-sm tracking-widest text-cream">{viewer.refCode.toUpperCase()}</span>
+            </span>
+            <form method="post" action="/api/me/logout">
+              <input type="hidden" name="locale" value={locale} />
+              <button class="rounded-full px-3 py-2 text-xs text-mist underline-offset-4 hover:text-cream hover:underline">{t.me.logout}</button>
+            </form>
+          </>
+        ) : (
+          <a href={`/${code}/admin`} class="rounded-full border border-line bg-ink-2 px-4 py-2 text-xs text-mist hover:text-cream">
+            ← {n.admin}
+          </a>
+        )
+      }
+    </div>
+  </div>
+
+  {
+    viewer && (
+      <div class="mt-6 flex gap-1 border-b border-line" role="tablist" aria-label={n.kicker}>
+        {tabs.map((tab, i) => (
+          <button
+            type="button"
+            role="tab"
+            id={`tab-${tab.key}`}
+            aria-controls={`panel-${tab.key}`}
+            aria-selected={i === 0 ? 'true' : 'false'}
+            data-tab={tab.key}
+            class="-mb-px border-b-2 border-transparent px-4 pb-3 pt-1 text-sm text-mist transition hover:text-cream aria-selected:border-accent aria-selected:font-semibold aria-selected:text-cream"
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+    )
+  }
+</header>
+
+<script>
+  // Tabs: show one panel, hide the other. The hash keeps the choice on reload and on the back button
+  // (#area, or the id of a section inside the area, e.g. #kit → the area, scrolled to the kit).
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('[data-tab]')];
+  const panels = [...document.querySelectorAll<HTMLElement>('[data-tab-panel]')];
+  if (tabs.length && panels.length) {
+    const area = panels.find((p) => p.dataset.tabPanel === 'area');
+    const fromHash = () => {
+      const id = decodeURIComponent(location.hash.slice(1));
+      if (id === 'area') return { tab: 'area', target: null };
+      const el = id ? document.getElementById(id) : null;
+      return el && area?.contains(el) ? { tab: 'area', target: el } : { tab: 'dashboard', target: null };
+    };
+    const show = (key: string) => {
+      tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.tab === key)));
+      panels.forEach((p) => (p.hidden = p.dataset.tabPanel !== key));
+      document.dispatchEvent(new CustomEvent('promoter-tab', { detail: key }));
+    };
+    const sync = () => {
+      const { tab, target } = fromHash();
+      show(tab);
+      target?.scrollIntoView({ block: 'start' });
+    };
+    tabs.forEach((t) =>
+      t.addEventListener('click', () => {
+        const key = t.dataset.tab!;
+        history.pushState(null, '', key === 'area' ? '#area' : location.pathname);
+        show(key);
+      }),
+    );
+    // Links inside the page that point at the area (e.g. "See the full ranking" → #ranking).
+    document.addEventListener('click', (e) => {
+      const a = (e.target as Element).closest<HTMLAnchorElement>('a[data-area-link]');
+      if (!a) return;
+      e.preventDefault();
+      history.pushState(null, '', a.hash);
+      sync();
+    });
+    window.addEventListener('popstate', sync);
+    sync();
+  }
+</script>

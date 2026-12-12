@@ -7,12 +7,13 @@ import type { AstroCookies } from 'astro';
 import { and, count, desc, eq, isNull, sql } from 'drizzle-orm';
 import { getDb } from './db/client';
 import { linkVisits, waitlistEntries } from './db/schema';
-import { hashIp } from './crypto';
+import { hashIp, sha256 } from './crypto';
 import { path, type Locale } from '@/i18n';
 import { nextChapter, promoterProgram } from '@/config/site';
 import { sendPromoterWelcomeEmail, siteUrl } from './email';
 import { emailLoginUrl, GUEST_COOKIE, isPromoter, promoterStatusOkSql, readGuestCookie, referralUrl, unsubscribeUrl } from './waitlist';
 import { shortName } from './names';
+import type { BoardRow } from './board-html';
 
 export type PromoterFilter = 'pending' | 'approved' | 'rejected' | 'all';
 export type Decision = 'approved' | 'rejected';
@@ -51,6 +52,9 @@ export async function listApplications(filter: PromoterFilter) {
       promoterReviewedAt: waitlistEntries.promoterReviewedAt,
       promoterWelcomeSentAt: waitlistEntries.promoterWelcomeSentAt,
       friends: confirmedFriends,
+      joinedFriends,
+      visits: sql<number>`(SELECT count(*) FROM link_visits v WHERE v.promoter_id = "waitlist_entries"."id")`.mapWith(Number),
+      tickets: sql<number>`(SELECT count(*) FROM ticket_sales s WHERE s.promoter_id = "waitlist_entries"."id" AND s.refunded = false)`.mapWith(Number),
     })
     .from(waitlistEntries)
     .where(and(...where))
@@ -121,23 +125,22 @@ export function milestoneState(tickets: number) {
   return { reached, next, bonusCents: reached.reduce((a, m) => a + m.cashCents, 0), max: all.at(-1)!.tickets };
 }
 
-export type BoardRow = { rank: number; name: string; tickets: number; friends: number; me: boolean };
+export type { BoardRow };
 
 /**
  * Ranking for one party: promoters (see PROMOTER_APPROVAL), still subscribed, by tickets sold through their link,
- * then confirmed friends, then who confirmed first. Only promoters with at least one friend or ticket are listed.
+ * then confirmed friends, then who confirmed first. Every promoter is listed, also those with nothing sold yet.
  */
 export async function leaderboard(limit = 20, meId?: string | null, chapter = nextChapter.slug) {
   const db = await getDb();
   const rows = await db
-    .select({ id: waitlistEntries.id, name: waitlistEntries.name, tickets: ticketsFor(chapter), friends: confirmedFriends, confirmedAt: waitlistEntries.confirmedAt })
+    .select({ id: waitlistEntries.id, name: waitlistEntries.name, refCode: waitlistEntries.refCode, tickets: ticketsFor(chapter), friends: confirmedFriends, confirmedAt: waitlistEntries.confirmedAt })
     .from(waitlistEntries)
     .where(and(eq(waitlistEntries.wantsPromoter, true), promoterStatusOkSql(), eq(waitlistEntries.status, 'confirmed')));
   const ranked = rows
     .sort((a, b) => b.tickets - a.tickets || b.friends - a.friends || new Date(a.confirmedAt ?? 0).getTime() - new Date(b.confirmedAt ?? 0).getTime())
-    .map((r, i): BoardRow => ({ rank: i + 1, name: shortName(r.name), tickets: r.tickets, friends: r.friends, me: r.id === meId }));
-  const active = ranked.filter((r) => r.tickets > 0 || r.friends > 0);
-  const top = active.slice(0, limit);
+    .map((r, i): BoardRow => ({ rank: i + 1, name: shortName(r.name), photo: `/api/avatar/${r.refCode}`, tickets: r.tickets, friends: r.friends, me: r.id === meId }));
+  const top = ranked.slice(0, limit);
   const mine = ranked.find((r) => r.me) ?? null;
   return {
     promoters: rows.length,
@@ -153,7 +156,7 @@ export async function leaderboard(limit = 20, meId?: string | null, chapter = ne
 // ---------- link visits ----------
 
 /** Link previews and crawlers (WhatsApp, Instagram, Telegram… fetch the link when it is pasted): not people. */
-const BOT_UA = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|discord|slack|skype|embedly|vkshare|headless|curl|wget|python|okhttp|^$/i;
+export const BOT_UA = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|discord|slack|skype|embedly|vkshare|headless|curl|wget|python|okhttp|^$/i;
 
 /**
  * Someone opened /w/<ref code>: counted once per person (IP + browser) for promoters only.
@@ -180,7 +183,7 @@ export async function promoterStats(entryId: string, chapter = nextChapter.slug)
   )[0];
   const tickets = r?.tickets ?? 0;
   const m = milestoneState(tickets);
-  const board = await leaderboard(3, entryId, chapter);
+  const board = await leaderboard(5, entryId, chapter);
   // A failing count (e.g. link_visits not migrated yet: restart the dev server) must not take the whole page down.
   const visitors = await db
     .select({ n: count() })
@@ -198,9 +201,23 @@ export async function promoterStats(entryId: string, chapter = nextChapter.slug)
     earningsCents: (r?.commission ?? 0) + m.bonusCents,
     rank: board.myRank,
     promoters: board.promoters,
-    /** Top 3 of the ranking, and the viewer's own row when they aren't in it. */
+    /** Top 5 of the ranking, and the viewer's own row when they aren't in it. */
     top: board.top,
     me: board.me,
     milestones: m,
   };
+}
+
+/**
+ * A promoter's photo from Gravatar (looked up by the SHA-256 of their email), or null when they have none.
+ * Only promoters: this never reveals whether any other email has a photo.
+ */
+export async function promoterPhoto(refCode: string): Promise<{ body: ArrayBuffer; type: string } | null> {
+  const db = await getDb();
+  const e = (await db.select().from(waitlistEntries).where(eq(waitlistEntries.refCode, refCode)).limit(1))[0];
+  if (!e || !isPromoter(e)) return null;
+  const res = await fetch(`https://gravatar.com/avatar/${sha256(e.email.trim().toLowerCase())}?s=160&d=404`, { signal: AbortSignal.timeout(4000) });
+  const type = res.headers.get('content-type') ?? '';
+  if (!res.ok || !type.startsWith('image/')) return null;
+  return { body: await res.arrayBuffer(), type };
 }

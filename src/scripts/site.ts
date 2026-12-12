@@ -291,6 +291,27 @@ function initTracking() {
   });
 }
 
+/**
+ * Counts the visit for the admin charts (src/pages/api/visit.ts). Only public pages carry
+ * <meta name="gg-visit">; private pages (guest, promoter, admin) are never counted. No cookies, no storage.
+ */
+function initVisit() {
+  const page = document.querySelector<HTMLMetaElement>('meta[name="gg-visit"]')?.content;
+  if (!page || navigator.webdriver) return;
+  const q = new URLSearchParams(location.search);
+  let source = q.get('utm_source') ?? (q.get('ref') ? 'promotor' : '');
+  if (!source && document.referrer) {
+    try {
+      const host = new URL(document.referrer).hostname;
+      if (host !== location.hostname) source = host;
+    } catch {
+      /* ignore */
+    }
+  }
+  const body = JSON.stringify({ page, source });
+  if (!navigator.sendBeacon?.('/api/visit', body)) fetch('/api/visit', { method: 'POST', body, keepalive: true }).catch(() => null);
+}
+
 // ---------- countdown & counter ----------
 function initCountdowns() {
   for (const el of $$('[data-countdown]')) {
@@ -395,6 +416,7 @@ export function initSite() {
   initStickyCta();
   initLang();
   initTracking();
+  initVisit();
   initCountdowns();
   initEarlyAccess();
   initCounter();

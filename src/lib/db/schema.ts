@@ -129,3 +129,22 @@ export const linkVisits = pgTable(
   },
   (t) => [uniqueIndex('link_visits_promoter_visitor_uq').on(t.promoterId, t.visitorHash)],
 );
+
+/**
+ * Site visitors, for the admin charts: one row per visitor, day and page (home | waitlist | other).
+ * No cookies and nothing stored on the visitor's device: visitor_hash is a keyed hash of IP + browser + day,
+ * so the same person counts once a day and cannot be followed from one day to the next.
+ * Sent by the public pages (src/scripts/site.ts → /api/visit). Bots are not counted.
+ */
+export const siteVisits = pgTable(
+  'site_visits',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    day: text('day').notNull(), // YYYY-MM-DD, Lisbon time
+    visitorHash: text('visitor_hash').notNull(),
+    page: text('page').notNull(),
+    source: text('source'), // utm_source, "promotor", the referring site, or null (direct)
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('site_visits_day_visitor_page_uq').on(t.day, t.visitorHash, t.page), index('site_visits_created_idx').on(t.createdAt)],
+);

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeInstagram } from '../src/lib/instagram';
 import { generatePassword, hashPassword, normalizePassword, verifyPassword } from '../src/lib/password';
+import { mailboxFor } from '../src/lib/mailbox';
+import { avatarHtml } from '../src/lib/board-html';
 import { buildPhone, countryOptions } from '../src/lib/phone';
 import { normalizeEmail, isDisposable } from '../src/lib/email-normalize';
 import { fmt, path, alternatePath } from '../src/i18n';
@@ -111,5 +113,32 @@ describe('passwords', () => {
   it('rejects when there is no stored password', async () => {
     expect(await verifyPassword('anything', null)).toBe(false);
     expect(await verifyPassword('anything', 'garbage')).toBe(false);
+  });
+});
+
+describe('mailboxFor', () => {
+  it('finds the webmail of common providers', () => {
+    expect(mailboxFor('ana@gmail.com')?.name).toBe('Gmail');
+    expect(mailboxFor('Ana@GoogleMail.com')?.name).toBe('Gmail');
+    expect(mailboxFor('ana@hotmail.pt')?.name).toBe('Outlook');
+    expect(mailboxFor('ana@outlook.com')?.name).toBe('Outlook');
+    expect(mailboxFor('ana@icloud.com')?.name).toBe('iCloud Mail');
+    expect(mailboxFor('ana@sapo.pt')?.name).toBe('SAPO Mail');
+  });
+  it('searches every Gmail folder, spam included', () => expect(mailboxFor('ana@gmail.com')?.url).toContain('in%3Aanywhere'));
+  it('returns null for unknown domains', () => expect(mailboxFor('ana@empresa.pt')).toBeNull());
+});
+
+describe('avatarHtml', () => {
+  it('shows the initials under the photo, which removes itself when missing', () => {
+    const html = avatarHtml({ rank: 1, name: 'Rúben A.', photo: '/api/avatar/abcd1234' });
+    expect(html).toContain('>RA<');
+    expect(html).toContain('src="/api/avatar/abcd1234"');
+    expect(html).toContain('onerror="this.remove()"');
+  });
+  it('escapes names and works without a photo', () => {
+    const html = avatarHtml({ rank: 2, name: '<b>x', photo: null }, 'h-8 w-8', false);
+    expect(html).not.toContain('<b>');
+    expect(html).not.toContain('<img');
   });
 });

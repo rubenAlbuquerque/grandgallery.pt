@@ -19,6 +19,11 @@ export function hashIp(ip: string | undefined): string | null {
   return createHmac('sha256', secret()).update(`ip:${ip}`).digest('hex').slice(0, 32);
 }
 
+/** Site visitor of one day (src/lib/visits.ts): changes every day, so nobody can be followed across days. */
+export function visitorHash(day: string, ip: string, userAgent: string): string {
+  return createHmac('sha256', secret()).update(`visit:${day}:${ip}:${userAgent}`).digest('hex').slice(0, 32);
+}
+
 export function randomToken(bytes = 32): string {
   return randomBytes(bytes).toString('base64url');
 }

@@ -7,9 +7,12 @@
  * Access is checked by the page files (src/lib/promoter-access.ts): signed-out visitors are sent to /login.
  */
 import Base from '@/layouts/Base.astro';
+import PromoterNav from '@/components/PromoterNav.astro';
+import PromotersArea from '@/components/PromotersArea.astro';
+import { avatarHtml } from '@/lib/board-html';
 import { dict, fmt, path, type Locale } from '@/i18n';
 import { promoterProgram } from '@/config/site';
-import { promotersAreaPath, referralUrl, type Entry } from '@/lib/waitlist';
+import { referralUrl, type Entry } from '@/lib/waitlist';
 import { promoterStats } from '@/lib/promoters';
 
 interface Props {
@@ -32,7 +35,6 @@ const q = Astro.url.searchParams;
 const welcome = q.has('welcome');
 const eur = (c: number) => new Intl.NumberFormat(locale === 'pt' ? 'pt-PT' : 'en-GB', { style: 'currency', currency: 'EUR' }).format(c / 100);
 const nf = (n: number) => new Intl.NumberFormat(locale === 'pt' ? 'pt-PT' : 'en-GB').format(n);
-const area = promotersAreaPath(locale, code);
 
 const ms = stats.milestones;
 const max = ms.max;
@@ -71,7 +73,6 @@ const metrics = [
   { icon: I.trophy, label: p.stats.rank, prefix: stats.rank ? '#' : '', value: stats.rank ? String(stats.rank) : '-', hint: stats.rank ? fmt(p.stats.of, { n: stats.promoters }) : '' },
 ];
 const board = [...stats.top, ...(stats.me ? [stats.me] : [])];
-const medal = (r: number) => (r === 1 ? 'bg-gold text-ink' : r === 2 ? 'bg-cream/80 text-ink' : r === 3 ? 'bg-[#b0794b] text-ink' : 'bg-ink-3 text-mist');
 const shareBtn = 'grid h-11 w-11 place-items-center rounded-full border border-line bg-ink text-cream transition hover:border-accent hover:text-accent-fg focus-visible:border-accent';
 ---
 
@@ -81,26 +82,17 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded-full border border-l
     <div class="absolute inset-0 -z-10 bg-gradient-to-b from-ink/60 via-ink/95 to-ink" aria-hidden="true"></div>
 
     <div class="mx-auto max-w-6xl">
-      {/* Header */}
-      <header class="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
-        <div>
-          <p class="label text-xs text-gold">{p.kicker}</p>
-          <h1 class="display mt-2 text-4xl sm:text-5xl">{welcome ? p.welcome : `${p.title}, ${promoter.name.split(' ')[0]}.`}</h1>
-          <p class="mt-2 text-sm text-mist">{p.stats.party}</p>
-        </div>
-        <div class="flex items-center gap-3">
-          <span class="rounded-full border border-line bg-ink-2 px-4 py-2 text-xs text-mist">
-            {p.code} <span class="ml-1 font-mono text-sm tracking-widest text-cream">{promoter.refCode.toUpperCase()}</span>
-          </span>
-          <form method="post" action="/api/me/logout">
-            <input type="hidden" name="locale" value={locale} />
-            <button class="rounded-full px-3 py-2 text-xs text-mist underline-offset-4 hover:text-cream hover:underline">{m.logout}</button>
-          </form>
-        </div>
-      </header>
+      <PromoterNav
+        locale={locale}
+        viewer={promoter}
+        code={code}
+        title={welcome ? p.welcome : `${p.title}, ${promoter.name.split(' ')[0]}.`}
+        subtitle={p.stats.party}
+      />
 
       {q.has('newpass') && <p class="mt-6 rounded-xl border border-line bg-ink-2 p-4 text-sm text-mist" role="status">{m.newPassword}</p>}
 
+      <div id="panel-dashboard" role="tabpanel" aria-labelledby="tab-dashboard" data-tab-panel="dashboard">
       {/* Metrics */}
       <div class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {
@@ -191,7 +183,7 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded-full border border-l
                 <ol class="mt-4 space-y-2">
                   {board.map((r) => (
                     <li class:list={['flex items-center gap-3 rounded-xl px-3 py-2.5', r.me ? 'border border-accent/60 bg-accent/10' : 'bg-ink/60']}>
-                      <span class:list={['grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold', medal(r.rank)]}>{r.rank}</span>
+                      <Fragment set:html={avatarHtml(r, 'h-9 w-9 text-xs')} />
                       <span class="min-w-0 flex-1 truncate text-sm text-cream">
                         {r.name}
                         {r.me && <span class="ml-1 text-xs text-accent-fg">({p.boardYou})</span>}
@@ -205,12 +197,12 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded-full border border-l
               )
             }
             <div class="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line pt-4 text-sm">
-              <a href={`${area}#ranking`} class="group inline-flex items-center gap-1.5 font-semibold text-cream hover:text-accent-fg">
+              <a href="#ranking" data-area-link class="group inline-flex items-center gap-1.5 font-semibold text-cream hover:text-accent-fg">
                 {p.areaCta}
                 <Fragment set:html={icon(I.arrow, 'h-4 w-4 transition group-hover:translate-x-0.5')} />
               </a>
-              <a href={`${area}#commissions`} class="text-mist hover:text-cream">{p.areaLinks.commissions}</a>
-              <a href={`${area}#kit`} class="text-mist hover:text-cream">{p.areaLinks.kit}</a>
+              <a href="#commissions" data-area-link class="text-mist hover:text-cream">{p.areaLinks.commissions}</a>
+              <a href="#kit" data-area-link class="text-mist hover:text-cream">{p.areaLinks.kit}</a>
             </div>
           </div>
         </div>
@@ -296,6 +288,12 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded-full border border-l
       </div>
 
       <a href={path(locale, '/')} class="mt-10 inline-block text-sm text-mist hover:text-cream">← Grand Gallery</a>
+      </div>
+
+      {/* "Promoters area" tab: same page, shown by the tabs in PromoterNav. */}
+      <div id="panel-area" role="tabpanel" aria-labelledby="tab-area" data-tab-panel="area" class="mt-10" hidden>
+        <PromotersArea locale={locale} viewerId={promoter.id} />
+      </div>
     </div>
   </section>
 </Base>
@@ -327,7 +325,7 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded-full border border-l
 <script>
   import { track } from '@/scripts/site';
 
-  if (location.search) history.replaceState(null, '', location.pathname);
+  if (location.search) history.replaceState(null, '', location.pathname + location.hash);
 
   // Thermometer and next-prize bar: they fill up from empty to the current count.
   requestAnimationFrame(() =>

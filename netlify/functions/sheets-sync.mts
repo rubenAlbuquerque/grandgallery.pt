@@ -1,4 +1,8 @@
 /**
+ * TURNED OFF FOR NOW: the Google Sheet is only copied when the admin clicks "Sincronizar Google Sheets".
+ * To turn the hourly copy back on, set ENABLED = true and uncomment the schedule at the bottom
+ * (and SHEETS_AUTO_SYNC in src/lib/sheets.ts for the real-time copy).
+ *
  * Hourly safety net for the Google Sheets copy: rewrites the whole sheet from the database,
  * fixing any real-time upsert that failed (Google down, timeout, deploy in between…).
  *
@@ -9,7 +13,10 @@ import { neonDb, netlifyDb } from '../../src/lib/db/connect';
 import { waitlistEntries } from '../../src/lib/db/schema';
 import { buildRows, postToSheets } from '../../src/lib/sheets-core';
 
+const ENABLED = false;
+
 export default async function handler(): Promise<Response> {
+  if (!ENABLED) return new Response('disabled');
   const url = process.env.SHEETS_WEBHOOK_URL;
   const secret = process.env.SHEETS_SECRET;
   if (!url || !secret) {
@@ -33,4 +40,4 @@ export default async function handler(): Promise<Response> {
   }
 }
 
-export const config = { schedule: '@hourly' };
+// export const config = { schedule: '@hourly' };

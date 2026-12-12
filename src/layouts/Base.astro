@@ -30,6 +30,9 @@ const pageDesc = description ?? t.meta.description;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const enUrl = new URL(alternatePath(Astro.url.pathname, 'en'), Astro.site);
 const ptUrl = new URL(alternatePath(Astro.url.pathname, 'pt'), Astro.site);
+// Visit counted for the admin charts on public pages only (src/scripts/site.ts initVisit); private pages pass noindex.
+const bare = Astro.url.pathname.replace(/^\/pt(?=\/|$)/, '').replace(/\/$/, '') || '/';
+const visitPage = noindexPage ? null : bare === '/' ? 'home' : bare === '/waitlist' ? 'waitlist' : 'other';
 ---
 
 <!doctype html>
@@ -40,6 +43,7 @@ const ptUrl = new URL(alternatePath(Astro.url.pathname, 'pt'), Astro.site);
     <title>{pageTitle}</title>
     <meta name="description" content={pageDesc} />
     <meta name="theme-color" content="#0B0907" />
+    {visitPage && <meta name="gg-visit" content={visitPage} />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     {noindex ? <meta name="robots" content="noindex, nofollow" /> : <link rel="canonical" href={canonical} />}

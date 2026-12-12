@@ -1,7 +1,9 @@
 /**
  * Google Sheets sync — site side. The database stays the source of truth; the sheet is a copy.
- * Real-time: after confirm/unsubscribe the changed rows are upserted (in the background).
- * Safety net: netlify/functions/sheets-sync.mts rewrites the whole sheet every hour.
+ * For now the copy is MANUAL ONLY: the admin's "Sincronizar Google Sheets" button (src/pages/api/admin/sheets-sync.ts)
+ * rewrites the whole sheet. Nothing is sent on signup/confirm/unsubscribe and the hourly job is off, so no
+ * function time is spent on it. To turn the automatic copy back on: SHEETS_AUTO_SYNC = true here, and the
+ * schedule in netlify/functions/sheets-sync.mts.
  * Without SHEETS_WEBHOOK_URL / SHEETS_SECRET everything here is a no-op (local dev).
  */
 import type { APIContext } from 'astro';
@@ -12,6 +14,9 @@ import { waitlistEntries } from './db/schema';
 import { buildRows, describeSheetsResult, isSynced, postToSheets, toSheetRow } from './sheets-core';
 
 export const sheetsEnabled = () => !!(SHEETS_WEBHOOK_URL && SHEETS_SECRET);
+
+/** Automatic copy after signup / confirm / unsubscribe / promoter decision. Off: the admin syncs by hand. */
+export const SHEETS_AUTO_SYNC = false;
 
 let warned = false;
 function enabledOrWarn(): boolean {
@@ -27,7 +32,7 @@ function enabledOrWarn(): boolean {
 
 /** Upserts these entries (one row each, every database column). */
 export async function syncEntries(ids: string[], timeoutMs = 8000): Promise<void> {
-  if (!enabledOrWarn() || !ids.length) return;
+  if (!SHEETS_AUTO_SYNC || !enabledOrWarn() || !ids.length) return;
   const db = await getDb();
   const entries = await db.select().from(waitlistEntries).where(inArray(waitlistEntries.id, ids));
   const rows = entries.filter(isSynced).map(toSheetRow);
@@ -55,7 +60,7 @@ type NetlifyLocals = { netlify?: { context?: { waitUntil?: (p: Promise<unknown>)
  * finishes (context.waitUntil); elsewhere (astro dev) it is simply awaited. Never throws.
  */
 export async function inBackground(ctx: APIContext, label: string, task: () => Promise<unknown>): Promise<void> {
-  if (!enabledOrWarn()) return;
+  if (!SHEETS_AUTO_SYNC || !enabledOrWarn()) return;
   await afterResponse(ctx, `[sheets] ${label}`, task);
 }
 

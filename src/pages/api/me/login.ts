@@ -1,9 +1,8 @@
 import type { APIRoute } from 'astro';
-import { consumeToken, getEntry, GUEST_COOKIE, GUEST_MAX_AGE, homePath, isPromoter, newGuestSession, promotersAreaPath, sendNewPassword } from '@/lib/waitlist';
+import { consumeToken, getEntry, GUEST_COOKIE, GUEST_MAX_AGE, homePath, isPromoter, newGuestSession, sendNewPassword } from '@/lib/waitlist';
 import { secureCookie } from '@/lib/http';
 import { afterResponse } from '@/lib/sheets';
 import { loginPath } from '@/lib/login';
-import { asLocale } from '@/i18n';
 
 export const prerender = false;
 
@@ -22,6 +21,6 @@ export const GET: APIRoute = async (ctx) => {
   const reset = ctx.url.searchParams.get('reset') === '1' && entry.status === 'confirmed';
   if (reset) await afterResponse(ctx, '[mail] new password', () => sendNewPassword(entry));
   const toArea = ctx.url.searchParams.get('next') === 'promoters' && isPromoter(entry);
-  const to = toArea ? promotersAreaPath(asLocale(entry.locale), session.code) : homePath(entry, session.code);
+  const to = toArea ? `${homePath(entry, session.code)}#area` : homePath(entry, session.code);
   return ctx.redirect(reset ? `${to}?newpass=1` : to, 303);
 };

@@ -74,30 +74,82 @@ export const siteUrl = (p = '/') => new URL(p, PUBLIC_SITE_URL).toString();
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-/** Dark, editorial layout that survives Gmail/Outlook (tables + inline styles). */
-function layout(opts: { locale: Locale; preview: string; title: string; paragraphs: string[]; block?: { html: string; text: string[] }; cta?: { label: string; href: string }; after?: string[]; unsubscribeUrl?: string }): { html: string; text: string } {
+// ---------- layout ----------
+// One look for every email to guests and promoters: dark and editorial, built with tables and inline styles so it
+// holds up in Gmail, Outlook and Apple Mail. Fonts fall back to Georgia (titles) and Helvetica/Arial (text).
+
+const C = { page: '#0B0907', card: '#15110D', inner: '#0F0C09', line: '#2A2219', cream: '#F6E1B8', text: '#CFC6B8', muted: '#8C8478', gold: '#C9A45C', brand: '#8E1B2E' };
+const SANS = "Helvetica,Arial,sans-serif";
+const SERIF = "Georgia,'Times New Roman',serif";
+
+type LayoutOpts = {
+  locale: Locale;
+  preview: string;
+  /** Small gold line above the title ("Private list", "Your account"…). */
+  kicker?: string;
+  title: string;
+  paragraphs: string[];
+  block?: { html: string; text: string[] };
+  cta?: { label: string; href: string };
+  after?: string[];
+  unsubscribeUrl?: string;
+};
+
+function layout(opts: LayoutOpts): { html: string; text: string } {
   const t = dict(opts.locale).emails;
-  const p = (s: string) => `<p style="margin:0 0 16px;font:16px/1.6 Helvetica,Arial,sans-serif;color:#BDB5A8">${esc(s)}</p>`;
-  const html = `<!doctype html><html lang="${opts.locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="dark"><title>${esc(opts.title)}</title></head>
-<body style="margin:0;background:#0B0907">
-<div style="display:none;max-height:0;overflow:hidden">${esc(opts.preview)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0B0907"><tr><td align="center" style="padding:40px 16px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
-<tr><td style="padding-bottom:32px;border-bottom:1px solid #2a2219">
-<div style="font:400 30px/1 Georgia,'Times New Roman',serif;letter-spacing:2px;color:#F6E1B8">GRAND GALLERY</div>
-<div style="font:600 11px/1 Helvetica,Arial,sans-serif;letter-spacing:6px;color:#C9A45C;margin-top:8px">LISBOA</div>
+  const p = (s: string) => `<p style="margin:0 0 16px;font:16px/1.65 ${SANS};color:${C.text}">${esc(s)}</p>`;
+  const note = (s: string) => `<p style="margin:0 0 12px;font:14px/1.6 ${SANS};color:${C.muted}">${esc(s)}</p>`;
+  const social = [
+    site.social.instagram.url && `<a href="${esc(site.social.instagram.url)}" style="color:${C.gold};text-decoration:none">Instagram</a>`,
+    site.social.tiktok.url && `<a href="${esc(site.social.tiktok.url)}" style="color:${C.gold};text-decoration:none">TikTok</a>`,
+    `<a href="${esc(siteUrl(opts.locale === 'pt' ? '/pt/' : '/'))}" style="color:${C.gold};text-decoration:none">${site.domain}</a>`,
+  ].filter(Boolean).join(`<span style="color:${C.line}">&nbsp;&nbsp;|&nbsp;&nbsp;</span>`);
+  const button = opts.cta
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:32px 0 8px"><tr><td style="background:${C.brand};border-radius:999px">` +
+      `<a href="${esc(opts.cta.href)}" style="display:inline-block;padding:16px 34px;font:600 13px/1 ${SANS};letter-spacing:2px;text-transform:uppercase;color:${C.cream};text-decoration:none">${esc(opts.cta.label)}</a></td></tr></table>` +
+      `<p style="margin:0 0 24px;font:12px/1.6 ${SANS};color:${C.muted}">${esc(t.buttonFallback)}<br><a href="${esc(opts.cta.href)}" style="color:${C.gold};word-break:break-all">${esc(opts.cta.href)}</a></p>`
+    : '';
+  const html = `<!doctype html><html lang="${opts.locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><title>${esc(opts.title)}</title>
+<style>@media (max-width:620px){.gg-card{padding:32px 22px!important}.gg-title{font-size:26px!important}}</style></head>
+<body style="margin:0;padding:0;background:${C.page}">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(opts.preview)}&#8199;&#65279;&#847;&#8199;&#65279;&#847;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.page}"><tr><td align="center" style="padding:40px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px">
+<tr><td align="center" style="padding:0 0 28px">
+<div style="font:400 26px/1 ${SERIF};letter-spacing:5px;color:${C.cream}">GRAND GALLERY</div>
+<div style="font:600 10px/1 ${SANS};letter-spacing:7px;color:${C.gold};margin-top:10px">LISBOA</div>
 </td></tr>
-<tr><td style="padding:36px 0 8px">
-<h1 style="margin:0 0 20px;font:400 34px/1.15 Georgia,'Times New Roman',serif;color:#F6E1B8">${esc(opts.title)}</h1>
+<tr><td class="gg-card" style="background:${C.card};border:1px solid ${C.line};border-radius:20px;padding:44px 40px">
+${opts.kicker ? `<div style="font:600 11px/1 ${SANS};letter-spacing:3px;text-transform:uppercase;color:${C.gold};margin:0 0 14px">${esc(opts.kicker)}</div>` : ''}
+<h1 class="gg-title" style="margin:0 0 22px;font:400 32px/1.15 ${SERIF};color:${C.cream}">${esc(opts.title)}</h1>
 ${opts.paragraphs.map(p).join('')}
 ${opts.block?.html ?? ''}
-${opts.cta ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px 0"><tr><td style="background:#8E1B2E;border-radius:999px"><a href="${esc(opts.cta.href)}" style="display:inline-block;padding:16px 32px;font:600 14px/1 Helvetica,Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;color:#F6E1B8;text-decoration:none">${esc(opts.cta.label)}</a></td></tr></table>` : ''}
-${(opts.after ?? []).map(p).join('')}
+${button}
+${(opts.after ?? []).map(note).join('')}
+<p style="margin:28px 0 0;padding-top:22px;border-top:1px solid ${C.line};font:15px/1.6 ${SANS};color:${C.text}">${esc(t.signature).replace(/\n/g, '<br>')}</p>
 </td></tr>
-<tr><td style="padding-top:32px;border-top:1px solid #2a2219;font:12px/1.6 Helvetica,Arial,sans-serif;color:#7d756a">
-${esc(t.footer)}${opts.unsubscribeUrl ? ` <a href="${esc(opts.unsubscribeUrl)}" style="color:#C9A45C">${esc(t.unsubscribe)}</a>` : ''}<br>Grand Gallery · Lisboa · ${site.domain}
+<tr><td align="center" style="padding:28px 16px 0;font:12px/1.7 ${SANS};color:${C.muted}">
+<p style="margin:0 0 10px">${social}</p>
+<p style="margin:0 0 10px">${esc(t.questions)} <a href="mailto:${site.contactEmail}" style="color:${C.gold};text-decoration:none">${site.contactEmail}</a></p>
+<p style="margin:0">${esc(t.footer)}${opts.unsubscribeUrl ? ` <a href="${esc(opts.unsubscribeUrl)}" style="color:${C.muted};text-decoration:underline">${esc(t.unsubscribe)}</a>` : ''}<br>Grand Gallery · Lisboa, Portugal</p>
 </td></tr></table></td></tr></table></body></html>`;
-  const text = [opts.title, '', ...opts.paragraphs, '', ...(opts.block ? [...opts.block.text, ''] : []), opts.cta ? `${opts.cta.label}: ${opts.cta.href}` : '', ...(opts.after ?? []), '', opts.unsubscribeUrl ? `${t.unsubscribe}: ${opts.unsubscribeUrl}` : '']
+  const text = [
+    'GRAND GALLERY · LISBOA',
+    '',
+    opts.title,
+    '',
+    ...opts.paragraphs,
+    '',
+    ...(opts.block ? [...opts.block.text, ''] : []),
+    opts.cta ? `${opts.cta.label}: ${opts.cta.href}` : '',
+    '',
+    ...(opts.after ?? []),
+    '',
+    t.signature,
+    '',
+    `${t.questions} ${site.contactEmail}`,
+    opts.unsubscribeUrl ? `${t.unsubscribe}: ${opts.unsubscribeUrl}` : '',
+  ]
     .filter((l, i, a) => !(l === '' && a[i - 1] === ''))
     .join('\n');
   return { html, text };
@@ -110,15 +162,19 @@ function unsubHeaders(url: string) {
 /** `isUpdate`: the email was already on the list — the link confirms the new details sent with the form. */
 export async function sendConfirmEmail(to: string, locale: Locale, confirmUrl: string, isUpdate = false) {
   const t = isUpdate ? dict(locale).emails.confirmUpdate : dict(locale).emails.confirm;
-  const { html, text } = layout({ locale, preview: t.preview, title: t.title, paragraphs: [t.body], cta: { label: t.cta, href: confirmUrl }, after: [t.ignore] });
+  const { html, text } = layout({ locale, preview: t.preview, kicker: t.kicker, title: t.title, paragraphs: [t.body], cta: { label: t.cta, href: confirmUrl }, after: [t.ignore] });
   await sendMail({ to, subject: t.subject, html, text });
 }
 
-const card = (inner: string) =>
-  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0"><tr><td style="background:#16120d;border:1px solid #2a2219;border-radius:24px;padding:28px;text-align:center">${inner}</td></tr></table>`;
-const label = (s: string) => `<div style="font:600 11px/1.4 Helvetica,Arial,sans-serif;letter-spacing:3px;text-transform:uppercase;color:#C9A45C">${esc(s)}</div>`;
-const mono = (s: string) => `<div style="margin:6px 0 0;font:600 24px/1.3 'Courier New',Courier,monospace;letter-spacing:3px;color:#F6E1B8">${esc(s)}</div>`;
-const small = (s: string) => `<p style="margin:12px 0 0;font:14px/1.6 Helvetica,Arial,sans-serif;color:#BDB5A8">${esc(s)}</p>`;
+const card = (inner: string, align: 'left' | 'center' = 'center') =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0"><tr><td style="background:${C.inner};border:1px solid ${C.line};border-radius:16px;padding:26px;text-align:${align}">${inner}</td></tr></table>`;
+const label = (s: string) => `<div style="font:600 11px/1.4 ${SANS};letter-spacing:3px;text-transform:uppercase;color:${C.gold}">${esc(s)}</div>`;
+const mono = (s: string) => `<div style="margin:6px 0 0;font:600 22px/1.3 'Courier New',Courier,monospace;letter-spacing:3px;color:${C.cream}">${esc(s)}</div>`;
+const small = (s: string) => `<p style="margin:12px 0 0;font:13px/1.6 ${SANS};color:${C.muted}">${esc(s)}</p>`;
+/** A label/value line of a details card. */
+const row = (k: string, v: string, mono = false) =>
+  `<tr><td style="padding:10px 0;border-bottom:1px solid ${C.line};font:13px/1.4 ${SANS};color:${C.muted};width:38%">${esc(k)}</td>` +
+  `<td style="padding:10px 0;border-bottom:1px solid ${C.line};font:${mono ? `600 17px/1.4 'Courier New',Courier,monospace;letter-spacing:2px` : `15px/1.4 ${SANS}`};color:${C.cream};text-align:right;word-break:break-all">${esc(v)}</td></tr>`;
 
 /** The sign-in details: login page, email and password. */
 function accountCard(locale: Locale, email: string, password: string) {
@@ -126,10 +182,10 @@ function accountCard(locale: Locale, email: string, password: string) {
   const loginUrl = siteUrl(locale === 'pt' ? '/pt/login' : '/login');
   return {
     html: card(
-      `${label(t.title)}<p style="margin:12px 0 0;font:14px/1.6 Helvetica,Arial,sans-serif;color:#BDB5A8">${esc(t.email)}: <span style="color:#F6E1B8">${esc(email)}</span></p>` +
-        `<div style="margin-top:16px">${label(t.password)}</div>${mono(password)}` +
-        `<p style="margin:16px 0 0;font:14px/1.6 Helvetica,Arial,sans-serif;color:#BDB5A8">${esc(t.howTo)} <a href="${esc(loginUrl)}" style="color:#C9A45C">${esc(loginUrl.replace(/^https?:\/\//, ''))}</a></p>` +
+      `${label(t.title)}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:10px">${row(t.email, email)}${row(t.password, password, true)}</table>` +
+        `<p style="margin:16px 0 0;font:14px/1.6 ${SANS};color:${C.text}">${esc(t.howTo)} <a href="${esc(loginUrl)}" style="color:${C.gold}">${esc(loginUrl.replace(/^https?:\/\//, ''))}</a></p>` +
         small(t.keep),
+      'left',
     ),
     text: [t.title, `${t.email}: ${email}`, `${t.password}: ${password}`, `${t.howTo} ${loginUrl}`, t.keep],
   };
@@ -166,6 +222,7 @@ export async function sendWelcomeEmail(opts: {
   const { html, text } = layout({
     locale,
     preview: t.preview,
+    kicker: t.kicker,
     title: t.title,
     paragraphs: [fmt(t.body, { pos: opts.pos }), m.confirmedText],
     block: { html: qrCard + account.html, text: [`${m.qrLabel}: ${opts.code}`, m.qrHint, discount, '', ...account.text] },
@@ -187,13 +244,13 @@ export async function sendWelcomeEmail(opts: {
 export async function sendNewPasswordEmail(to: string, locale: Locale, password: string) {
   const t = dict(locale).emails.newPassword;
   const account = accountCard(locale, to, password);
-  const { html, text } = layout({ locale, preview: t.preview, title: t.title, paragraphs: [t.body], block: account, after: [t.notYou] });
+  const { html, text } = layout({ locale, preview: t.preview, kicker: t.kicker, title: t.title, paragraphs: [t.body], block: account, after: [t.notYou] });
   await sendMail({ to, subject: t.subject, html, text });
 }
 
 export async function sendMovedUpEmail(to: string, locale: Locale, pageUrl: string, unsubscribeUrl: string) {
   const t = dict(locale).emails.movedUp;
-  const { html, text } = layout({ locale, preview: t.preview, title: t.title, paragraphs: [t.body], cta: { label: t.cta, href: pageUrl }, unsubscribeUrl });
+  const { html, text } = layout({ locale, preview: t.preview, kicker: t.kicker, title: t.title, paragraphs: [t.body], cta: { label: t.cta, href: pageUrl }, unsubscribeUrl });
   await sendMail({ to, subject: t.subject, html, text, headers: unsubHeaders(unsubscribeUrl) });
 }
 
@@ -207,6 +264,7 @@ export async function sendPromoterWelcomeEmail(
   const { html, text } = layout({
     locale,
     preview: t.preview,
+    kicker: t.kicker,
     title: t.title,
     paragraphs: [t.body, t.linkTitle, links.referral, t.linkBody, t.pageTitle],
     cta: { label: t.cta, href: links.me },
@@ -218,6 +276,20 @@ export async function sendPromoterWelcomeEmail(
 
 export async function sendMagicLinkEmail(to: string, locale: Locale, url: string) {
   const t = dict(locale).emails.magic;
-  const { html, text } = layout({ locale, preview: t.preview, title: t.title, paragraphs: [t.body], cta: { label: t.cta, href: url } });
+  const { html, text } = layout({ locale, preview: t.preview, kicker: t.kicker, title: t.title, paragraphs: [t.body], cta: { label: t.cta, href: url } });
   await sendMail({ to, subject: t.subject, html, text });
+}
+
+/** Admin sign-in link (15 minutes, single use), only ever sent to ADMIN_EMAIL. In Portuguese: the team's language. */
+export async function sendAdminLoginEmail(to: string, url: string) {
+  const { html, text } = layout({
+    locale: 'pt',
+    preview: 'Link de acesso ao admin, válido durante 15 minutos.',
+    kicker: 'Admin',
+    title: 'Entrar no admin.',
+    paragraphs: ['Toca no botão para abrir o painel de administração. O link funciona uma vez e expira em 15 minutos.'],
+    cta: { label: 'Abrir o admin', href: url },
+    after: ['Não pediste este link? Ignora este email: sem o link ninguém entra.'],
+  });
+  await sendMail({ to, subject: 'Grand Gallery - acesso ao admin', html, text });
 }
