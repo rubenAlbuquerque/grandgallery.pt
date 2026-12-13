@@ -3,7 +3,7 @@
 // (or `npx wrangler secret put NAME`). Locally they come from .env.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "grandgallery",
+  "name": "grandgallery-pt",
   "main": "./src/worker.ts",
   "compatibility_date": "2026-12-01",
   // node:crypto (HMAC, scrypt for old password hashes) and process.env.

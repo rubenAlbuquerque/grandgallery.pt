@@ -43,7 +43,7 @@ pnpm dev                # http://localhost:4321, já no motor da Cloudflare (wor
 
 ## Variáveis e segredos
 
-**Segredos:** Cloudflare → Workers & Pages → `grandgallery` → Settings → Variables and Secrets → Add, tipo **Secret**. Também se podem criar com `npx wrangler secret put NOME`.
+**Segredos:** Cloudflare → Workers & Pages → `grandgallery-pt` → Settings → Variables and Secrets → Add, tipo **Secret**. Também se podem criar com `npx wrangler secret put NOME`.
 
 | Nome | Obrigatório | Nota |
 |---|---|---|
@@ -86,14 +86,14 @@ Sem `ADMIN_EMAIL`, `EMAIL_FROM` ou `CONTACT_TO`, o site usa os valores por omiss
 6. **Resend:** verifica o domínio `grandgallery.pt` (Resend → Domains). Ele mostra os registos DNS (SPF, DKIM, MX do subdomínio de envio) a criar no DNS da Cloudflare. Até lá, o Resend só envia para o dono da conta.
 7. **Turnstile:** no widget do site, acrescenta `grandgallery.pt` (e o endereço `*.workers.dev`, para testar antes da mudança). Põe a chave do site no `wrangler.jsonc` e a chave secreta nos segredos.
 
-O primeiro deploy fica num endereço `grandgallery.<conta>.workers.dev`, com a base vazia. Os links dos emails já apontam para `grandgallery.pt`.
+O primeiro deploy fica num endereço `grandgallery-pt.<conta>.workers.dev`, com a base vazia. Os links dos emails já apontam para `grandgallery.pt`.
 
 ## Publicar
 
 - Um push para `main` faz a build e publica. Pushes para outros ramos (por exemplo `dev`) criam só uma versão de pré-visualização com endereço próprio. Usam a **mesma base de dados** de produção.
 - **Não publiques a partir do teu computador.** A build local junta o `.env` (`PUBLIC_SITE_URL=http://localhost:4321`, chaves de teste) às páginas. Na Cloudflare não há `.env`, por isso a build usa os valores do `wrangler.jsonc`.
-- Para voltar atrás: Workers & Pages → `grandgallery` → Deployments → escolhe uma versão anterior → Rollback. A base de dados não volta atrás.
-- Logs: Workers & Pages → `grandgallery` → Logs.
+- Para voltar atrás: Workers & Pages → `grandgallery-pt` → Deployments → escolhe uma versão anterior → Rollback. A base de dados não volta atrás.
+- Logs: Workers & Pages → `grandgallery-pt` → Logs.
 
 ## Dia da mudança (Netlify → Cloudflare)
 
@@ -105,7 +105,7 @@ Escolhe uma hora calma: as inscrições feitas no Netlify entre a cópia e a mud
    DATABASE_URL='<endereço da base do Netlify>' pnpm db:import-from-postgres
    npx wrangler d1 execute DB --remote --file .wrangler/import/pg-export.sql
    ```
-3. **Apontar o domínio para o Worker:** Workers & Pages → `grandgallery` → Settings → Domains & Routes → Add → Custom domain → `grandgallery.pt` (e `www.grandgallery.pt`). Retira o domínio do site no Netlify.
+3. **Apontar o domínio para o Worker:** Workers & Pages → `grandgallery-pt` → Settings → Domains & Routes → Add → Custom domain → `grandgallery.pt` (e `www.grandgallery.pt`). Retira o domínio do site no Netlify.
 4. **Confirmar:** `PUBLIC_SITE_URL` = `https://grandgallery.pt`, uma inscrição de teste até ao email de confirmação, login com uma password antiga, página de cliente (QR), página de promotor (imagem da Story) e admin.
 5. **Segunda cópia**, para apanhar quem se inscreveu no Netlify entre o passo 2 e o 3: repete os dois comandos do passo 2. Só entram pessoas novas, e nada do que já mudou na Cloudflare é substituído.
 6. Apaga `.wrangler/import/pg-export.sql`, porque tem dados pessoais.
