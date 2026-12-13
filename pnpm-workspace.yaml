@@ -1,5 +1,5 @@
 allowBuilds:
-  '@resvg/resvg-js': true
+  workerd: true
   esbuild: true
   sharp: true
 

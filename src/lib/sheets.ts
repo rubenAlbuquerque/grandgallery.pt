@@ -1,7 +1,9 @@
 /**
  * Google Sheets sync — site side. The database stays the source of truth; the sheet is a copy.
- * Real-time: after confirm/unsubscribe the changed rows are upserted (in the background).
- * Safety net: netlify/functions/sheets-sync.mts rewrites the whole sheet every hour.
+ * For now the copy is MANUAL ONLY: the admin's "Sincronizar Google Sheets" button (src/pages/api/admin/sheets-sync.ts)
+ * rewrites the whole sheet. Nothing is sent on signup/confirm/unsubscribe and the hourly job is off, so no
+ * Worker time is spent on it. To turn the automatic copy back on: SHEETS_AUTO_SYNC = true here (this also turns
+ * on the hourly rewrite: the cron in wrangler.jsonc, handled by src/worker.ts).
  * Without SHEETS_WEBHOOK_URL / SHEETS_SECRET everything here is a no-op (local dev).
  */
 import type { APIContext } from 'astro';
@@ -12,6 +14,9 @@ import { waitlistEntries } from './db/schema';
 import { buildRows, describeSheetsResult, isSynced, postToSheets, toSheetRow } from './sheets-core';
 
 export const sheetsEnabled = () => !!(SHEETS_WEBHOOK_URL && SHEETS_SECRET);
+
+/** Automatic copy after signup / confirm / unsubscribe / promoter decision. Off: the admin syncs by hand. */
+export const SHEETS_AUTO_SYNC = false;
 
 let warned = false;
 function enabledOrWarn(): boolean {
@@ -27,7 +32,7 @@ function enabledOrWarn(): boolean {
 
 /** Upserts these entries (one row each, every database column). */
 export async function syncEntries(ids: string[], timeoutMs = 8000): Promise<void> {
-  if (!enabledOrWarn() || !ids.length) return;
+  if (!SHEETS_AUTO_SYNC || !enabledOrWarn() || !ids.length) return;
   const db = await getDb();
   const entries = await db.select().from(waitlistEntries).where(inArray(waitlistEntries.id, ids));
   const rows = entries.filter(isSynced).map(toSheetRow);
@@ -48,21 +53,22 @@ export async function syncAll(timeoutMs = 9000): Promise<number> {
   return rows.length;
 }
 
-type NetlifyLocals = { netlify?: { context?: { waitUntil?: (p: Promise<unknown>) => void } } };
+type CloudflareLocals = { cfContext?: { waitUntil?: (p: Promise<unknown>) => void } };
 
 /**
- * Runs a sync without making the visitor wait. On Netlify the function stays alive until it
- * finishes (context.waitUntil); elsewhere (astro dev) it is simply awaited. Never throws.
+ * Runs a sync without making the visitor wait: the Worker stays alive until it finishes
+ * (Cloudflare's ctx.waitUntil, also in `astro dev`); without it, it is simply awaited. Never throws.
+ * Time spent waiting for the network doesn't count towards the 10 ms CPU limit.
  */
 export async function inBackground(ctx: APIContext, label: string, task: () => Promise<unknown>): Promise<void> {
-  if (!enabledOrWarn()) return;
+  if (!SHEETS_AUTO_SYNC || !enabledOrWarn()) return;
   await afterResponse(ctx, `[sheets] ${label}`, task);
 }
 
 /** Same as inBackground, but runs whether or not Sheets is configured (e.g. to send an email). Never throws. */
 export async function afterResponse(ctx: APIContext, label: string, task: () => Promise<unknown>): Promise<void> {
   const p = task().catch((err) => console.error(label, err));
-  const nfContext = (ctx.locals as NetlifyLocals).netlify?.context;
-  if (nfContext?.waitUntil) nfContext.waitUntil(p);
+  const cf = (ctx.locals as CloudflareLocals).cfContext;
+  if (cf?.waitUntil) cf.waitUntil(p);
   else await p;
 }

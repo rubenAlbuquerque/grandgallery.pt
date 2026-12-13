@@ -1,42 +1,29 @@
-import { DATABASE_URL, NETLIFY_DATABASE_URL } from 'astro:env/server';
+import { env } from 'cloudflare:workers';
+import { drizzle, type DrizzleD1Database } from 'drizzle-orm/d1';
 import * as schema from './schema';
-import { neonDb, netlifyDb, type DB } from './connect';
 
-export type { DB };
+export type DB = DrizzleD1Database<typeof schema>;
 
-/** Migrations: Netlify applies this folder on every deploy; PGlite applies it when the dev server starts. */
-export const MIGRATIONS_FOLDER = './netlify/database/migrations';
-
-let dbPromise: Promise<DB> | undefined;
+let db: DB | undefined;
 
 /**
- * 1. DATABASE_URL (or the legacy NETLIFY_DATABASE_URL), if set: that Postgres (Neon over HTTP).
- * 2. Production on Netlify: Netlify Database (NETLIFY_DB_URL, set by Netlify).
- * 3. Local dev: embedded Postgres (PGlite) persisted in ./.data, migrated automatically.
+ * The Cloudflare D1 database (binding DB in wrangler.jsonc). The same code runs everywhere:
+ *   - production: the D1 database on Cloudflare;
+ *   - `astro dev` / `wrangler dev`: a local D1 (SQLite file under .wrangler/state), created and
+ *     migrated with `pnpm db:migrate:local` (see docs/cloudflare.md).
+ * Async on purpose: callers `await getDb()`, as they did with the Postgres client.
  */
-export function getDb(): Promise<DB> {
-  dbPromise ??= (async () => {
-    const url = DATABASE_URL || NETLIFY_DATABASE_URL;
-    if (url) return neonDb(url);
-    if (import.meta.env.PROD) {
-      const db = await netlifyDb();
-      if (db) return db;
-      throw new Error('No database: Netlify Database (NETLIFY_DB_URL) is not enabled and DATABASE_URL is not set');
-    }
-    // PGlite is single-process: two dev servers on the same folder overwrite each other.
-    // Tests and a second server use their own folder: PGLITE_DIR=/tmp/gg-test pnpm dev --port 4399
-    const dir = process.env.PGLITE_DIR || './.data/pglite';
-    const { mkdir } = await import('node:fs/promises');
-    await mkdir(dir, { recursive: true });
-    const { PGlite } = await import('@electric-sql/pglite');
-    const { drizzle } = await import('drizzle-orm/pglite');
-    const { migrate } = await import('drizzle-orm/pglite/migrator');
-    const client = new PGlite(dir);
-    const db = drizzle(client, { schema });
-    await migrate(db, { migrationsFolder: MIGRATIONS_FOLDER }); // runs when the server starts: restart `pnpm dev` after a new migration
-    console.info(`[db] using local PGlite at ${dir}`);
-    return db as unknown as DB;
-  })();
-  dbPromise.catch(() => (dbPromise = undefined)); // retry on next request instead of caching the failure
-  return dbPromise;
+export async function getDb(): Promise<DB> {
+  if (!env.DB) throw new Error('No database: the D1 binding "DB" is missing (wrangler.jsonc → d1_databases)');
+  db ??= drizzle(env.DB, { schema });
+  return db;
 }
+
+/**
+ * Raw SQL rows (for the queries Drizzle's builder can't express: window functions, grouped reports).
+ */
+export async function allRows<T>(query: Parameters<DB['all']>[0]): Promise<T[]> {
+  return (await getDb()).all<T>(query);
+}
+
+export { isUniqueViolation } from './errors';

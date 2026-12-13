@@ -1,5 +1,5 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { SESSION_SECRET } from 'astro:env/server';
+import { PASSWORD_PEPPER, SESSION_SECRET } from 'astro:env/server';
 
 const DEV_SECRET = 'dev-only-secret-change-me';
 
@@ -7,6 +7,17 @@ function secret(): string {
   if (SESSION_SECRET) return SESSION_SECRET;
   if (import.meta.env.PROD) throw new Error('SESSION_SECRET is not set');
   return DEV_SECRET;
+}
+
+/**
+ * Key of the password hashes (src/lib/password.ts). Its own secret, not SESSION_SECRET: rotating the session
+ * secret must not invalidate every password. Changing it invalidates every password (people then use
+ * "Forgot your password?").
+ */
+export function passwordPepper(): string {
+  if (PASSWORD_PEPPER) return PASSWORD_PEPPER;
+  if (import.meta.env.PROD) throw new Error('PASSWORD_PEPPER is not set');
+  return 'dev-only-pepper-change-me';
 }
 
 export function sha256(value: string): string {
@@ -17,6 +28,11 @@ export function sha256(value: string): string {
 export function hashIp(ip: string | undefined): string | null {
   if (!ip) return null;
   return createHmac('sha256', secret()).update(`ip:${ip}`).digest('hex').slice(0, 32);
+}
+
+/** Site visitor of one day (src/lib/visits.ts): changes every day, so nobody can be followed across days. */
+export function visitorHash(day: string, ip: string, userAgent: string): string {
+  return createHmac('sha256', secret()).update(`visit:${day}:${ip}:${userAgent}`).digest('hex').slice(0, 32);
 }
 
 export function randomToken(bytes = 32): string {

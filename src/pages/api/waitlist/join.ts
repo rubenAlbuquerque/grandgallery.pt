@@ -83,7 +83,7 @@ export const POST: APIRoute = async (ctx) => {
     return json({ error: 'server' }, 500);
   }
   // 1) Send the confirmation email first: it is what the person is waiting for. 2) Then copy to Google Sheets.
-  // Both run after the response (Netlify waitUntil) and never fail the signup. The email goes first so a slow
+  // Both run after the response (Cloudflare waitUntil) and never fail the signup. The email goes first so a slow
   // Google never eats into its time within the function's 10 s; a Sheets failure or timeout is fixed by the
   // hourly full rewrite. An email failure is logged (the person can submit again).
   await afterResponse(ctx, '[waitlist] join follow-up', async () => {

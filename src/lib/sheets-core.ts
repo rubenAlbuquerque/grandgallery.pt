@@ -1,6 +1,5 @@
 /**
- * Google Sheets sync — pure part, shared by the site (Astro) and the Netlify scheduled function.
- * No `astro:*` imports here: the scheduled function is bundled by Netlify, not by Vite.
+ * Google Sheets sync — pure part (no `astro:*` imports), so it can be unit-tested.
  */
 import { getTableColumns } from 'drizzle-orm';
 import { waitlistEntries } from './db/schema';

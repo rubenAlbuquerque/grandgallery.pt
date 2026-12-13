@@ -1,87 +1,500 @@
 ---
+/**
+ * Admin overview: period selector → KPIs (with the change vs the previous period) → activity chart (one line per
+ * series, click the legend to show/hide) → funnel and breakdowns → the list as a whole.
+ * Numbers: src/lib/admin-stats.ts. Site visitors are counted by src/pages/api/visit.ts (once per person, page and day).
+ */
 import Admin from '@/layouts/Admin.astro';
 import { adminPageAccess } from '@/lib/login';
-import { overview } from '@/lib/admin-stats';
+import { activityRows, asRange, LIST_MAX, overview, periodOf, RANGES, SERIES } from '@/lib/admin-stats';
+import { instagramUrl } from '@/lib/instagram';
+import { lisbonShortDateTime } from '@/lib/stats-time';
 export const prerender = false;
 // Only under the admin's own session code (/<code>/admin…); anyone else → /login.
 const denied = await adminPageAccess(Astro);
 if (denied) return denied;
 
-const o = await overview();
-const rate = o.totals.total ? Math.round((o.totals.confirmed / (o.totals.confirmed + o.totals.pending || 1)) * 100) : 0;
-const kpis = [
-  { label: 'Confirmados', value: o.totals.confirmed },
-  { label: 'Por confirmar', value: o.totals.pending },
-  { label: 'Taxa de confirmação', value: `${rate}%` },
-  { label: 'Vieram por referral', value: o.totals.referred },
-  { label: 'Aceitam marketing', value: o.totals.marketing },
-  { label: 'Querem ser promoters', value: o.totals.promoters },
-  { label: 'Saíram da lista', value: o.totals.unsub },
-  { label: 'Sinalizados (possível fraude)', value: o.totals.flagged },
+const q = Astro.url.searchParams;
+const range = asRange(q.get('range'));
+const [o, list] = await Promise.all([overview(range), activityRows(range)]);
+// Up to 2 × LIST_MAX rows: the fast formatter keeps this page inside the Worker's CPU budget.
+const when = (v: string | Date | null) => (v ? lisbonShortDateTime(new Date(v).getTime()) : null);
+// One list, newest first: people (by signup date) and anonymous visits (by visit time). data-cats = chart categories.
+type ListRow =
+  | { kind: 'person'; at: number; cats: string; p: (typeof list.people)[number] }
+  | { kind: 'visit'; at: number; cats: string; v: (typeof list.visits)[number] };
+const rows: ListRow[] = [
+  ...list.people.map((p): ListRow => ({
+    kind: 'person',
+    at: new Date(p.created_at).getTime(),
+    cats: [p.in_joined && 'joined', p.in_confirmed && 'confirmed', p.in_joined && p.referrer && 'referred'].filter(Boolean).join(' '),
+    p,
+  })),
+  ...list.visits.map((v): ListRow => ({ kind: 'visit', at: new Date(v.created_at).getTime(), cats: v.page === 'waitlist' ? 'visitors waitlistVisitors' : 'visitors', v })),
+].sort((a, b) => b.at - a.at);
+const capped = list.people.length >= LIST_MAX || list.visits.length >= LIST_MAX;
+const c = o.current;
+const prev = o.previous;
+const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
+const numberFmt = new Intl.NumberFormat('pt-PT'); // built once: building an Intl formatter is the costly part
+const fmtN = (v: number) => numberFmt.format(v);
+
+type Kpi = { label: string; value: string; now: number; before: number; hint: string; percent?: boolean };
+const kpis: Kpi[] = [
+  { label: 'Visitantes do site', value: fmtN(c.visitors), now: c.visitors, before: prev.visitors, hint: 'Pessoas únicas por dia, em todas as páginas públicas.' },
+  { label: 'Visitantes da waitlist', value: fmtN(c.waitlistVisitors), now: c.waitlistVisitors, before: prev.waitlistVisitors, hint: 'Pessoas únicas por dia na página /waitlist.' },
+  { label: 'Inscrições', value: fmtN(c.joined), now: c.joined, before: prev.joined, hint: 'Formulários enviados (confirmados ou não).' },
+  { label: 'Confirmados', value: fmtN(c.confirmed), now: c.confirmed, before: prev.confirmed, hint: 'Clicaram no link do email neste período.' },
+  {
+    label: 'Conversão da waitlist',
+    value: `${pct(c.joined, c.waitlistVisitors)}%`,
+    now: pct(c.joined, c.waitlistVisitors),
+    before: pct(prev.joined, prev.waitlistVisitors),
+    hint: 'Inscrições ÷ visitantes da waitlist.',
+    percent: true,
+  },
+  { label: 'Taxa de confirmação', value: `${pct(c.confirmed, c.joined)}%`, now: pct(c.confirmed, c.joined), before: pct(prev.confirmed, prev.joined), hint: 'Confirmados ÷ inscrições.', percent: true },
+  { label: 'Inscrições por referral', value: fmtN(c.referred), now: c.referred, before: prev.referred, hint: 'Vieram pelo link de um promotor.' },
+  { label: 'Visitas a links de promotores', value: fmtN(c.linkVisits), now: c.linkVisits, before: prev.linkVisits, hint: 'Pessoas que abriram um link /w/… (cada pessoa conta uma vez por promotor).' },
 ];
-const max = Math.max(1, ...o.daily.map((d) => d.joined));
+const delta = (k: Kpi) => {
+  if (k.percent) {
+    const d = k.now - k.before;
+    return { text: `${d > 0 ? '+' : ''}${d} p.p.`, dir: Math.sign(d) };
+  }
+  if (!k.before) return k.now ? { text: 'novo', dir: 1 } : { text: '-', dir: 0 };
+  const d = Math.round(((k.now - k.before) / k.before) * 100);
+  return { text: `${d > 0 ? '+' : ''}${d}%`, dir: Math.sign(d) };
+};
+
+// Chart colours: validated as a set on the dark surface (5 categorical slots, CVD-safe). Fixed per series.
+const COLORS: Record<string, string> = { visitors: '#338ced', waitlistVisitors: '#e76624', joined: '#00a888', confirmed: '#d28e05', referred: '#e24d8b' };
+const chart = { unit: o.unit, points: o.points, series: SERIES.map((s) => ({ ...s, color: COLORS[s.key] })) };
+
+const funnel = [
+  { label: 'Visitantes da waitlist', v: c.waitlistVisitors },
+  { label: 'Inscrições', v: c.joined },
+  { label: 'Confirmados', v: c.confirmed },
+];
+const funnelMax = Math.max(1, ...funnel.map((f) => f.v));
+const pageNames: Record<string, string> = { home: 'Página inicial', waitlist: 'Waitlist', other: 'Outras páginas' };
+const localeNames: Record<string, string> = { pt: 'Português', en: 'Inglês' };
 const blocks = [
-  { title: 'Origem', rows: o.breakdown.source },
-  { title: 'Capítulo preferido', rows: o.breakdown.chapter },
+  { title: 'De onde vêm as visitas', rows: o.breakdown.visitSources, empty: 'Ainda sem visitas neste período.' },
+  { title: 'De onde vêm as inscrições', rows: o.breakdown.signupSources, empty: 'Ainda sem inscrições neste período.' },
+  { title: 'Páginas visitadas', rows: o.breakdown.pages.map((r) => ({ ...r, k: pageNames[r.k] ?? r.k })), empty: 'Ainda sem visitas neste período.' },
+  { title: 'Idioma das inscrições', rows: o.breakdown.locales.map((r) => ({ ...r, k: localeNames[r.k] ?? r.k })), empty: 'Ainda sem inscrições neste período.' },
 ];
+const T = o.totals;
+const totals = [
+  { label: 'Na lista (confirmados)', v: fmtN(T.confirmed) },
+  { label: 'Por confirmar', v: fmtN(T.pending) },
+  { label: 'Promotores', v: fmtN(T.promoters) },
+  { label: 'Vieram por referral', v: fmtN(T.referred) },
+  { label: 'Aceitam marketing', v: `${pct(T.marketing, T.confirmed)}%` },
+  { label: 'Saíram da lista', v: fmtN(T.unsub) },
+  { label: 'Sinalizados', v: fmtN(T.flagged) },
+];
+const updated = new Intl.DateTimeFormat('pt-PT', { timeStyle: 'short', timeZone: 'Europe/Lisbon' }).format(new Date());
+const rangeName = RANGES[range].label;
 ---
 
-<Admin title="Visão geral" authed>
-  <div class="flex flex-wrap items-end justify-between gap-4">
-    <h1 class="display text-5xl">Visão geral</h1>
-    <a href="/api/admin/export.csv" class="btn btn-ghost">Exportar CSV</a>
-  </div>
-
-  <ul class="mt-10 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-4 lg:grid-cols-7">
-    {kpis.map((k) => <li class="bg-ink p-5"><p class="text-xs text-mist">{k.label}</p><p class="display mt-2 text-3xl">{k.value}</p></li>)}
-  </ul>
-
-  <section class="mt-10 rounded-2xl border border-line p-6">
-    <h2 class="label text-sm text-gold">Inscrições - últimos 30 dias</h2>
-    <div class="mt-6 flex h-40 items-end gap-1" role="img" aria-label="Inscrições por dia nos últimos 30 dias">
+<Admin title="Visão geral" authed active="overview" description={`Tudo o que aconteceu no site e na waitlist nos últimos ${rangeName}, comparado com o período anterior. Atualizado às ${updated}.`}>
+  <Fragment slot="actions">
+    <nav class="flex rounded-xl border border-line bg-ink-2 p-1 text-sm" aria-label="Período">
       {
-        o.daily.map((d) => (
-          <div class="group relative flex flex-1 flex-col justify-end" title={`${d.day}: ${d.joined} inscritos, ${d.confirmed} confirmados`}>
-            <div class="rounded-t bg-accent/30" style={`height:${(d.joined / max) * 100}%`}>
-              <div class="h-full rounded-t bg-accent" style={`height:${d.joined ? (d.confirmed / d.joined) * 100 : 0}%; margin-top:auto`} />
-            </div>
-          </div>
+        Object.entries(RANGES).map(([k, r]) => (
+          <a href={`?range=${k}`} aria-current={k === range ? 'page' : undefined} class:list={['rounded-lg px-3 py-1.5 whitespace-nowrap transition', k === range ? 'bg-cream font-semibold text-ink' : 'text-mist hover:text-cream']}>
+            {r.label}
+          </a>
         ))
       }
-    </div>
-    <p class="mt-3 text-xs text-mist"><span class="inline-block h-2 w-2 rounded-full bg-accent"></span> confirmados · <span class="inline-block h-2 w-2 rounded-full bg-accent/30"></span> inscritos</p>
-  </section>
+    </nav>
+    <a href="/api/admin/export.csv" class="adm-btn">Exportar CSV</a>
+  </Fragment>
 
-  <div class="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+  {/* KPIs */}
+  <ul class="grid grid-cols-2 gap-3 md:grid-cols-4">
     {
-      blocks.map((b) => {
-        const total = b.rows.reduce((a, r) => a + Number(r.n), 0) || 1;
+      kpis.map((k) => {
+        const d = delta(k);
         return (
-          <section class="rounded-2xl border border-line p-6">
-            <h2 class="label text-sm text-gold">{b.title}</h2>
-            <ul class="mt-4 space-y-2 text-sm">
-              {b.rows.length === 0 && <li class="text-mist">Sem dados.</li>}
-              {b.rows.map((r) => (
-                <li>
-                  <div class="flex justify-between"><span>{r.k ?? '-'}</span><span class="text-mist">{r.n}</span></div>
-                  <div class="mt-1 h-1 rounded bg-line"><div class="h-1 rounded bg-gold" style={`width:${(Number(r.n) / total) * 100}%`} /></div>
-                </li>
-              ))}
-            </ul>
-          </section>
+          <li class="adm-card p-5" title={k.hint}>
+            <p class="adm-label">{k.label}</p>
+            <p class="mt-3 font-display text-4xl tabular-nums">{k.value}</p>
+            <p class="mt-2 flex items-center gap-1.5 text-xs text-mist">
+              <span class:list={['font-semibold', d.dir > 0 ? 'text-[#5fd08a]' : d.dir < 0 ? 'text-[#ff8f8f]' : 'text-mist']}>
+                {d.dir > 0 ? '▲' : d.dir < 0 ? '▼' : '–'} {d.text}
+              </span>
+              <span>vs. {rangeName} anteriores</span>
+            </p>
+          </li>
         );
       })
     }
+  </ul>
+
+  {/* Activity chart */}
+  <section class="adm-card mt-6 p-5 sm:p-6" data-chart>
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <h2 class="text-base font-semibold">Atividade ao longo do tempo</h2>
+        <p class="mt-1 text-xs text-mist">
+          {o.unit === 'hour' ? 'Por hora' : o.unit === 'week' ? 'Por semana' : 'Por dia'} · clica numa categoria para a mostrar ou esconder.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2" role="group" aria-label="Séries do gráfico">
+        {
+          chart.series.map((s) => (
+            <button type="button" data-series={s.key} aria-pressed="true" class="flex items-center gap-2 rounded-lg border border-line px-3 py-1.5 text-xs text-cream transition aria-[pressed=false]:opacity-45 hover:border-mist/40">
+              <span class="h-0.5 w-4 rounded-full" style={`background:${s.color}`} aria-hidden="true" />
+              {s.label}
+            </button>
+          ))
+        }
+      </div>
+    </div>
+    <div class="relative mt-6 h-72 sm:h-80" data-plot>
+      <svg class="h-full w-full overflow-visible" data-svg role="img" aria-label="Gráfico de linhas da atividade no período"></svg>
+      <div class="pointer-events-none absolute left-0 top-0 hidden min-w-[11rem] rounded-xl border border-line bg-ink/95 p-3 text-xs shadow-2xl backdrop-blur" data-tip></div>
+    </div>
+    <details class="mt-4 text-sm">
+      <summary class="cursor-pointer text-xs text-mist hover:text-cream">Ver os números em tabela</summary>
+      <div class="mt-3 max-h-72 overflow-auto rounded-lg border border-line">
+        <table class="adm-table w-full text-left text-sm">
+          <thead><tr><th>{o.unit === 'hour' ? 'Hora' : o.unit === 'week' ? 'Semana de' : 'Dia'}</th>{chart.series.map((s) => <th class="text-right">{s.label}</th>)}</tr></thead>
+          <tbody data-table-body></tbody>
+        </table>
+      </div>
+    </details>
+    <script type="application/json" data-chart-json set:html={JSON.stringify(chart).replace(/</g, '\\u003c')} />
+  </section>
+
+  {/* Funnel + breakdowns */}
+  <div class="mt-6 grid gap-6 lg:grid-cols-3">
+    <section class="adm-card p-5 sm:p-6">
+      <h2 class="text-base font-semibold">Funil da waitlist</h2>
+      <p class="mt-1 text-xs text-mist">Últimos {rangeName}.</p>
+      <ol class="mt-5 space-y-4">
+        {
+          funnel.map((f, i) => (
+            <li>
+              <div class="flex items-baseline justify-between text-sm">
+                <span>{f.label}</span>
+                <span class="tabular-nums">
+                  <strong class="font-semibold">{fmtN(f.v)}</strong>
+                  {i > 0 && <span class="ml-2 text-xs text-mist">{pct(f.v, funnel[i - 1]!.v)}% do passo anterior</span>}
+                </span>
+              </div>
+              <div class="mt-2 h-2 rounded-full bg-ink">
+                <div class="h-2 rounded-full bg-gold" style={`width:${Math.max(f.v ? 2 : 0, (f.v / funnelMax) * 100)}%`} />
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+      <div class="mt-6 grid grid-cols-2 gap-3 border-t border-line pt-5 text-sm">
+        <div><p class="adm-label">Novos promotores</p><p class="mt-1 text-2xl font-display tabular-nums">{fmtN(c.promoters)}</p></div>
+        <div><p class="adm-label">Aceitaram marketing</p><p class="mt-1 text-2xl font-display tabular-nums">{pct(c.marketing, c.joined)}%</p></div>
+      </div>
+    </section>
+
+    <div class="grid gap-6 sm:grid-cols-2 lg:col-span-2">
+      {
+        blocks.map((b) => {
+          const total = b.rows.reduce((a, r) => a + r.n, 0) || 1;
+          return (
+            <section class="adm-card p-5 sm:p-6">
+              <h2 class="text-base font-semibold">{b.title}</h2>
+              <ul class="mt-4 space-y-3 text-sm">
+                {b.rows.length === 0 && <li class="text-mist">{b.empty}</li>}
+                {b.rows.map((r) => (
+                  <li>
+                    <div class="flex justify-between gap-3">
+                      <span class="truncate">{r.k}</span>
+                      <span class="shrink-0 tabular-nums text-mist">
+                        {fmtN(r.n)} <span class="text-xs">· {Math.round((r.n / total) * 100)}%</span>
+                      </span>
+                    </div>
+                    <div class="mt-1.5 h-1.5 rounded-full bg-ink">
+                      <div class="h-1.5 rounded-full bg-gold/80" style={`width:${(r.n / total) * 100}%`} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })
+      }
+    </div>
   </div>
 
-  <section class="mt-10 rounded-2xl border border-line p-6">
-    <h2 class="label text-sm text-gold">Top promotores</h2>
-    <table class="mt-4 w-full text-left text-sm">
-      <thead class="text-mist"><tr><th class="py-2">Nome</th><th>Email</th><th>Código</th><th class="text-right">Confirmados</th><th class="text-right">Inscritos</th></tr></thead>
-      <tbody>
-        {o.topReferrers.length === 0 && <tr><td colspan="5" class="py-3 text-mist">Ainda sem referrals.</td></tr>}
-        {o.topReferrers.map((r) => <tr class="border-t border-line"><td class="py-2">{r.name}</td><td class="text-mist">{r.email_raw}</td><td class="font-mono">{r.ref_code}</td><td class="text-right">{r.confirmed}</td><td class="text-right text-mist">{r.joined}</td></tr>)}
-      </tbody>
-    </table>
+  {/* The list as a whole */}
+  <section class="mt-6">
+    <h2 class="adm-label">A lista no total (desde o início)</h2>
+    <ul class="adm-card mt-3 grid grid-cols-2 divide-line overflow-hidden sm:grid-cols-4 lg:grid-cols-7 [&>li]:border-line [&>li]:border-b lg:[&>li]:border-b-0 lg:[&>li:not(:last-child)]:border-r">
+      {totals.map((x) => <li class="p-4"><p class="text-xs text-mist">{x.label}</p><p class="mt-1 text-xl font-semibold tabular-nums">{x.v}</p></li>)}
+    </ul>
+  </section>
+
+  {/* Activity list: the people and visits behind the chart, same period; filtered by the chart's legend */}
+  <section id="atividade" class="adm-card mt-6 overflow-hidden" data-activity>
+    <div class="flex flex-wrap items-end justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
+      <div>
+        <h2 class="text-base font-semibold">Lista da atividade</h2>
+        <p class="mt-1 text-xs text-mist">
+          Últimos {rangeName}, mais recente no topo. Mostra as categorias ligadas no gráfico acima: clica nelas para filtrar. As visitas são anónimas (sem nome nem IP).
+        </p>
+      </div>
+      <p class="text-xs text-mist" data-activity-count aria-live="polite">{rows.length} linhas</p>
+    </div>
+    {capped && <p class="border-b border-line px-5 py-2 text-xs text-mist sm:px-6">Período com muita atividade: mostra as {LIST_MAX} pessoas e as {LIST_MAX} visitas mais recentes.</p>}
+    <div class="max-h-[42rem] overflow-auto">
+      <table class="adm-table w-full min-w-[1600px] text-left text-sm">
+        <thead class="sticky top-0 z-20">
+          <tr>
+            <th class="sticky left-0 z-10">Nome</th>
+            <th>Email</th>
+            <th>Telemóvel</th>
+            <th>Instagram</th>
+            <th>Período</th>
+            <th>Estado</th>
+            <th>Tipo</th>
+            <th>Origem</th>
+            <th>Indicado por</th>
+            <th>Idioma</th>
+            <th>Marketing</th>
+            <th>Inscrito em ↓</th>
+            <th>Confirmado em</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr data-activity-empty class:list={[rows.length && 'hidden']}><td colspan="13" class="py-10 text-center text-mist">Nada nestas categorias neste período.</td></tr>
+          {rows.map((row) =>
+            row.kind === 'person' ? (
+              <tr data-cats={row.cats}>
+                <td class="sticky left-0 bg-ink-2 font-semibold">
+                  {row.p.name}
+                  {row.p.flagged && <span class="adm-badge adm-badge-bad ml-2">Sinalizado</span>}
+                </td>
+                <td><a href={`mailto:${row.p.email_raw}`} class="text-mist hover:text-cream">{row.p.email_raw}</a></td>
+                <td class="font-mono text-xs text-mist">{row.p.phone ?? '-'}</td>
+                <td>{row.p.instagram ? <a href={instagramUrl(row.p.instagram)} target="_blank" rel="noopener noreferrer" class="text-mist hover:text-cream">@{row.p.instagram} ↗</a> : <span class="text-mist/50">-</span>}</td>
+                <td><span class="rounded-md bg-ink px-2 py-0.5 text-xs text-cream">{periodOf(row.p.created_at)}</span></td>
+                <td>
+                  <span class:list={['adm-badge', row.p.status === 'confirmed' ? 'adm-badge-ok' : row.p.status === 'pending' ? 'adm-badge-wait' : 'adm-badge-off']}>
+                    {row.p.status === 'confirmed' ? 'Confirmado' : row.p.status === 'pending' ? 'Por confirmar' : 'Saiu'}
+                  </span>
+                </td>
+                <td>
+                  {row.p.wants_promoter ? <span class="text-cream">Promotor</span> : <span class="text-mist">Cliente</span>}
+                  {row.p.promoter_status && <span class="ml-1 text-xs text-mist">({row.p.promoter_status === 'approved' ? 'aprovado' : 'rejeitado'})</span>}
+                </td>
+                <td class="text-mist">{row.p.source}</td>
+                <td class="text-mist">{row.p.referrer ?? <span class="text-mist/50">-</span>}</td>
+                <td class="uppercase text-mist">{row.p.locale}</td>
+                <td class="text-mist">{row.p.marketing_opt_in ? 'Sim' : 'Não'}</td>
+                <td class="tabular-nums">{when(row.p.created_at)}</td>
+                <td class="tabular-nums text-mist">{when(row.p.confirmed_at) ?? <span class="text-mist/50">-</span>}</td>
+              </tr>
+            ) : (
+              <tr data-cats={row.cats} class="text-mist">
+                <td class="sticky left-0 bg-ink-2 italic">Visitante anónimo</td>
+                <td class="text-mist/50">-</td>
+                <td class="text-mist/50">-</td>
+                <td class="text-mist/50">-</td>
+                <td><span class="rounded-md bg-ink px-2 py-0.5 text-xs text-cream">{periodOf(row.v.created_at)}</span></td>
+                <td><span class="adm-badge">Visita · {pageNames[row.v.page] ?? row.v.page}</span></td>
+                <td>Visitante</td>
+                <td>{row.v.source ?? 'direto'}</td>
+                <td class="text-mist/50">-</td>
+                <td class="text-mist/50">-</td>
+                <td class="text-mist/50">-</td>
+                <td class="tabular-nums" title="Primeira visita do dia a esta página">{when(row.v.created_at)}</td>
+                <td class="text-mist/50">-</td>
+              </tr>
+            ),
+          )}
+        </tbody>
+      </table>
+    </div>
   </section>
 </Admin>
+
+<script>
+  type Point = { t: string } & Record<string, number | string>;
+  type Chart = { unit: 'hour' | 'day' | 'week'; points: Point[]; series: { key: string; label: string; color: string }[] };
+
+  const root = document.querySelector<HTMLElement>('[data-chart]');
+  const raw = root?.querySelector('[data-chart-json]')?.textContent;
+  if (root && raw) {
+    const chart = JSON.parse(raw) as Chart;
+    const svg = root.querySelector<SVGSVGElement>('[data-svg]')!;
+    const plot = root.querySelector<HTMLElement>('[data-plot]')!;
+    const tip = root.querySelector<HTMLElement>('[data-tip]')!;
+    const NS = 'http://www.w3.org/2000/svg';
+    const on = new Set(chart.series.map((s) => s.key));
+    const dateOf = (t: string) => new Date(`${t}:00`);
+    const short = new Intl.DateTimeFormat('pt-PT', chart.unit === 'hour' ? { hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short' });
+    const long = new Intl.DateTimeFormat('pt-PT', chart.unit === 'hour' ? { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } : { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
+    const label = (t: string, full = false) => (chart.unit === 'week' && full ? `Semana de ${long.format(dateOf(t))}` : (full ? long : short).format(dateOf(t)));
+    const el = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>) => {
+      const e = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+      return e;
+    };
+    const niceMax = (v: number) => {
+      if (v <= 4) return 4;
+      const p = 10 ** Math.floor(Math.log10(v));
+      const m = [1, 2, 2.5, 5, 10].find((x) => x * p >= v)!;
+      return m * p;
+    };
+
+    // Table view: every number, without hovering.
+    const tbody = root.querySelector('[data-table-body]')!;
+    for (const p of chart.points) {
+      const tr = document.createElement('tr');
+      const th = document.createElement('td');
+      th.textContent = label(p.t, true);
+      tr.append(th);
+      for (const s of chart.series) {
+        const td = document.createElement('td');
+        td.className = 'text-right tabular-nums';
+        td.textContent = String(p[s.key]);
+        tr.append(td);
+      }
+      tbody.append(tr);
+    }
+
+    let geo = { x: (_i: number) => 0, left: 0, right: 0 };
+    const draw = () => {
+      const W = svg.clientWidth;
+      const H = svg.clientHeight;
+      const m = { top: 8, right: 12, bottom: 26, left: 40 };
+      svg.replaceChildren();
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      const visible = chart.series.filter((s) => on.has(s.key));
+      const max = niceMax(Math.max(0, ...chart.points.flatMap((p) => visible.map((s) => Number(p[s.key])))));
+      const n = chart.points.length;
+      const x = (i: number) => m.left + (n === 1 ? (W - m.left - m.right) / 2 : (i / (n - 1)) * (W - m.left - m.right));
+      const y = (v: number) => m.top + (1 - v / max) * (H - m.top - m.bottom);
+      geo = { x, left: m.left, right: W - m.right };
+
+      // Grid and y axis (4 steps), recessive.
+      for (let k = 0; k <= 4; k++) {
+        const v = (max / 4) * k;
+        svg.append(el('line', { x1: m.left, x2: W - m.right, y1: y(v), y2: y(v), stroke: '#2e261d', 'stroke-width': 1 }));
+        const t = el('text', { x: m.left - 8, y: y(v) + 4, 'text-anchor': 'end', fill: '#8f877b', 'font-size': 11 });
+        t.textContent = Number.isInteger(v) ? String(v) : v.toFixed(1);
+        svg.append(t);
+      }
+      // X labels: about 6, never colliding.
+      const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor((W - m.left - m.right) / 80))));
+      chart.points.forEach((p, i) => {
+        if (i % every && i !== n - 1) return;
+        if (i !== n - 1 && n - 1 - i < every) return; // keeps the last label clear of the one before
+        const t = el('text', { x: x(i), y: H - 6, 'text-anchor': i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle', fill: '#8f877b', 'font-size': 11 });
+        t.textContent = label(p.t);
+        svg.append(t);
+      });
+      // Lines, 2px.
+      for (const s of visible) {
+        const d = chart.points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(Number(p[s.key])).toFixed(1)}`).join('');
+        svg.append(el('path', { d, fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+      }
+      // Hover layer: crosshair + one marker per series (hidden until hover).
+      const cross = el('line', { y1: m.top, y2: H - m.bottom, stroke: '#bdb5a8', 'stroke-width': 1, 'stroke-dasharray': '3 3', visibility: 'hidden', 'data-cross': '' });
+      svg.append(cross);
+      for (const s of visible) svg.append(el('circle', { r: 4.5, fill: s.color, stroke: '#16120e', 'stroke-width': 2, visibility: 'hidden', 'data-dot': s.key }));
+      svg.dataset.max = String(max);
+      svg.dataset.h = String(H);
+      svg.dataset.top = String(m.top);
+      svg.dataset.bottom = String(m.bottom);
+    };
+
+    const show = (clientX: number) => {
+      const r = svg.getBoundingClientRect();
+      const px = clientX - r.left;
+      const n = chart.points.length;
+      let i = 0;
+      let best = Infinity;
+      for (let k = 0; k < n; k++) {
+        const d = Math.abs(geo.x(k) - px);
+        if (d < best) [best, i] = [d, k];
+      }
+      const p = chart.points[i]!;
+      const max = Number(svg.dataset.max);
+      const H = Number(svg.dataset.h);
+      const top = Number(svg.dataset.top);
+      const bottom = Number(svg.dataset.bottom);
+      const y = (v: number) => top + (1 - v / max) * (H - top - bottom);
+      const cross = svg.querySelector('[data-cross]')!;
+      cross.setAttribute('x1', String(geo.x(i)));
+      cross.setAttribute('x2', String(geo.x(i)));
+      cross.setAttribute('visibility', 'visible');
+      svg.querySelectorAll<SVGCircleElement>('[data-dot]').forEach((c) => {
+        c.setAttribute('cx', String(geo.x(i)));
+        c.setAttribute('cy', String(y(Number(p[c.dataset.dot!]))));
+        c.setAttribute('visibility', 'visible');
+      });
+      // Tooltip: value first, then the series name; built with textContent.
+      tip.replaceChildren();
+      const head = document.createElement('p');
+      head.className = 'mb-2 text-mist';
+      head.textContent = label(p.t, true);
+      tip.append(head);
+      for (const s of chart.series.filter((s) => on.has(s.key))) {
+        const row = document.createElement('p');
+        row.className = 'flex items-center gap-2 py-0.5';
+        const key = document.createElement('span');
+        key.className = 'h-0.5 w-3 shrink-0 rounded-full';
+        key.style.background = s.color;
+        const v = document.createElement('strong');
+        v.className = 'w-8 text-right tabular-nums text-cream';
+        v.textContent = String(p[s.key]);
+        const name = document.createElement('span');
+        name.className = 'text-mist';
+        name.textContent = s.label;
+        row.append(key, v, name);
+        tip.append(row);
+      }
+      tip.classList.remove('hidden');
+      const tx = geo.x(i) + 14 + tip.offsetWidth > plot.clientWidth ? geo.x(i) - tip.offsetWidth - 14 : geo.x(i) + 14;
+      tip.style.transform = `translate(${Math.max(0, tx)}px, 8px)`;
+    };
+    const hide = () => {
+      tip.classList.add('hidden');
+      svg.querySelectorAll('[data-cross],[data-dot]').forEach((e) => e.setAttribute('visibility', 'hidden'));
+    };
+    svg.addEventListener('pointermove', (e) => show(e.clientX));
+    svg.addEventListener('pointerleave', hide);
+
+    root.querySelectorAll<HTMLButtonElement>('[data-series]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const k = b.dataset.series!;
+        if (on.has(k) && on.size === 1) return; // at least one line stays on
+        on.has(k) ? on.delete(k) : on.add(k);
+        b.setAttribute('aria-pressed', String(on.has(k)));
+        draw();
+        filterList();
+      }),
+    );
+    // Activity list: a row shows when any of its categories is switched on in the legend.
+    const list = document.querySelector<HTMLElement>('[data-activity]');
+    const filterList = () => {
+      if (!list) return;
+      let shown = 0;
+      list.querySelectorAll<HTMLTableRowElement>('tr[data-cats]').forEach((tr) => {
+        const show = tr.dataset.cats!.split(' ').some((c) => on.has(c));
+        tr.hidden = !show;
+        if (show) shown++;
+      });
+      list.querySelector('[data-activity-empty]')?.classList.toggle('hidden', shown > 0);
+      const count = list.querySelector('[data-activity-count]');
+      if (count) count.textContent = `${shown} ${shown === 1 ? 'linha' : 'linhas'}`;
+    };
+    new ResizeObserver(draw).observe(svg);
+    draw();
+    filterList();
+  }
+</script>

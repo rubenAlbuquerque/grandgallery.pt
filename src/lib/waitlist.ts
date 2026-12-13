@@ -1,13 +1,13 @@
 import type { AstroCookies } from 'astro';
-import { and, count, eq, gt, isNull, sql } from 'drizzle-orm';
-import { getDb } from './db/client';
+import { and, count, eq, gt, isNull, lt, or, sql } from 'drizzle-orm';
+import { allRows, getDb, isUniqueViolation } from './db/client';
 import { tokens, waitlistEntries, auditLog, passwords } from './db/schema';
-import { isSessionCode, randomToken, refCode, seal, sessionCode, sha256, unseal } from './crypto';
+import { isSessionCode, passwordPepper, randomToken, refCode, seal, sessionCode, sha256, unseal } from './crypto';
 import { site } from '@/config/site';
 import { path, type Locale } from '@/i18n';
 import { sendConfirmEmail, sendMagicLinkEmail, sendMovedUpEmail, sendNewPasswordEmail, sendWelcomeEmail, siteUrl } from './email';
-import { generatePassword, hashPassword, verifyPassword } from './password';
-import { qrPng } from './qr';
+import { generatePassword, hashPassword, needsRehash, verifyPassword } from './password';
+import { qrTable } from './qr';
 
 export const CONSENT_VERSION = '2026-12-v3'; // v3: phone required, promoter's Instagram, promoter free ticket
 export type Entry = typeof waitlistEntries.$inferSelect;
@@ -243,10 +243,9 @@ export async function join(input: JoinInput): Promise<JoinResult> {
           .returning()
       )[0];
     } catch (err) {
-      const msg = String((err as Error)?.message ?? err);
-      if (msg.includes('waitlist_email_uq')) return join(input); // raced with a parallel submit
-      // ref code or client code collision → retry (the database draws a new client code)
-      if (!msg.includes('waitlist_ref_code_uq') && !msg.includes('waitlist_client_code_uq')) throw err;
+      if (isUniqueViolation(err, 'waitlist_entries.email')) return join(input); // raced with a parallel submit
+      // ref code or client code collision → retry (both are drawn again on the next insert)
+      if (!isUniqueViolation(err, 'waitlist_entries.ref_code') && !isUniqueViolation(err, 'waitlist_entries.client_code')) throw err;
     }
   }
   if (!created) throw new Error('Could not allocate a referral code');
@@ -330,14 +329,17 @@ export async function confirm(token: string | null): Promise<ConfirmResult> {
 
 /** Draws a new password for this entry and stores its hash (replacing any old one). Returns the password itself. */
 async function setNewPassword(entryId: string): Promise<string> {
-  const db = await getDb();
   const password = generatePassword();
-  const hash = await hashPassword(password);
+  await storePasswordHash(entryId, hashPassword(password, passwordPepper()));
+  return password;
+}
+
+async function storePasswordHash(entryId: string, hash: string) {
+  const db = await getDb();
   await db
     .insert(passwords)
     .values({ entryId, hash })
     .onConflictDoUpdate({ target: passwords.entryId, set: { hash, updatedAt: new Date() } });
-  return password;
 }
 
 /** First confirmation: a new password, then the welcome email with it, the personal code, the QR and the discount. */
@@ -353,7 +355,7 @@ async function sendWelcome(entry: Entry) {
     pos: (await positionOf(entry.id))?.position ?? 0,
     password,
     code: formatClientCode(entry.clientCode),
-    qrPng: await qrPng(clientQrUrl(entry)),
+    qrHtml: qrTable(clientQrUrl(entry)),
     meUrl: await emailLoginUrl(entry.id),
     unsubscribeUrl: unsubscribeUrl(entry.id),
     promoter: !entry.wantsPromoter ? undefined : PROMOTER_APPROVAL && !entry.promoterStatus ? 'pending' : isPromoter(entry) ? 'ready' : undefined,
@@ -375,8 +377,13 @@ export async function passwordLogin(emailNormalized: string, password: string): 
   const db = await getDb();
   const e = (await db.select().from(waitlistEntries).where(eq(waitlistEntries.email, emailNormalized)).limit(1))[0];
   const stored = e ? (await db.select().from(passwords).where(eq(passwords.entryId, e.id)).limit(1))[0]?.hash : null;
-  const ok = await verifyPassword(password, stored);
-  return ok && e && e.status === 'confirmed' ? e : null;
+  const ok = await verifyPassword(password, stored, passwordPepper());
+  if (!ok || !e) return null;
+  // Legacy scrypt hash: rewrite it in the current format now that we have the password (see src/lib/password.ts).
+  if (needsRehash(stored)) {
+    await storePasswordHash(e.id, hashPassword(password, passwordPepper())).catch((err) => console.error('[password] rehash', err));
+  }
+  return e.status === 'confirmed' ? e : null;
 }
 
 /** "A friend joined through your link" — approved promoters only, at most one per day. */
@@ -392,7 +399,7 @@ async function notifyReferrer(referrerId: string) {
         eq(waitlistEntries.status, 'confirmed'),
         eq(waitlistEntries.wantsPromoter, true),
         promoterStatusOkSql(),
-        sql`(${waitlistEntries.lastMovedUpEmailAt} IS NULL OR ${waitlistEntries.lastMovedUpEmailAt} < ${dayAgo.toISOString()}::timestamptz)`,
+        or(isNull(waitlistEntries.lastMovedUpEmailAt), lt(waitlistEntries.lastMovedUpEmailAt, dayAgo)),
       ),
     )
     .returning();
@@ -405,32 +412,29 @@ async function notifyReferrer(referrerId: string) {
 
 /**
  * Position = order of confirmation, minus `referralBoost` places per confirmed, unflagged friend.
- * Computed on read so it is always consistent (fine for tens of thousands of rows).
+ * Computed on read so it is always consistent. Reads the confirmed entries twice (the list and the friend
+ * counts, grouped once), not once per entry: D1 bills rows read.
  */
 const RANKED = sql`
-  WITH c AS (
-    SELECT e.id,
-      row_number() OVER (ORDER BY e.confirmed_at, e.id) AS base,
-      (SELECT count(*) FROM waitlist_entries r WHERE r.referred_by = e.id AND r.status = 'confirmed' AND r.flagged = false) AS refs
-    FROM waitlist_entries e WHERE e.status = 'confirmed'
+  WITH f AS (
+    SELECT referred_by AS id, count(*) AS refs FROM waitlist_entries
+    WHERE referred_by IS NOT NULL AND status = 'confirmed' AND flagged = 0 GROUP BY referred_by
+  ),
+  c AS (
+    SELECT e.id, row_number() OVER (ORDER BY e.confirmed_at, e.id) AS base, coalesce(f.refs, 0) AS refs
+    FROM waitlist_entries e LEFT JOIN f ON f.id = e.id WHERE e.status = 'confirmed'
   )
   SELECT id, refs, row_number() OVER (ORDER BY base - refs * ${site.referralBoost}, base) AS position, count(*) OVER () AS total FROM c`;
 
-type RankRow = { id: string; refs: number | string; position: number | string; total: number | string };
-
-async function rows<T>(query: ReturnType<typeof sql>): Promise<T[]> {
-  const db = await getDb();
-  const res = (await db.execute(query)) as unknown as { rows?: T[] } | T[];
-  return Array.isArray(res) ? res : (res.rows ?? []);
-}
+type RankRow = { id: string; refs: number; position: number; total: number };
 
 export async function positionOf(entryId: string): Promise<{ position: number; total: number } | null> {
-  const r = (await rows<RankRow>(sql`SELECT * FROM (${RANKED}) ranked WHERE id = ${entryId}`))[0];
+  const r = (await allRows<RankRow>(sql`SELECT * FROM (${RANKED}) WHERE id = ${entryId}`))[0];
   return r ? { position: Number(r.position), total: Number(r.total) } : null;
 }
 
 export async function allPositions(): Promise<Map<string, { position: number; refs: number }>> {
-  const list = await rows<RankRow>(RANKED);
+  const list = await allRows<RankRow>(RANKED);
   return new Map(list.map((r) => [r.id, { position: Number(r.position), refs: Number(r.refs) }]));
 }
 

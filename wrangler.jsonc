@@ -1,0 +1,32 @@
+// Cloudflare Worker of the site (free plan). Setup and deploy: docs/cloudflare.md.
+// Secrets (SESSION_SECRET, PASSWORD_PEPPER, RESEND_API_KEY…) are NOT here: they are set in the Cloudflare dashboard
+// (or `npx wrangler secret put NAME`). Locally they come from .env.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "grandgallery",
+  "main": "./src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  // node:crypto (HMAC, scrypt for old password hashes) and process.env.
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "grandgallery",
+      // Set after `npx wrangler d1 create grandgallery --location weur` (docs/cloudflare.md). Not needed locally.
+      "database_id": "40b25041-a954-4394-b70b-973c7cf115ad",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Hourly Google Sheets rewrite (src/worker.ts). Off while SHEETS_AUTO_SYNC = false in src/lib/sheets.ts.
+  "triggers": { "crons": ["0 * * * *"] },
+  // Public values, built into the pages at build time (Astro reads them from here). Locally, .env overrides them,
+  // which is why production is built by Cloudflare from GitHub (no .env there) and never from a local folder.
+  "vars": {
+    // Uncomment and fill in when used (all public, never secrets):
+    // "PUBLIC_TURNSTILE_SITE_KEY": "0x4AAAA…",
+    // "PUBLIC_PLAUSIBLE_DOMAIN": "grandgallery.pt",
+    // "PUBLIC_GA_ID": "G-XXXXXXXXXX",
+    "PUBLIC_SITE_URL": "https://grandgallery.pt"
+  }
+}

@@ -3,7 +3,7 @@ import { site as config } from '@/config/site';
 
 /**
  * robots.txt, built per deploy. On the real domain: open to search and AI crawlers.
- * On a temporary address (*.netlify.app, previews): everything blocked, so it never competes with the real site.
+ * On a temporary address (*.workers.dev, previews): everything blocked, so it never competes with the real site.
  * Private pages (/me, /admin, /unsubscribed) are not blocked on purpose: they carry "noindex",
  * and crawlers must be able to read it.
  */

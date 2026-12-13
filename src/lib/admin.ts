@@ -3,7 +3,7 @@ import { ADMIN_EMAIL } from 'astro:env/server';
 import { isSessionCode, seal, sessionCode, unseal } from './crypto';
 import { getDb } from './db/client';
 import { auditLog } from './db/schema';
-import { sendMail, siteUrl } from './email';
+import { sendAdminLoginEmail, siteUrl } from './email';
 import { issueToken } from './waitlist';
 
 export const ADMIN_COOKIE = 'gg_admin';
@@ -37,12 +37,7 @@ export function adminPath(ctx: APIContext | AstroGlobal, p: string): string {
 export async function sendAdminLoginLink() {
   const token = await issueToken('admin_login', null);
   const url = siteUrl(`/api/admin/verify?token=${token}`);
-  await sendMail({
-    to: adminEmail(),
-    subject: 'Grand Gallery - admin login',
-    text: `Login link (valid 15 minutes, single use):\n${url}\n\nIf you didn't request this, ignore it.`,
-    html: `<p>Login link (valid 15 minutes, single use):</p><p><a href="${url}">Open admin</a></p><p>If you didn't request this, ignore it.</p>`,
-  });
+  await sendAdminLoginEmail(adminEmail(), url);
 }
 
 export async function audit(action: string, detail?: string) {

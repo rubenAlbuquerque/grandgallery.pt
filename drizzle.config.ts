@@ -1,14 +1,14 @@
 import { defineConfig } from 'drizzle-kit';
 
+/**
+ * Migrations for Cloudflare D1 (SQLite). After changing src/lib/db/schema.ts:
+ *   npx drizzle-kit generate --name <what changed>   → a new file in ./migrations
+ *   pnpm db:migrate:local                            → applies it to the local D1 (astro dev)
+ *   pnpm db:migrate:remote                           → applies it to the production D1 (before deploying the code)
+ * Wrangler records the applied files in the d1_migrations table, so each runs once.
+ */
 export default defineConfig({
-  dialect: 'postgresql',
+  dialect: 'sqlite',
   schema: './src/lib/db/schema.ts',
-  // Netlify applies the migrations in this folder on every deploy (Netlify Database).
-  out: './netlify/database/migrations',
-  // Netlify needs each new migration numbered above the last applied one (0001…0007 exist): timestamps.
-  migrations: { prefix: 'timestamp' },
-  dbCredentials: {
-    // Only for `drizzle-kit studio` / `migrate` against a remote database (see README).
-    url: process.env.DATABASE_URL ?? process.env.NETLIFY_DB_URL ?? process.env.NETLIFY_DATABASE_URL ?? '',
-  },
+  out: './migrations',
 });

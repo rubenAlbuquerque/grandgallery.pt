@@ -1,16 +1,28 @@
 ---
+/**
+ * Admin shell: top bar (brand, sections, site link, log out) and a page header (title, description, actions).
+ * Pages pass `active` so the current section is marked, and fill the "actions" slot with their buttons.
+ */
 import '@/styles/global.css';
 import { adminPath } from '@/lib/admin';
 
 interface Props {
   title: string;
   authed?: boolean;
+  active?: 'overview' | 'waitlist' | 'promoters';
+  /** One line under the title. */
+  description?: string;
 }
-const { title, authed = false } = Astro.props;
+const { title, authed = false, active, description } = Astro.props;
 // Admin pages live under the admin's temporary session code: /<code>/admin…
 const home = adminPath(Astro, '/admin');
 Astro.response.headers.set('cache-control', 'private, no-store');
 Astro.response.headers.set('x-robots-tag', 'noindex, nofollow');
+const nav = [
+  { key: 'overview', label: 'Visão geral', href: home },
+  { key: 'waitlist', label: 'Waitlist', href: `${home}/waitlist` },
+  { key: 'promoters', label: 'Promotores', href: `${home}/promoters` },
+];
 ---
 
 <!doctype html>
@@ -22,26 +34,153 @@ Astro.response.headers.set('x-robots-tag', 'noindex, nofollow');
     <title>{title} · Admin · Grand Gallery</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
-  <body class="min-h-screen bg-ink text-cream">
-    <header class="border-b border-line">
-      <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-8">
-        <a href={home} class="font-display text-lg tracking-[0.06em]">GRAND GALLERY <span class="label ml-2 text-xs text-accent-fg">admin</span></a>
+  <body class="min-h-screen bg-ink text-cream antialiased">
+    <header class="sticky top-0 z-40 border-b border-line bg-ink/90 backdrop-blur">
+      <div class="mx-auto flex h-16 max-w-[1440px] items-center gap-6 px-4 sm:px-8">
+        <a href={home} class="flex items-center gap-3">
+          <span class="font-display text-lg tracking-[0.06em]">GRAND GALLERY</span>
+          <span class="rounded-md border border-line bg-ink-2 px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-gold">Admin</span>
+        </a>
         {
           authed && (
-            <nav class="flex items-center gap-4 text-sm">
-              <a href={home} class="text-mist hover:text-cream">Visão geral</a>
-              <a href={`${home}/waitlist`} class="text-mist hover:text-cream">Waitlist</a>
-              <a href={`${home}/promoters`} class="text-mist hover:text-cream">Promotores</a>
-              <form method="post" action="/api/admin/logout">
-                <button class="text-mist hover:text-cream">Sair</button>
-              </form>
-            </nav>
+            <>
+              <nav class="flex h-full items-stretch gap-1 overflow-x-auto text-sm" aria-label="Admin">
+                {nav.map((x) => (
+                  <a
+                    href={x.href}
+                    aria-current={x.key === active ? 'page' : undefined}
+                    class:list={[
+                      'flex items-center whitespace-nowrap border-b-2 px-3 transition',
+                      x.key === active ? 'border-accent font-semibold text-cream' : 'border-transparent text-mist hover:text-cream',
+                    ]}
+                  >
+                    {x.label}
+                  </a>
+                ))}
+              </nav>
+              <div class="ml-auto flex items-center gap-2 text-sm">
+                <a href="/" target="_blank" rel="noopener" class="hidden rounded-lg px-3 py-2 text-mist hover:bg-ink-2 hover:text-cream sm:block">Ver site ↗</a>
+                <form method="post" action="/api/admin/logout">
+                  <button class="rounded-lg border border-line px-3 py-2 text-mist hover:border-mist/40 hover:text-cream">Sair</button>
+                </form>
+              </div>
+            </>
           )
         }
       </div>
     </header>
-    <main class="mx-auto max-w-7xl px-4 py-10 sm:px-8">
+    <main class="mx-auto max-w-[1440px] px-4 py-8 sm:px-8 sm:py-10">
+      {
+        authed && (
+          <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h1 class="font-display text-3xl tracking-tight sm:text-4xl">{title}</h1>
+              {description && <p class="mt-1.5 max-w-3xl text-sm text-mist">{description}</p>}
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <slot name="actions" />
+            </div>
+          </div>
+        )
+      }
       <slot />
     </main>
   </body>
 </html>
+
+<style is:global>
+  /* Shared admin pieces */
+  .adm-card {
+    border: 1px solid var(--color-line);
+    background: var(--color-ink-2);
+    border-radius: 1rem;
+  }
+  .adm-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0 1rem;
+    border-radius: 0.6rem;
+    border: 1px solid var(--color-line);
+    background: var(--color-ink-2);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-cream);
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .adm-btn:hover {
+    border-color: color-mix(in oklab, var(--color-cream) 35%, transparent);
+  }
+  .adm-btn-primary {
+    background: var(--color-cream);
+    border-color: var(--color-cream);
+    color: var(--color-ink);
+  }
+  .adm-btn-primary:hover {
+    background: #fff;
+  }
+  .adm-input {
+    min-height: 2.5rem;
+    width: 100%;
+    border-radius: 0.6rem;
+    border: 1px solid var(--color-line);
+    background: var(--color-ink);
+    padding: 0 0.85rem;
+    font-size: 0.875rem;
+    color: var(--color-cream);
+  }
+  .adm-input:focus {
+    outline: 2px solid color-mix(in oklab, var(--color-gold) 60%, transparent);
+    outline-offset: 1px;
+  }
+  .adm-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-mist);
+  }
+  .adm-table th {
+    padding: 0.75rem 1rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-mist);
+    white-space: nowrap;
+    background: var(--color-ink-2);
+    border-bottom: 1px solid var(--color-line);
+  }
+  .adm-table td {
+    padding: 0.8rem 1rem;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--color-line);
+    vertical-align: middle;
+  }
+  .adm-table tbody tr:hover td {
+    background: color-mix(in oklab, var(--color-ink-3) 60%, transparent);
+  }
+  .adm-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border-radius: 999px;
+    padding: 0.15rem 0.6rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    border: 1px solid var(--color-line);
+    color: var(--color-mist);
+  }
+  .adm-badge::before {
+    content: '';
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 999px;
+    background: currentColor;
+  }
+  .adm-badge-ok { color: #5fd08a; border-color: rgb(95 208 138 / 0.35); background: rgb(95 208 138 / 0.08); }
+  .adm-badge-wait { color: #e0b252; border-color: rgb(224 178 82 / 0.35); background: rgb(224 178 82 / 0.08); }
+  .adm-badge-off { color: #a39a8c; }
+  .adm-badge-bad { color: #ff8f8f; border-color: rgb(255 143 143 / 0.35); background: rgb(255 143 143 / 0.08); }
+</style>

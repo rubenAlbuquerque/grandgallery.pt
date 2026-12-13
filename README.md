@@ -5,20 +5,21 @@ Especificação completa: [docs/PROMPT.md](docs/PROMPT.md). Este repositório im
 
 ## Stack
 
-Astro 5 · TypeScript · Tailwind 4 · React (só no formulário) · GSAP + Lenis · Netlify (Functions) · Postgres (Neon / Netlify DB) com Drizzle · Resend · Cloudflare Turnstile · Plausible.
+Astro 7 · TypeScript · Tailwind 4 · React (só no formulário) · GSAP + Lenis · Cloudflare Workers (plano grátis) · D1 (SQLite) com Drizzle · Resend · Cloudflare Turnstile · Plausible.
 
 ## Correr localmente (WSL / Linux / macOS)
 
 ```bash
 pnpm install
-pnpm dev            # http://localhost:4321
+pnpm db:migrate:local   # cria a base local; repete depois de cada migração nova (pasta migrations/)
+pnpm dev                # http://localhost:4321, no motor da Cloudflare
 ```
 
-Não precisas de configurar nada para desenvolver:
-- **Base de dados:** sem `DATABASE_URL`, usa um Postgres embutido (PGlite) em `./.data` e aplica as migrações sozinho **quando o servidor arranca**. Depois de chegar uma migração nova (pasta `netlify/database/migrations/`), **reinicia o `pnpm dev`**. Se não o fizeres, aparece `column "…" does not exist`. Para recomeçar do zero: `rm -rf .data`.
-  - Nunca corras dois servidores sobre a mesma pasta `.data` (o PGlite só aceita um processo). Para um segundo servidor ou para testes: `PGLITE_DIR=/tmp/gg-test pnpm dev --port 4399`.
-  - Se o teu `.env` tiver `SHEETS_WEBHOOK_URL`, as inscrições locais vão para essa folha. Para testar sem isso: `SHEETS_WEBHOOK_URL= SHEETS_SECRET= pnpm dev`.
-- **Emails:** sem `RESEND_API_KEY`, os emails (com os links de confirmação e de login) são impressos no terminal.
+Não precisas de configurar mais nada para desenvolver (detalhes em [docs/cloudflare.md](docs/cloudflare.md)):
+- **Base de dados:** uma D1 local em `.wrangler/state`. Para recomeçar do zero: `rm -rf .wrangler/state && pnpm db:migrate:local`.
+  - Se aparecer `no such table` ou `no such column`, falta correr `pnpm db:migrate:local`.
+  - O Worker lê as variáveis do `.env`, não da linha de comando. Se o teu `.env` tiver `SHEETS_WEBHOOK_URL`, as inscrições locais vão para essa folha.
+- **Emails:** sem `RESEND_API_KEY` no `.env`, os emails (com os links de confirmação e de login) são impressos no terminal. Com a chave, são enviados de verdade.
 - **Turnstile:** sem chaves, usa as chaves de teste da Cloudflare, que passam sempre.
 
 Para testar o admin localmente: abre `/login` (botão **Log in** no canto superior direito), escreve o `ADMIN_EMAIL` e copia o link que aparece no terminal.
@@ -53,15 +54,17 @@ Para testar o admin localmente: abre `/login` (botão **Log in** no canto superi
 | Comando | O que faz |
 |---|---|
 | `pnpm dev` | Servidor de desenvolvimento |
-| `pnpm build` | Build de produção (Netlify) |
+| `pnpm build` | Build de produção (a publicação é feita pela Cloudflare a partir do GitHub: [docs/cloudflare.md](docs/cloudflare.md)) |
+| `pnpm preview` | Build + `wrangler dev`, para ver a build localmente |
 | `pnpm check` | Verificação de tipos |
 | `pnpm test` | Testes unitários (normalização de emails, i18n, vocabulário proibido) |
 | `bash scripts/smoke.sh` | Teste ponta-a-ponta da waitlist, referral, Story, admin e unsubscribe (com o servidor arrancado como diz o topo do script: limites de tentativas ligados, sem envio de emails) |
 | `node scripts/screens.mjs` | Screenshots de todas as secções (desktop e mobile) com Playwright |
 | `pnpm media` | Regera os recortes do logo e as imagens otimizadas a partir de `images/` |
-| `pnpm db:generate` | Gera uma migração em `netlify/database/migrations/` depois de mudares `src/lib/db/schema.ts`. O Netlify aplica-a no deploy seguinte |
-| `npx netlify db status` | Migrações já aplicadas e pendentes na base de produção |
-| `npx netlify db connect` | Consola SQL na base de produção (`--query "SELECT …"` para uma só consulta) |
+| `pnpm db:generate` | Gera uma migração em `migrations/` depois de mudares `src/lib/db/schema.ts` |
+| `pnpm db:migrate:local` / `pnpm db:migrate:remote` | Aplica as migrações à base local / de produção |
+| `npx wrangler d1 execute DB --remote --command "SELECT …"` | Consulta à base de produção |
+| `pnpm db:import-from-postgres` | Cópia única dos dados do Postgres do Netlify para a D1 (dia da mudança) |
 
 ## Promotores
 
@@ -70,22 +73,11 @@ Para testar o admin localmente: abre `/login` (botão **Log in** no canto superi
 - **Rejeitar** não envia nada, e a pessoa não aparece no ranking.
 - Área de promotores: `/promoters` · `/pt/promoters`. É privada: só promotores aprovados e o admin. Tem o ranking ao vivo (nome abreviado, "Ana S."), prémios, comissões e o kit.
 
-## Pôr em produção (Netlify + grandgallery.pt)
+## Pôr em produção (Cloudflare + grandgallery.pt)
 
-> **Migrações:** o Netlify aplica sozinho, em cada deploy, as migrações novas de `netlify/database/migrations/`. Uma migração já aplicada não pode ser editada nem apagada: qualquer mudança ao esquema é uma migração nova (`pnpm db:generate`, que as numera com timestamp).
+O site corre num Cloudflare Worker (plano grátis) com a base de dados D1. A configuração, os segredos, a publicação a partir do GitHub e a mudança a partir do Netlify estão em **[docs/cloudflare.md](docs/cloudflare.md)**.
 
-1. Cria um repositório Git com este projeto e liga-o na Netlify (**Add new site → Import from Git**). O `netlify.toml` já define o build.
-2. **Base de dados (Netlify Database):** não há nada a ativar. Como o `package.json` inclui `@netlify/database`, o primeiro deploy cria a base e o Netlify passa `NETLIFY_DB_URL` às funções. A app liga-se com `@netlify/database` ([src/lib/db/connect.ts](src/lib/db/connect.ts)). Para usar outra base Postgres (Neon), define `DATABASE_URL`, que tem prioridade.
-3. **Variáveis de ambiente** na Netlify (ver `.env.example`):
-   - `SESSION_SECRET`: gera com `openssl rand -hex 32`
-   - `PUBLIC_SITE_URL=https://grandgallery.pt`
-   - `ADMIN_EMAIL=info@grandgallery.pt`
-   - `RESEND_API_KEY` e `EMAIL_FROM`: antes, verifica o domínio no Resend (SPF, DKIM e DMARC no DNS do grandgallery.pt)
-   - `PUBLIC_TURNSTILE_SITE_KEY` e `TURNSTILE_SECRET_KEY`: cria um widget em Cloudflare → Turnstile para `grandgallery.pt`
-   - `PUBLIC_PLAUSIBLE_DOMAIN=grandgallery.pt` (opcional)
-   - `SHEETS_WEBHOOK_URL` e `SHEETS_SECRET` (opcional): cópia de todas as inscrições num Google Sheet (com a coluna "Email confirmado"), em tempo real e com reescrita horária. Configuração em [scripts/google-sheets/README.md](scripts/google-sheets/README.md)
-4. **Domínio:** em Netlify → Domain management, adiciona `grandgallery.pt` e aponta o DNS.
-5. Em produção, o site **recusa arrancar as funções** se faltar a base de dados, o `SESSION_SECRET`, o Resend ou o Turnstile. Isto é de propósito: evita lançar com dados de teste.
+Em produção, sem `SESSION_SECRET`, `PASSWORD_PEPPER` ou `RESEND_API_KEY`, os pedidos que precisam deles (login, inscrição, emails) **dão erro** em vez de usar valores de teste. É de propósito.
 
 ## Editar conteúdos (até existir o CMS, na Fase 2)
 
@@ -102,7 +94,7 @@ Para testar o admin localmente: abre `/login` (botão **Log in** no canto superi
 - **`/w/<código>`:** guarda o código do promotor durante 30 dias e abre `/waitlist`.
 - **Páginas pessoais** (sessão por cookie, login por magic link em `/login`):
   - cliente: `/cliente/<client_code>`, com o QR;
-  - promotor: `/promotor/<ref_code>`, com o link, o termómetro, os ganhos e a imagem para Instagram Story (`/api/story.png`).
+  - promotor: `/promotor/<ref_code>`, com o link, o termómetro, os ganhos e a imagem para Instagram Story (desenhada no browser, `src/scripts/story.ts`).
 - **Vendas e comissões:** a Fase 3 liga as vendas do Shotgun (tabela `ticket_sales`). Por agora os promotores veem 0 bilhetes.
 - **Admin (`/admin`):** só `ADMIN_EMAIL` recebe o link de login (válido 15 minutos e de uso único). Tem KPIs, origem/zona/capítulo/idade, top promotores, tabela com filtros e exportação CSV. As ações ficam no `audit_log`.
 
@@ -117,7 +109,7 @@ src/
   scripts/site.ts        Lenis, transições entre secções, scrollspy, menu, idioma, contagem, analytics
   lib/                   db, waitlist, email, crypto, admin, rate-limit, turnstile
   pages/                 rotas (EN em /, PT em /pt) + /api/*
-netlify/database/migrations/  migrações SQL (aplicadas pelo Netlify em cada deploy)
+migrations/              migrações SQL da base D1 (pnpm db:migrate:local / :remote)
 scripts/                 media, smoke test, screenshots
 images/                  originais usados pelo `pnpm media` (colagem do logo, fotos do Assalto ao Carnaval)
 docs/                    especificação (PROMPT.md), TODO, planos de SEO e Google Sheets, media a produzir

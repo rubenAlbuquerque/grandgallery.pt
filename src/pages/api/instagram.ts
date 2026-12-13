@@ -9,7 +9,7 @@ export const prerender = false;
  *
  * Off by default: without INSTAGRAM_TOKEN it answers 404 and the site shows the static screenshot.
  * To turn it on: convert the account to Business/Creator, create a Meta app with "Instagram API with
- * Instagram Login", generate a long-lived access token and set it as INSTAGRAM_TOKEN in Netlify
+ * Instagram Login", generate a long-lived access token and set it as the INSTAGRAM_TOKEN secret in Cloudflare
  * (never in the code). Long-lived tokens last 60 days and must be refreshed.
  *
  * The post list is fetched server-side and cached; the browser only loads the images from Instagram's CDN

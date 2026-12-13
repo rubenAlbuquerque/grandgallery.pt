@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
-# End-to-end smoke test of the waitlist, referral, story image, admin and unsubscribe flows.
-# 1) rm -rf .data && RATE_LIMIT_IN_DEV=1 GMAIL_USER= RESEND_API_KEY= SHEETS_WEBHOOK_URL= pnpm dev > /tmp/gg-dev.log 2>&1
-#    (rate limits on, as in production; no email sender, so dev prints emails to that log; no Sheets writes)
-# 2) bash scripts/smoke.sh
+# End-to-end smoke test of the waitlist, referral, story position, admin and unsubscribe flows.
+# NOTE: written for older routes (/pt/me, /admin without the session code, admin = info@grandgallery.pt, promoters
+# without approval): several checks fail on the current site and need updating.
+# 1) A fresh local D1 in its own folder, then the dev server with no email sender (dev prints the emails to the
+#    log) and no Sheets writes. The Worker reads its variables from .env, not from the shell: for the rate-limit
+#    check put RATE_LIMIT_IN_DEV=1 in .env, and make sure .env has no RESEND_API_KEY (or real emails are sent).
+#      export CF_STATE_DIR=/tmp/gg-smoke
+#      rm -rf $CF_STATE_DIR && pnpm wrangler d1 migrations apply DB --local --persist-to $CF_STATE_DIR
+#      pnpm dev --port 4399 > /tmp/gg-dev.log 2>&1
+# 2) BASE=http://localhost:4399 bash scripts/smoke.sh
 set -u
 B=${BASE:-http://localhost:4321}
 LOG=${LOG:-/tmp/gg-dev.log}
@@ -14,10 +20,11 @@ ko() { echo "FAIL $1"; fail=$((fail+1)); }
 for i in $(seq 1 60); do curl -sf -o /dev/null $B/ && break; sleep 1; done
 
 join() { # email ip [ref]
-  curl -s -o /dev/null -w '%{http_code}' -X POST $B/api/waitlist/join -H 'content-type: application/json' -H "origin: $B" -H "x-nf-client-connection-ip: $2" \
+  curl -s -o /dev/null -w '%{http_code}' -X POST $B/api/waitlist/join -H 'content-type: application/json' -H "origin: $B" -H "cf-connecting-ip: $2" \
     -d "{\"name\":\"Test ${1%%@*}\",\"email\":\"$1\",\"zone\":\"lisboa\",\"ageRange\":\"26-29\",\"favoriteChapter\":\"assalto-ao-carnaval\",\"consent\":true,\"ageConfirm\":true,\"marketing\":true,\"locale\":\"pt\",\"ref\":\"${3:-}\",\"utm\":{\"source\":\"instagram\"},\"turnstileToken\":\"XXXX.DUMMY.TOKEN.XXXX\"}"
 }
-last_link() { grep -o "$B/api/$1?token=[A-Za-z0-9_-]*" $LOG | tail -1; }
+# Links in emails start with PUBLIC_SITE_URL, which may not be $B: keep the path, call it on $B.
+last_link() { grep -ao "https\?://[^/ ]*/api/$1?token=[A-Za-z0-9_-]*" $LOG | tail -1 | sed -E "s#^https?://[^/]+#$B#"; }
 confirm() { # cookiejar
   local link; link=$(last_link waitlist/confirm); curl -s -o /dev/null -c "$1" -b "$1" -w '%{redirect_url}' "$link"
 }
@@ -58,9 +65,9 @@ before=$(grep -c "\[mail\] to=" $LOG); join "x@mailinator.com" 10.0.4.4 >/dev/nu
 [ "$before" = "$after" ] && ok "disposable email silently dropped" || ko "disposable email"
 for i in $(seq 1 9); do c=$(join "rl$i.$S@example.com" 10.9.9.9); done; [ "$c" = 429 ] && ok "rate limit -> 429" || ko "rate limit ($c)"
 
-# story image
-ct=$(curl -s -b $J/a -o $J/story.png -w '%{content_type} %{size_download}' $B/api/story.png); [[ "$ct" == image/png* ]] && ok "story png ($ct)" || ko "story png ($ct)"
-c=$(curl -s -o /dev/null -w '%{http_code}' $B/api/story.png); [ "$c" = 404 ] && ok "story requires session" || ko "story without session ($c)"
+# story image (drawn in the browser): the endpoint only gives the position
+c=$(curl -s -b $J/a $B/api/me/position); [[ "$c" == *'"position"'* ]] && ok "story position ($c)" || ko "story position ($c)"
+c=$(curl -s -o /dev/null -w '%{http_code}' $B/api/me/position); [ "$c" = 404 ] && ok "story position requires session" || ko "story without session ($c)"
 
 # counter (hidden below minCounter)
 curl -s $B/api/waitlist/count | grep -q '"show":false' && ok "counter hidden below threshold" || ko "counter"
@@ -68,9 +75,9 @@ curl -s $B/api/waitlist/count | grep -q '"show":false' && ok "counter hidden bel
 # admin
 c=$(curl -s -o /dev/null -w '%{http_code}' $B/admin); [ "$c" = 302 ] && ok "admin redirects when logged out" || ko "admin logged out ($c)"
 c=$(curl -s -o /dev/null -w '%{http_code}' $B/api/admin/export.csv); [ "$c" = 401 ] && ok "export requires admin" || ko "export ($c)"
-sent_before=$(grep -c "^$B/api/admin/verify" $LOG)
+sent_before=$(grep -ac "/api/admin/verify?token=" $LOG)
 curl -s -o /dev/null -X POST -H "origin: $B" -H 'content-type: application/json' -d '{"email":"someone@else.com"}' $B/api/login/link
-[ "$(grep -c "^$B/api/admin/verify" $LOG)" = "$sent_before" ] && ok "no admin link for other emails" || ko "admin link leaked"
+[ "$(grep -ac "/api/admin/verify?token=" $LOG)" = "$sent_before" ] && ok "no admin link for other emails" || ko "admin link leaked"
 curl -s -o /dev/null -X POST -H "origin: $B" -H 'content-type: application/json' -d '{"email":"info@grandgallery.pt"}' $B/api/login/link
 link=$(last_link admin/verify); curl -s -o /dev/null -c $J/adm "$link"
 curl -s -b $J/adm $B/admin | grep -q "Visão geral" && ok "admin overview" || ko "admin overview"

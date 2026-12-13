@@ -3,6 +3,7 @@ import type { Dict } from '@/i18n/en';
 import { instagramUrl, normalizeInstagram } from '@/lib/instagram';
 import { site } from '@/config/site';
 import { buildPhone, countryOptions, DEFAULT_COUNTRY, DIAL } from '@/lib/phone';
+import { mailboxFor } from '@/lib/mailbox';
 
 type Props = {
   locale: 'en' | 'pt';
@@ -210,19 +211,66 @@ export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteK
   }
 
   if (state === 'done') {
+    const mailbox = sentTo ? mailboxFor(sentTo) : null;
+    const envelope = (cls: string) => (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={cls} aria-hidden="true">
+        <rect x="3" y="5" width="18" height="14" rx="2.5" />
+        <path d="m3.5 7 8.5 6 8.5-6" />
+      </svg>
+    );
     return (
-      <div ref={doneRef} tabIndex={-1} role="status" className="rounded-[2rem] border border-line bg-ink-2/80 p-8 text-center outline-none sm:p-12">
-        <div className="mx-auto mb-6 grid h-16 w-16 place-items-center rounded-full bg-accent text-2xl text-on-accent" aria-hidden="true">✓</div>
-        <h3 className="display text-4xl sm:text-5xl">{t.done.title}</h3>
+      <div ref={doneRef} tabIndex={-1} role="status" className="rounded-[2rem] border border-line bg-ink-2/80 p-7 text-center outline-none backdrop-blur-xl sm:p-10">
+        <div className="relative mx-auto mb-6 grid h-16 w-16 place-items-center rounded-full border border-gold/40 bg-gold/10 text-gold" aria-hidden="true">
+          {envelope('h-7 w-7')}
+          <span className="absolute -right-0.5 -top-0.5 h-3.5 w-3.5 rounded-full bg-accent ring-4 ring-ink-2" />
+        </div>
+        <p className="label text-xs text-gold">{t.done.step}</p>
+        <h3 className="display mt-3 text-4xl sm:text-5xl">{t.done.title}</h3>
         <p className="mx-auto mt-4 max-w-md text-mist">{t.done.text}</p>
-        <p className="mt-6 text-sm text-mist/70">{t.done.hint}</p>
+
         {sentTo && (
-          <p className="mt-2 text-sm text-mist/70">
-            {t.done.sentTo.split('{email}')[0]}
-            <span className="break-all font-semibold text-cream">{sentTo}</span>
-            {t.done.sentTo.split('{email}')[1]}
-          </p>
+          <div className="mx-auto mt-7 max-w-sm rounded-2xl border border-line bg-ink/60 px-4 py-3 text-sm">
+            <p className="text-xs text-mist/80">{t.done.sentTo.split('{email}')[0].trim()}</p>
+            <p className="mt-0.5 break-all font-semibold text-cream">{sentTo}</p>
+          </div>
         )}
+
+        {/* One tap to the inbox (Gmail, Outlook, …): on a phone it opens the app when installed. */}
+        {mailbox ? (
+          <div className="mx-auto mt-5 max-w-sm">
+            <a
+              href={mailbox.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => track('waitlist_open_mail', { app: mailbox.name })}
+              className="group flex min-h-[3.25rem] w-full items-center justify-center gap-3 rounded-full bg-cream px-6 text-[0.95rem] font-semibold text-ink shadow-[0_10px_30px_-12px_rgb(0_0_0/0.8)] transition hover:-translate-y-0.5 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+            >
+              {envelope('h-5 w-5')}
+              {t.done.openMail.replace('{app}', mailbox.name)}
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 opacity-60 transition group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true">
+                <path d="M7 17 17 7M9 7h8v8" />
+              </svg>
+            </a>
+            <p className="mt-2 text-xs text-mist/70">{t.done.openMailNote}</p>
+          </div>
+        ) : (
+          <p className="mt-5 text-sm text-mist">{t.done.otherApp}</p>
+        )}
+
+        <div className="mx-auto mt-7 max-w-sm space-y-1.5 border-t border-line pt-5 text-xs text-mist/80">
+          <p>{t.done.hint}</p>
+          <p>
+            {t.done.wrongEmail}{' '}
+            <button
+              type="button"
+              // A fresh page: the anti-bot check (Turnstile) is set up again with the empty form.
+              onClick={() => location.reload()}
+              className="font-semibold text-cream underline decoration-gold underline-offset-4 hover:text-gold"
+            >
+              {t.done.fixEmail}
+            </button>
+          </p>
+        </div>
       </div>
     );
   }
@@ -237,7 +285,11 @@ export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteK
   const err = (k: string) => (invalid[k] ? 'border-[#ff6b6b]' : '');
   const box = 'mt-0.5 h-5 w-5 shrink-0 accent-[var(--accent)]';
   return (
-    <form method="post" noValidate onSubmit={onSubmit} className="space-y-4 rounded-[2rem] border border-line bg-ink-2/70 p-6 backdrop-blur-xl sm:p-8" aria-describedby="wl-error">
+    <form method="post" noValidate onSubmit={onSubmit} className="space-y-4 rounded-[2rem] border border-line bg-ink-2/70 p-6 shadow-[0_30px_80px_-40px_rgb(0_0_0/0.9)] backdrop-blur-xl sm:p-8" aria-describedby="wl-error">
+      <div className="mb-2 border-b border-line pb-5">
+        <p className="display text-2xl text-cream sm:text-3xl">{f.heading}</p>
+        <p className="mt-1 text-sm text-mist">{f.headingSub}</p>
+      </div>
       <label className="block">
         <span className="mb-1.5 block text-sm text-mist">{f.name}</span>
         <input name="name" autoComplete="name" required maxLength={80} className={`field ${err('name')}`} aria-invalid={!!invalid.name} />
@@ -369,10 +421,18 @@ export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteK
       <div ref={ts.ref} className="min-h-0" />
 
       {/* The list's own perk, right before the button */}
-      <p className="text-center text-lg font-semibold text-cream sm:text-xl">
-        {t.discountForm.split('{pct}%')[0]}
-        <span className="text-accent-fg">{site.earlyAccessDiscountPct}%</span>
-        {t.discountForm.split('{pct}%')[1]}
+      <p className="flex items-center gap-3 rounded-2xl border border-gold/30 bg-gold/[0.07] px-4 py-3 text-sm font-semibold text-cream sm:text-base">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gold/15 text-gold" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-[1.1rem] w-[1.1rem]">
+            <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z" />
+            <circle cx="7.5" cy="7.5" r="1.5" />
+          </svg>
+        </span>
+        <span>
+          {t.discountForm.split('{pct}%')[0]}
+          <span className="text-accent-fg">{site.earlyAccessDiscountPct}%</span>
+          {t.discountForm.split('{pct}%')[1]}
+        </span>
       </p>
 
       <p id="wl-error" role="alert" className="min-h-[1.25rem] text-sm text-[#ff8f8f]">
@@ -382,6 +442,17 @@ export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteK
       <button type="submit" disabled={!ready || state === 'sending'} className="btn btn-primary w-full disabled:opacity-60">
         {state === 'sending' ? f.submitting : f.submit}
       </button>
+
+      <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-mist/80">
+        {f.trust.map((x) => (
+          <li key={x} className="flex items-center gap-1.5">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5 text-gold" aria-hidden="true">
+              <path d="m5 12 5 5L20 7" />
+            </svg>
+            {x}
+          </li>
+        ))}
+      </ul>
 
       {promoter && (
         <div id="promoter-conditions" className="space-y-4 border-t border-line pt-4 text-sm">

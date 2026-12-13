@@ -16,6 +16,7 @@ const { locale } = Astro.props;
 const l = dict(locale).login;
 const q = Astro.url.searchParams;
 const notice = q.has('expired') ? l.expired : q.has('already') ? l.already : null;
+const devMsg = import.meta.env.DEV ? q.get('dev') : null;
 // cache-control is set in src/pages/login.astro and src/pages/pt/login.astro
 ---
 
@@ -48,6 +49,23 @@ const notice = q.has('expired') ? l.expired : q.has('already') ? l.already : nul
         <p class="mt-3 hidden text-sm text-mist" role="status" data-forgot-sent>{l.sent}</p>
         <p class="mt-3 hidden text-sm text-[#ff8f8f]" role="alert" data-forgot-rate>{l.rate}</p>
       </div>
+
+      {
+        /* Local development only (pnpm dev): never rendered in a build. See src/pages/api/dev/login.ts. */
+        import.meta.env.DEV && (
+          <form method="post" action="/api/dev/login" class="mt-10 rounded-2xl border border-dashed border-gold/60 bg-ink-2/60 p-5">
+            <p class="text-sm font-semibold text-gold">Modo de desenvolvimento (só em localhost)</p>
+            <p class="mt-1 text-xs text-mist">
+              Entra como qualquer pessoa da base de dados local, sem password nem email: cliente, promotor ou o admin. Se a conta estiver por confirmar, fica confirmada.
+            </p>
+            {devMsg && <p class="mt-3 text-xs text-[#ff8f8f]" role="alert">{devMsg}</p>}
+            <div class="mt-3 flex gap-2">
+              <input name="email" type="email" required class="field !min-h-0 !py-2 text-sm" placeholder="email@…" />
+              <button class="btn btn-ghost shrink-0 !px-4 !py-2 text-xs" type="submit">Entrar</button>
+            </div>
+          </form>
+        )
+      }
 
       <p class="mt-10 text-sm text-mist">
         {l.notOnList} <a href={path(locale, '/waitlist')} class="text-cream underline decoration-gold underline-offset-4 hover:text-gold">{l.join}</a>

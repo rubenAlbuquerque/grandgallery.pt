@@ -1,11 +1,17 @@
 ---
+/**
+ * Admin waitlist: every signup, newest first. Status tabs with counts, search and filters, a wide table
+ * (one fact per column; scrolls sideways with the name fixed on the left), pagination, delete per person.
+ * "Sincronizar Google Sheets" is the only way the sheet is updated for now (src/lib/sheets.ts).
+ */
 import Admin from '@/layouts/Admin.astro';
-import { and, desc, eq, ilike, or, count, type SQL } from 'drizzle-orm';
+import { and, desc, eq, or, count, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 import { adminPageAccess } from '@/lib/login';
 import { getDb } from '@/lib/db/client';
 import { waitlistEntries } from '@/lib/db/schema';
 import { allPositions } from '@/lib/waitlist';
 import { sheetsEnabled } from '@/lib/sheets';
+import { instagramUrl } from '@/lib/instagram';
 export const prerender = false;
 // Only under the admin's own session code (/<code>/admin…); anyone else → /login.
 const denied = await adminPageAccess(Astro);
@@ -13,48 +19,75 @@ if (denied) return denied;
 
 const p = Astro.url.searchParams;
 const status = p.get('status') ?? '';
-const promoter = p.get('promoter') ?? '';
+const type = p.get('type') ?? '';
 const source = p.get('source') ?? '';
+const flaggedOnly = !!p.get('flagged');
 const search = (p.get('q') ?? '').trim();
 const page = Math.max(1, Number(p.get('page') ?? 1) || 1);
 const PER = 50;
 
-const where: SQL[] = [];
-if (['pending', 'confirmed', 'unsubscribed'].includes(status)) where.push(eq(waitlistEntries.status, status));
-if (promoter) where.push(eq(waitlistEntries.wantsPromoter, promoter === '1'));
-if (source) where.push(eq(waitlistEntries.utmSource, source));
-if (p.get('flagged')) where.push(eq(waitlistEntries.flagged, true));
+const sourceExpr = sql<string>`COALESCE(${waitlistEntries.utmSource}, CASE WHEN ${waitlistEntries.referredBy} IS NOT NULL THEN 'promotor' ELSE 'direto' END)`;
+// Everything but the status: the status tabs show their counts under the other filters.
+const base: SQL[] = [];
+if (type === 'promoter') base.push(eq(waitlistEntries.wantsPromoter, true));
+if (type === 'client') base.push(eq(waitlistEntries.wantsPromoter, false));
+if (source) base.push(sql`${sourceExpr} = ${source}`);
+if (flaggedOnly) base.push(eq(waitlistEntries.flagged, true));
 if (search) {
-  const like = `%${search.replace(/[%_]/g, '\\$&')}%`;
-  where.push(or(ilike(waitlistEntries.name, like), ilike(waitlistEntries.emailRaw, like), ilike(waitlistEntries.refCode, like))!);
+  // SQLite's LIKE ignores case for A–Z (not for accented letters); % and _ typed by the admin are literal.
+  const like = `%${search.replace(/[\\%_]/g, '\\$&')}%`;
+  const has = (col: SQLWrapper) => sql`${col} LIKE ${like} ESCAPE '\\'`;
+  base.push(or(has(waitlistEntries.name), has(waitlistEntries.emailRaw), has(waitlistEntries.refCode), has(waitlistEntries.phone), has(waitlistEntries.instagram))!);
 }
+const where = [...base];
+if (['pending', 'confirmed', 'unsubscribed'].includes(status)) where.push(eq(waitlistEntries.status, status));
 const cond = where.length ? and(...where) : undefined;
 
+// Written out in full: inside the subquery a bare "referred_by" would mean r.referred_by.
+const referrerName = sql<string | null>`(SELECT r.name FROM waitlist_entries r WHERE r.id = "waitlist_entries"."referred_by")`;
 const db = await getDb();
-const [rows, totalRow, positions] = await Promise.all([
-  db.select().from(waitlistEntries).where(cond).orderBy(desc(waitlistEntries.createdAt)).limit(PER).offset((page - 1) * PER),
+const [rows, totalRow, byStatus, sources, positions] = await Promise.all([
+  db
+    .select({ e: waitlistEntries, source: sourceExpr, referrer: referrerName })
+    .from(waitlistEntries)
+    .where(cond)
+    .orderBy(desc(waitlistEntries.createdAt))
+    .limit(PER)
+    .offset((page - 1) * PER),
   db.select({ n: count() }).from(waitlistEntries).where(cond),
+  db.select({ s: waitlistEntries.status, n: count() }).from(waitlistEntries).where(base.length ? and(...base) : undefined).groupBy(waitlistEntries.status),
+  db.selectDistinct({ s: sourceExpr }).from(waitlistEntries),
   allPositions(),
 ]);
 const total = Number(totalRow[0]?.n ?? 0);
 const pages = Math.max(1, Math.ceil(total / PER));
+const statusCount = (s: string) => Number(byStatus.find((x) => x.s === s)?.n ?? 0);
+const tabs = [
+  { k: '', label: 'Todos', n: byStatus.reduce((a, x) => a + Number(x.n), 0) },
+  { k: 'confirmed', label: 'Confirmados', n: statusCount('confirmed') },
+  { k: 'pending', label: 'Por confirmar', n: statusCount('pending') },
+  { k: 'unsubscribed', label: 'Saíram', n: statusCount('unsubscribed') },
+];
 const qs = (patch: Record<string, string | number>) => {
   const u = new URLSearchParams(p);
+  u.delete('sheets');
+  u.delete('deleted');
+  u.delete('n');
   for (const [k, v] of Object.entries(patch)) v === '' ? u.delete(k) : u.set(k, String(v));
   return `?${u}`;
 };
 const sheetsOn = sheetsEnabled();
-const sheetsMessages: Record<string, string> = {
-  ok: `Google Sheets sincronizado (${Number(p.get('n')) || 0} linhas).`,
-  error: 'A sincronização com o Google Sheets falhou. Vê os logs da função na Netlify; a sincronização horária volta a tentar.',
-  off: 'Google Sheets não configurado (SHEETS_WEBHOOK_URL / SHEETS_SECRET).',
+const sheetsMessages: Record<string, { text: string; error?: boolean }> = {
+  ok: { text: `Google Sheets atualizado: ${Number(p.get('n')) || 0} linhas copiadas da base de dados.` },
+  error: { text: 'A cópia para o Google Sheets falhou. Tenta outra vez; se repetir, vê os logs do Worker na Cloudflare.', error: true },
+  off: { text: 'Google Sheets não está configurado (SHEETS_WEBHOOK_URL / SHEETS_SECRET).', error: true },
 };
 const sheetsMsg = sheetsMessages[p.get('sheets') ?? ''];
-const deletedMessages: Record<string, string> = {
-  ok: 'Inscrição eliminada. O Google Sheets é atualizado em segundo plano.',
-  not_found: 'Essa inscrição já não existia.',
-  error: 'Não foi possível eliminar. Tenta outra vez; se repetir, vê os logs na Netlify.',
-  invalid: 'Pedido inválido.',
+const deletedMessages: Record<string, { text: string; error?: boolean }> = {
+  ok: { text: 'Inscrição eliminada da base de dados. Se usas o Google Sheets, carrega em “Sincronizar Google Sheets” para a tirar de lá também.' },
+  not_found: { text: 'Essa inscrição já não existia.', error: true },
+  error: { text: 'Não foi possível eliminar. Tenta outra vez; se repetir, vê os logs do Worker na Cloudflare.', error: true },
+  invalid: { text: 'Pedido inválido.', error: true },
 };
 const deletedMsg = deletedMessages[p.get('deleted') ?? ''];
 // Filters and page of this view, sent with each delete so the admin lands back on the same list.
@@ -63,82 +96,156 @@ const back = (() => {
   u.delete('deleted');
   return u.toString();
 })();
-const dt = new Intl.DateTimeFormat('pt-PT', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Lisbon' });
+const dt = new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Lisbon' });
+const statusBadge = (s: string) =>
+  s === 'confirmed' ? ['Confirmado', 'adm-badge-ok'] : s === 'pending' ? ['Por confirmar', 'adm-badge-wait'] : ['Saiu', 'adm-badge-off'];
+const promoterBadge = (s: string | null) => (s === 'approved' ? 'aprovado' : s === 'rejected' ? 'rejeitado' : null);
+const from = total ? (page - 1) * PER + 1 : 0;
+const to = Math.min(total, page * PER);
 ---
 
-<Admin title="Waitlist" authed>
-  <div class="flex flex-wrap items-end justify-between gap-4">
-    <h1 class="display text-5xl">Waitlist <span class="text-2xl text-mist">{total}</span></h1>
-    <div class="flex flex-wrap gap-3">
-      {sheetsOn && (
-        <form method="post" action="/api/admin/sheets-sync">
-          <button class="btn btn-ghost">Sincronizar Google Sheets</button>
+<Admin title="Waitlist" authed active="waitlist" description="Todas as inscrições, da mais recente para a mais antiga. Pesquisa, filtra e exporta.">
+  <Fragment slot="actions">
+    {
+      sheetsOn && (
+        <form method="post" action="/api/admin/sheets-sync" title="Copia a base de dados inteira para o Google Sheets. É a única forma de atualizar a folha, por agora.">
+          <button class="adm-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2M3 12A9 9 0 0 1 18.5 5.8M21 4v5h-5M3 20v-5h5" /></svg>
+            Sincronizar Google Sheets
+          </button>
         </form>
-      )}
-      <a href="/api/admin/export.csv" class="btn btn-ghost">Exportar CSV (tudo)</a>
+      )
+    }
+    <a href="/api/admin/export.csv" class="adm-btn adm-btn-primary">Exportar CSV</a>
+  </Fragment>
+
+  {sheetsMsg && <p class:list={['mb-4 rounded-xl border px-4 py-3 text-sm', sheetsMsg.error ? 'border-[#ff8f8f]/40 text-[#ffb3b3]' : 'border-[#5fd08a]/40 text-cream']} role="status">{sheetsMsg.text}</p>}
+  {deletedMsg && <p class:list={['mb-4 rounded-xl border px-4 py-3 text-sm', deletedMsg.error ? 'border-[#ff8f8f]/40 text-[#ffb3b3]' : 'border-line text-cream']} role="status">{deletedMsg.text}</p>}
+
+  {/* Status tabs */}
+  <nav class="flex gap-1 overflow-x-auto border-b border-line text-sm" aria-label="Estado">
+    {
+      tabs.map((t) => (
+        <a
+          href={qs({ status: t.k, page: 1 })}
+          aria-current={t.k === status ? 'page' : undefined}
+          class:list={['-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-4 pb-3', t.k === status ? 'border-accent font-semibold text-cream' : 'border-transparent text-mist hover:text-cream']}
+        >
+          {t.label}
+          <span class="rounded-md bg-ink-2 px-1.5 py-0.5 text-xs tabular-nums text-mist">{t.n}</span>
+        </a>
+      ))
+    }
+  </nav>
+
+  {/* Filters */}
+  <form method="get" class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto_auto] lg:items-end">
+    <input type="hidden" name="status" value={status} />
+    <label class="block">
+      <span class="adm-label">Pesquisar</span>
+      <input name="q" value={search} placeholder="Nome, email, telemóvel, Instagram ou código" class="adm-input mt-1.5" />
+    </label>
+    <label class="block">
+      <span class="adm-label">Tipo</span>
+      <select name="type" class="adm-input mt-1.5">
+        <option value="">Clientes e promotores</option>
+        <option value="client" selected={type === 'client'}>Só clientes</option>
+        <option value="promoter" selected={type === 'promoter'}>Só promotores</option>
+      </select>
+    </label>
+    <label class="block">
+      <span class="adm-label">Origem</span>
+      <select name="source" class="adm-input mt-1.5">
+        <option value="">Todas</option>
+        {sources.map((s) => s.s).filter(Boolean).sort().map((s) => <option value={s} selected={s === source}>{s}</option>)}
+      </select>
+    </label>
+    <label class="flex min-h-10 items-center gap-2 text-sm text-mist">
+      <input type="checkbox" name="flagged" value="1" checked={flaggedOnly} class="h-4 w-4 accent-[var(--accent)]" />
+      Só sinalizados
+    </label>
+    <div class="flex gap-2">
+      <button class="adm-btn adm-btn-primary">Filtrar</button>
+      <a href="?" class="adm-btn">Limpar</a>
+    </div>
+  </form>
+
+  {/* Table */}
+  <div class="adm-card mt-5 overflow-hidden">
+    <div class="flex items-center justify-between border-b border-line px-4 py-3 text-xs text-mist">
+      <span>{total ? `A mostrar ${from}-${to} de ${total}` : 'Sem resultados'}</span>
+      <span>Desliza para o lado para ver todas as colunas →</span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="adm-table w-full min-w-[1700px] text-left text-sm">
+        <thead>
+          <tr>
+            <th class="sticky left-0 z-10 w-16">Pos.</th>
+            <th class="sticky left-16 z-10">Nome</th>
+            <th>Email</th>
+            <th>Telemóvel</th>
+            <th>Instagram</th>
+            <th>Estado</th>
+            <th>Tipo</th>
+            <th>Origem</th>
+            <th>Indicado por</th>
+            <th class="text-right">Amigos</th>
+            <th>Idioma</th>
+            <th>Marketing</th>
+            <th>Inscrito em</th>
+            <th>Confirmado em</th>
+            <th class="text-right">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.length === 0 && <tr><td colspan="15" class="py-10 text-center text-mist">Nenhuma inscrição com estes filtros.</td></tr>}
+          {
+            rows.map(({ e: r, source: src, referrer }) => {
+              const pos = positions.get(r.id);
+              const [stLabel, stClass] = statusBadge(r.status);
+              const pr = promoterBadge(r.promoterStatus);
+              return (
+                <tr>
+                  <td class="sticky left-0 bg-ink-2 font-mono text-xs text-mist">{pos?.position ? `#${pos.position}` : '-'}</td>
+                  <td class="sticky left-16 bg-ink-2 font-semibold">
+                    {r.name}
+                    {r.flagged && <span class="adm-badge adm-badge-bad ml-2" title="Possível auto-referral">Sinalizado</span>}
+                  </td>
+                  <td><a href={`mailto:${r.emailRaw}`} class="text-mist hover:text-cream">{r.emailRaw}</a></td>
+                  <td class="font-mono text-xs text-mist">{r.phone ?? '-'}</td>
+                  <td>{r.instagram ? <a href={instagramUrl(r.instagram)} target="_blank" rel="noopener noreferrer" class="text-mist hover:text-cream">@{r.instagram} ↗</a> : <span class="text-mist/50">-</span>}</td>
+                  <td><span class:list={['adm-badge', stClass]}>{stLabel}</span></td>
+                  <td>
+                    {r.wantsPromoter ? <span class="text-cream">Promotor</span> : <span class="text-mist">Cliente</span>}
+                    {pr && <span class="ml-1 text-xs text-mist">({pr})</span>}
+                  </td>
+                  <td class="text-mist">{src}</td>
+                  <td class="text-mist">{referrer ?? <span class="text-mist/50">-</span>}</td>
+                  <td class="text-right tabular-nums">{pos?.refs ?? 0}</td>
+                  <td class="uppercase text-mist">{r.locale}</td>
+                  <td class="text-mist">{r.marketingOptIn ? 'Sim' : 'Não'}</td>
+                  <td class="tabular-nums text-mist">{dt.format(r.createdAt)}</td>
+                  <td class="tabular-nums text-mist">{r.confirmedAt ? dt.format(r.confirmedAt) : <span class="text-mist/50">-</span>}</td>
+                  <td class="text-right">
+                    <form method="post" action="/api/admin/delete-entry" data-confirm={`Eliminar a inscrição de ${r.name} (${r.emailRaw})? Isto apaga os dados desta pessoa e não se pode desfazer.`}>
+                      <input type="hidden" name="id" value={r.id} />
+                      <input type="hidden" name="back" value={back} />
+                      <button class="rounded-lg border border-[#ff6b6b]/40 px-3 py-1 text-xs font-semibold text-[#ff8f8f] hover:bg-[#ff6b6b]/10" aria-label={`Eliminar ${r.name}`}>Eliminar</button>
+                    </form>
+                  </td>
+                </tr>
+              );
+            })
+          }
+        </tbody>
+      </table>
     </div>
   </div>
-  {sheetsMsg && <p class="mt-4 text-sm text-mist" role="status">{sheetsMsg}</p>}
-  {deletedMsg && <p class="mt-4 text-sm text-mist" role="status">{deletedMsg}</p>}
 
-  <form method="get" class="mt-8 grid gap-3 sm:grid-cols-5">
-    <input name="q" value={search} placeholder="Nome, email ou código" class="field sm:col-span-2" />
-    <select name="status" class="field">
-      <option value="">Todos os estados</option>
-      <option value="confirmed" selected={status === 'confirmed'}>Confirmados</option>
-      <option value="pending" selected={status === 'pending'}>Por confirmar</option>
-      <option value="unsubscribed" selected={status === 'unsubscribed'}>Saíram</option>
-    </select>
-    <select name="promoter" class="field">
-      <option value="">Promoters e não promoters</option>
-      <option value="1" selected={promoter === '1'}>Só promoters</option>
-      <option value="0" selected={promoter === '0'}>Sem promoters</option>
-    </select>
-    <button class="btn btn-primary">Filtrar</button>
-  </form>
-  <p class="mt-3 text-sm"><a class="text-mist underline" href={qs({ flagged: p.get('flagged') ? '' : '1', page: 1 })}>{p.get('flagged') ? 'Mostrar todos' : 'Só sinalizados (possível self-referral)'}</a></p>
-
-  <div class="mt-6 overflow-x-auto rounded-2xl border border-line">
-    <table class="w-full min-w-[980px] text-left text-sm">
-      <thead class="bg-ink-2 text-mist">
-        <tr><th class="p-3">#</th><th>Nome</th><th>Email</th><th>Telemóvel</th><th>Estado</th><th>Promoter</th><th>Capítulo</th><th>Origem</th><th class="text-right">Amigos</th><th class="p-3">Inscrito</th><th class="p-3"><span class="sr-only">Ações</span></th></tr>
-      </thead>
-      <tbody>
-        {rows.length === 0 && <tr><td colspan="11" class="p-4 text-mist">Sem resultados.</td></tr>}
-        {
-          rows.map((r) => {
-            const pos = positions.get(r.id);
-            return (
-              <tr class="border-t border-line">
-                <td class="p-3 font-mono">{pos?.position ?? '-'}</td>
-                <td>{r.name}{r.flagged && <span class="ml-2 rounded bg-[#ff6b6b]/20 px-1.5 text-xs text-[#ff8f8f]">flag</span>}</td>
-                <td class="text-mist">{r.emailRaw}</td>
-                <td class="text-mist">{r.phone ?? '-'}</td>
-                <td>{r.status === 'confirmed' ? '✓' : r.status === 'pending' ? '…' : '×'} <span class="text-mist">{r.status}</span></td>
-                <td class="text-mist">{r.wantsPromoter ? 'Sim' : '-'}</td>
-                <td class="text-mist">{r.favoriteChapter ?? '-'}</td>
-                <td class="text-mist">{r.utmSource ?? (r.referredBy ? 'referral' : '-')}</td>
-                <td class="text-right">{pos?.refs ?? 0}</td>
-                <td class="p-3 text-mist">{dt.format(r.createdAt)}</td>
-                <td class="p-3 text-right">
-                  <form method="post" action="/api/admin/delete-entry" data-confirm={`Eliminar a inscrição de ${r.name} (${r.emailRaw})? Isto apaga os dados desta pessoa e não se pode desfazer.`}>
-                    <input type="hidden" name="id" value={r.id} />
-                    <input type="hidden" name="back" value={back} />
-                    <button class="rounded-full border border-[#ff6b6b]/50 px-3 py-1 text-xs text-[#ff8f8f] hover:bg-[#ff6b6b]/15" aria-label={`Eliminar ${r.name}`}>Eliminar</button>
-                  </form>
-                </td>
-              </tr>
-            );
-          })
-        }
-      </tbody>
-    </table>
-  </div>
-
-  <nav class="mt-6 flex items-center justify-between text-sm" aria-label="Paginação">
-    {page > 1 ? <a class="btn btn-ghost !min-h-10" href={qs({ page: page - 1 })}>← Anterior</a> : <span />}
+  <nav class="mt-5 flex items-center justify-between text-sm" aria-label="Paginação">
+    {page > 1 ? <a class="adm-btn" href={qs({ page: page - 1 })}>← Anterior</a> : <span />}
     <span class="text-mist">Página {page} de {pages}</span>
-    {page < pages ? <a class="btn btn-ghost !min-h-10" href={qs({ page: page + 1 })}>Seguinte →</a> : <span />}
+    {page < pages ? <a class="adm-btn" href={qs({ page: page + 1 })}>Seguinte →</a> : <span />}
   </nav>
 </Admin>
 
