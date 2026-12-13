@@ -24,7 +24,7 @@
   // which is why production is built by Cloudflare from GitHub (no .env there) and never from a local folder.
   "vars": {
     // Uncomment and fill in when used (all public, never secrets):
-    // "PUBLIC_TURNSTILE_SITE_KEY": "0x4AAAA…",
+    "PUBLIC_TURNSTILE_SITE_KEY": "0x4AAAAAAGtB1ME6012Xnx27",
     // "PUBLIC_PLAUSIBLE_DOMAIN": "grandgallery.pt",
     // "PUBLIC_GA_ID": "G-XXXXXXXXXX",
     "PUBLIC_SITE_URL": "https://grandgallery.pt"
