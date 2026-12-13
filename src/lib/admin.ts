@@ -1,6 +1,7 @@
 import type { APIContext, AstroGlobal } from 'astro';
-import { ADMIN_EMAIL } from 'astro:env/server';
-import { isSessionCode, seal, sessionCode, unseal } from './crypto';
+import { timingSafeEqual } from 'node:crypto';
+import { ADMIN_EMAIL, ADMIN_PASSWORD } from 'astro:env/server';
+import { isSessionCode, seal, sessionCode, sha256, unseal } from './crypto';
 import { getDb } from './db/client';
 import { auditLog } from './db/schema';
 import { sendAdminLoginEmail, siteUrl } from './email';
@@ -31,6 +32,13 @@ export const isAdmin = (ctx: APIContext | AstroGlobal): boolean => adminCode(ctx
 export function adminPath(ctx: APIContext | AstroGlobal, p: string): string {
   const code = adminCode(ctx);
   return code ? `/${code}${p}` : '/login';
+}
+
+/** True when the ADMIN_PASSWORD secret is set (12+ characters) and `password` matches it, compared in constant time. */
+export function checkAdminPassword(password: string): boolean {
+  const expected = ADMIN_PASSWORD?.trim();
+  if (!expected || expected.length < 12) return false;
+  return timingSafeEqual(Buffer.from(sha256(password)), Buffer.from(sha256(expected)));
 }
 
 /** One-time admin login link (15 minutes), only ever sent to ADMIN_EMAIL. */

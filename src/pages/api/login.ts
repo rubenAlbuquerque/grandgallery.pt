@@ -4,6 +4,7 @@ import { json, clientIp, sameOrigin, secureCookie } from '@/lib/http';
 import { allow } from '@/lib/rate-limit';
 import { hashIp } from '@/lib/crypto';
 import { normalizeEmail } from '@/lib/email-normalize';
+import { ADMIN_COOKIE, adminCookieOptions, adminEmail, audit, checkAdminPassword, newAdminSession } from '@/lib/admin';
 import { GUEST_COOKIE, GUEST_MAX_AGE, homePath, newGuestSession, passwordLogin } from '@/lib/waitlist';
 
 export const prerender = false;
@@ -18,7 +19,7 @@ const Body = z.object({
  * "Email confirmed" email (or a newer one from "Forgot your password?", /api/login/link).
  * Right → a session with a new temporary code, and the page to go to: the promoter page for approved
  * promoters, the guest page for everyone else. Wrong → 'invalid', whatever the reason.
- * The admin has no password: they sign in with the emailed link.
+ * The admin (ADMIN_EMAIL) signs in here with the ADMIN_PASSWORD secret when it is set, or with the emailed link.
  */
 export const POST: APIRoute = async (ctx) => {
   if (!sameOrigin(ctx)) return json({ error: 'forbidden' }, 403);
@@ -29,6 +30,16 @@ export const POST: APIRoute = async (ctx) => {
   // Password guessing: at most 20 tries an hour from one network, 10 an hour on one account.
   if (!(await allow(`pwlogin:ip:${hashIp(clientIp(ctx)) ?? 'unknown'}`, 20, 3600))) return json({ error: 'rate' }, 429);
   if (!(await allow(`pwlogin:email:${email}`, 10, 3600))) return json({ error: 'rate' }, 429);
+
+  if (parsed.data.email.trim().toLowerCase() === adminEmail()) {
+    // Extra cap across all IPs for the admin account.
+    if (!(await allow('pwlogin:admin:global', 10, 3600))) return json({ error: 'rate' }, 429);
+    if (!checkAdminPassword(parsed.data.password)) return json({ error: 'invalid' }, 401);
+    const session = newAdminSession();
+    ctx.cookies.set(ADMIN_COOKIE, session.value, adminCookieOptions(ctx));
+    await audit('login', 'password');
+    return json({ ok: true, redirect: `/${session.code}/admin` });
+  }
 
   const entry = await passwordLogin(email, parsed.data.password);
   if (!entry) return json({ error: 'invalid' }, 401);
