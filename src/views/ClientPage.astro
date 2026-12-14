@@ -12,9 +12,10 @@
  */
 import Base from '@/layouts/Base.astro';
 import { dict, type Locale } from '@/i18n';
-import { clientQrUrl, formatClientCode, type Entry } from '@/lib/waitlist';
+import { clientPath, clientQrUrl, formatClientCode, isPromoter, promoterPath, type Entry } from '@/lib/waitlist';
 import { qrSvg } from '@/lib/qr';
 import ClientNav from '@/components/client/ClientNav.astro';
+import AreaSwitch from '@/components/AreaSwitch.astro';
 import DevRoleSwitch from '@/components/DevRoleSwitch.astro';
 import TicketTab from '@/components/client/TicketTab.astro';
 import WalletTab from '@/components/client/WalletTab.astro';
@@ -28,16 +29,21 @@ interface Props {
   entry: Entry;
   /** The viewer is signed in as this guest (shows "Log out"). */
   own: boolean;
+  /** The viewer's session code: only needed to link a promoter back to their panel. */
+  code?: string;
 }
-const { locale, entry, own } = Astro.props;
+const { locale, entry, own, code: sessionCode } = Astro.props;
 const m = dict(locale).me;
 const c = dict(locale).client;
+const n = dict(locale).promoterNav;
 
 const q = Astro.url.searchParams;
 const confirmed = entry.status === 'confirmed';
 const heading = q.has('welcome') ? m.welcome : q.has('updated') ? m.updated : q.has('already') ? m.already : `${m.title}, ${entry.name.split(' ')[0]}.`;
 const qr = confirmed ? qrSvg(clientQrUrl(entry)) : '';
 const code = formatClientCode(entry.clientCode);
+// A promoter is also a client: they get a way back to their panel. Clients never see it.
+const panelHref = own && sessionCode && isPromoter(entry) ? promoterPath(entry, sessionCode) : null;
 
 // Dev-only sample data. `import.meta.env.DEV` is false in the production build, so this import is dropped there.
 const demo = import.meta.env.DEV && q.has('demo') ? (await import('@/components/client/demo')).demoData : null;
@@ -48,11 +54,27 @@ const showDevSwitch = import.meta.env.DEV && own;
 
 <Base locale={locale} title={`${m.title} - Grand Gallery`} noindex minimal noCta logout={own} footer={false}>
   {/* overflow-clip, not hidden: hidden would stop the tab bar from sticking under the navbar (sm+). */}
-  <section class="relative isolate min-h-[100svh] overflow-clip px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-24 sm:px-8 sm:pb-24 sm:pt-28">
+  <section class="relative isolate min-h-[100svh] overflow-x-clip px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-20 sm:px-8 sm:pb-24 sm:pt-24">
     <div class="harlequin absolute inset-0 -z-10 opacity-40" aria-hidden="true"></div>
     <div class="absolute inset-0 -z-10 bg-gradient-to-b from-ink/40 via-ink/90 to-ink" aria-hidden="true"></div>
 
     {showDevSwitch && <DevRoleSwitch email={entry.emailRaw} current="client" />}
+
+    {
+      panelHref && sessionCode && (
+        <div class="mx-auto mb-4 max-w-2xl">
+          <AreaSwitch
+            panelHref={panelHref}
+            clientHref={clientPath(entry, sessionCode)}
+            panelLabel={n.areaPanel}
+            clientLabel={n.areaClient}
+            current="client"
+            label={n.areaSwitch}
+            hint={n.swipeHint}
+          />
+        </div>
+      )
+    }
 
     <div class="mx-auto max-w-2xl">
       {q.has('newpass') && <p class="mb-6 rounded-xl border border-line bg-ink-2 p-4 text-sm text-mist" role="status">{m.newPassword}</p>}
@@ -112,7 +134,6 @@ const showDevSwitch = import.meta.env.DEV && own;
   // In development ?demo stays, so a reload keeps the sample data.
   const parts = [];
   if (import.meta.env.DEV && q.has('demo')) parts.push('demo');
-  if (import.meta.env.DEV && q.get('as') === 'client') parts.push('as=client');
   const keep = parts.length ? `?${parts.join('&')}` : '';
   if (location.search && location.search !== keep) history.replaceState(null, '', location.pathname + keep + location.hash);
 </script>

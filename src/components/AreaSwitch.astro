@@ -1,0 +1,148 @@
+---
+/**
+ * Top switch between the promoter panel and the client app (src/scripts/area-swipe.ts).
+ * Fixed height so both pages put the control in the same spot. Stories-style swipe follows the finger;
+ * a short hint under the bar tells the user to swipe.
+ */
+interface Props {
+  panelHref: string
+  clientHref: string
+  panelLabel: string
+  clientLabel: string
+  current: 'panel' | 'client'
+  /** Accessible name for the switch group. */
+  label: string
+  /** One-line swipe instruction. */
+  hint: string
+}
+const { panelHref, clientHref, panelLabel, clientLabel, current, label, hint } = Astro.props
+const onPanel = current === 'panel'
+---
+
+<div class="area-switch-wrap" data-area-switch-bar>
+  <nav class="area-switch grid grid-cols-2 overflow-hidden rounded-xl border border-gold/40 bg-ink-2/80" aria-label={label}>
+    {
+      onPanel ? (
+        <span class="area-switch__item area-switch__item--current" aria-current="page">
+          {panelLabel}
+        </span>
+      ) : (
+        <a
+          href={panelHref}
+          data-area-switch
+          data-swipe="right"
+          data-promoter-panel-link
+          class="area-switch__item area-switch__item--go"
+        >
+          <svg viewBox="0 0 28 18" class="swipe-glyph h-4 w-6 shrink-0 text-gold" fill="none" aria-hidden="true">
+            <path d="M10 2 3 9l7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            <path class="swipe-glyph__mid" d="M17 2 10 9l7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            <path class="swipe-glyph__trail" d="M24 2 17 9l7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>{panelLabel}</span>
+        </a>
+      )
+    }
+    {
+      onPanel ? (
+        <a
+          href={clientHref}
+          data-area-switch
+          data-swipe="left"
+          data-client-app-link
+          class="area-switch__item area-switch__item--go"
+        >
+          <span>{clientLabel}</span>
+          <svg viewBox="0 0 28 18" class="swipe-glyph h-4 w-6 shrink-0 -scale-x-100 text-gold" fill="none" aria-hidden="true">
+            <path d="M10 2 3 9l7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            <path class="swipe-glyph__mid" d="M17 2 10 9l7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            <path class="swipe-glyph__trail" d="M24 2 17 9l7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
+      ) : (
+        <span class="area-switch__item area-switch__item--current" aria-current="page">
+          {clientLabel}
+        </span>
+      )
+    }
+  </nav>
+  <p class="area-switch-hint" aria-hidden="true">{hint}</p>
+</div>
+
+<style>
+  /* Locked geometry so panel ↔ client land on the same spot. */
+  .area-switch-wrap {
+    height: 3.85rem;
+  }
+  .area-switch {
+    height: 2.75rem;
+  }
+  .area-switch__item {
+    display: inline-flex;
+    height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1;
+    text-align: center;
+  }
+  .area-switch__item--current {
+    background: color-mix(in oklab, var(--color-gold) 18%, transparent);
+    color: var(--color-cream);
+  }
+  .area-switch__item--go {
+    color: var(--color-mist);
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+  .area-switch__item--go:hover {
+    background: color-mix(in oklab, var(--color-gold) 10%, transparent);
+    color: var(--color-cream);
+  }
+  .area-switch__item + .area-switch__item {
+    border-left: 1px solid color-mix(in oklab, var(--color-gold) 35%, transparent);
+  }
+  .area-switch-hint {
+    margin-top: 0.4rem;
+    text-align: center;
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+    color: color-mix(in oklab, var(--color-mist) 75%, transparent);
+  }
+  .swipe-glyph {
+    animation: swipe-drift 1.6s ease-in-out infinite;
+  }
+  .swipe-glyph__mid {
+    opacity: 0.65;
+  }
+  .swipe-glyph__trail {
+    opacity: 0.35;
+  }
+  @keyframes swipe-drift {
+    0%,
+    100% {
+      translate: 4px;
+      opacity: 0.55;
+    }
+    45% {
+      translate: -3px;
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .swipe-glyph {
+      animation: none;
+      opacity: 1;
+      translate: 0;
+    }
+  }
+</style>
+
+<script>
+  import { initAreaSwipe } from '@/scripts/area-swipe'
+
+  const link = document.querySelector<HTMLAnchorElement>('a[data-area-switch]')
+  if (link) initAreaSwipe(link)
+</script>

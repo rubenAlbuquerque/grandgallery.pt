@@ -7,19 +7,17 @@ import type { AstroGlobal } from 'astro';
 import type { Locale } from '@/i18n';
 import { adminCode } from './admin';
 import { loginRedirect, toCodedPage, urlViewer } from './login';
-import { currentGuest, getEntryByClientCode, homePath, isPromoter, promoterPath, type Entry } from './waitlist';
+import { currentGuest, getEntryByClientCode, homePath, type Entry } from './waitlist';
 
-export async function clientPageAccess(Astro: AstroGlobal, locale: Locale): Promise<Response | { entry: Entry; own: boolean }> {
+export async function clientPageAccess(Astro: AstroGlobal, locale: Locale): Promise<Response | { entry: Entry; own: boolean; code: string }> {
   const { guest, code, admin } = await urlViewer(Astro);
   if (!guest && !admin) return loginRedirect(Astro, locale); // the URL's code is nobody's session here
 
   const entry = await getEntryByClientCode((Astro.params.code ?? '').toLowerCase());
   if (entry && entry.status !== 'unsubscribed') {
     const own = guest?.id === entry.id;
-    // Approved promoters use their promoter page. Local DEV: ?as=client keeps the guest page open for UI checks.
-    const asClient = import.meta.env.DEV && Astro.url.searchParams.get('as') === 'client';
-    if (own && isPromoter(entry) && !asClient) return Astro.redirect(promoterPath(entry, code) + Astro.url.search, 303);
-    if (own || admin) return { entry, own };
+    // A promoter is also a client: they open their own guest page like anyone else (the reverse is not true).
+    if (own || admin) return { entry, own, code };
   }
   // Not the viewer's page, or no such page: the guest goes to their own page, the admin to the list.
   if (guest) return Astro.redirect(homePath(guest, code), 303);

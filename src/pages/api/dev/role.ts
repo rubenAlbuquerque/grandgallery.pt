@@ -72,6 +72,6 @@ export const GET: APIRoute = async (ctx) => {
   const session = newGuestSession(entry.id);
   ctx.cookies.set(GUEST_COOKIE, session.value, { ...secureCookie(ctx), maxAge: GUEST_MAX_AGE });
 
-  if (as === 'client') return ctx.redirect(`${clientPath(entry, session.code)}?as=client`, 303);
+  if (as === 'client') return ctx.redirect(clientPath(entry, session.code), 303);
   return ctx.redirect(promoterPath(entry, session.code), 303);
 };
