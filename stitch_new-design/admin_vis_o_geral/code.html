@@ -1,0 +1,279 @@
+<!DOCTYPE html><html lang="pt"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin — Visão Geral · Grand Gallery</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#12100C',
+        'on-surface': '#EFE8DC',
+        'surface-low': '#17140F',
+        'on-surface-low': '#EFE8DC',
+        'surface-card': '#1E1A14',
+        'on-surface-card': '#EFE8DC',
+        'surface-high': '#28221A',
+        'on-surface-high': '#F5ECD7',
+        'surface-pill': '#332B1E',
+        'on-surface-pill': '#F5ECD7',
+        'crimson': '#8B1E32',
+        'on-crimson': '#FFFFFF',
+        'crimson-soft': '#2C1217',
+        'on-crimson-soft': '#FF9DA5',
+        'cream': '#F2E5C6',
+        'on-cream': '#17140F',
+        'gold': '#C5A467',
+        'on-gold': '#17140F',
+        'muted': '#9A9080',
+        'outline': '#5A5042',
+        'outline-subtle': '#2E2820',
+        'success': '#5A9E84',
+        'on-success': '#002117',
+        'error': '#EA6675',
+        'on-error': '#40000E',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Raleway"', 'sans-serif'],
+        'body': ['"Raleway"', 'sans-serif'],
+        'label': ['"Raleway"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '16px', letterSpacing: '1.4px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '1.6px', fontWeight: '600' }],
+        'mono-md': ['15px', { lineHeight: '20px', letterSpacing: '1.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'pill-slide': '280ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'pill-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'pill-slide': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&amp;family=Raleway:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col max-w-md mx-auto bg-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Admin Header -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-outline-subtle">
+      <div class="px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <a href="../home/Home.html" class="font-display text-title-md tracking-wider text-cream uppercase">GRAND GALLERY</a>
+          <span class="bg-surface-card border border-outline-subtle rounded px-gutter-sm py-gutter-xs font-label text-label-sm uppercase text-gold">ADMIN</span>
+        </div>
+        <a href="../login/Login.html" class="border border-outline-subtle bg-surface-low rounded px-gutter-md py-gutter-xs font-body text-body-sm text-cream hover:border-gold transition-colors">Sair</a>
+      </div>
+      <nav aria-label="Secções de administração" class="px-page-margin flex items-center gap-gutter-xl border-t border-outline-subtle">
+        <a href="./AdminOverview.html" class="py-gutter-md font-body text-body-sm font-semibold text-cream border-b-2 border-crimson">Visão geral</a>
+        <a href="../admin-waitlist/AdminWaitlist.html" class="py-gutter-md font-body text-body-sm text-muted border-b-2 border-transparent hover:text-cream">Waitlist</a>
+        <a href="../admin-promoters/AdminPromoters.html" class="py-gutter-md font-body text-body-sm text-muted border-b-2 border-transparent hover:text-cream">Promotores</a>
+      </nav>
+    </header>
+
+    <main class="flex-1 px-page-margin py-section flex flex-col gap-gutter-xl">
+      <section class="flex flex-col gap-gutter-xs">
+        <h1 class="font-display text-display-lg-mobile text-cream">Visão geral</h1>
+        <p class="font-body text-body-sm text-muted text-pretty">Tudo o que aconteceu no site e na waitlist nos últimos 30 dias, comparado com o período anterior. Atualizado às 21:14.</p>
+      </section>
+
+      <!-- Time Filter & Export -->
+      <section class="flex flex-col gap-gutter-sm">
+        <div class="bg-surface-low border border-outline-subtle rounded p-gutter-xs flex items-center gap-gutter-xs overflow-x-auto">
+          <button type="button" class="px-gutter-sm py-gutter-xs rounded-sm font-body text-body-sm text-muted shrink-0">1 hora</button>
+          <button type="button" class="px-gutter-sm py-gutter-xs rounded-sm font-body text-body-sm text-muted shrink-0">12 horas</button>
+          <button type="button" class="px-gutter-sm py-gutter-xs rounded-sm font-body text-body-sm text-muted shrink-0">24 horas</button>
+          <button type="button" class="px-gutter-sm py-gutter-xs rounded-sm font-body text-body-sm text-muted shrink-0">7 dias</button>
+          <button type="button" class="px-gutter-sm py-gutter-xs rounded-sm font-body text-body-sm bg-surface-pill text-cream font-semibold shrink-0">30 dias</button>
+        </div>
+        <button type="button" class="w-full bg-surface-card border border-outline-subtle rounded py-gutter-md font-body text-body-sm font-semibold text-cream hover:border-gold transition-colors">
+          Exportar CSV
+        </button>
+      </section>
+
+      <!-- 2x4 KPI Grid -->
+      <section class="grid grid-cols-2 gap-gutter-md items-stretch">
+        <article class="bg-surface-card border border-outline-subtle rounded-md p-gutter-lg flex flex-col justify-between text-center gap-gutter-xs">
+          <span class="font-label text-label-sm uppercase text-muted">VISITANTES DO SITE</span>
+          <p class="font-headline text-headline-lg text-cream tabular-nums">6</p>
+          <p class="font-body text-body-sm text-success">▲ novo <span class="text-muted">vs. 30 dias ant.</span></p>
+        </article>
+        <article class="bg-surface-card border border-outline-subtle rounded-md p-gutter-lg flex flex-col justify-between text-center gap-gutter-xs">
+          <span class="font-label text-label-sm uppercase text-muted">VISITANTES DA WAITLIST</span>
+          <p class="font-headline text-headline-lg text-cream tabular-nums">5</p>
+          <p class="font-body text-body-sm text-success">▲ novo <span class="text-muted">vs. 30 dias ant.</span></p>
+        </article>
+        <article class="bg-surface-card border border-outline-subtle rounded-md p-gutter-lg flex flex-col justify-between text-center gap-gutter-xs">
+          <span class="font-label text-label-sm uppercase text-muted">INSCRIÇÕES</span>
+          <p class="font-headline text-headline-lg text-cream tabular-nums">1</p>
+          <p class="font-body text-body-sm text-success">▲ novo <span class="text-muted">vs. 30 dias ant.</span></p>
+        </article>
+        <article class="bg-surface-card border border-outline-subtle rounded-md p-gutter-lg flex flex-col justify-between text-center gap-gutter-xs">
+          <span class="font-label text-label-sm uppercase text-muted">CONFIRMADOS</span>
+          <p class="font-headline text-headline-lg text-cream tabular-nums">1</p>
+          <p class="font-body text-body-sm text-success">▲ novo <span class="text-muted">vs. 30 dias ant.</span></p>
+        </article>
+        <article class="bg-surface-card border border-outline-subtle rounded-md p-gutter-lg flex flex-col justify-between text-center gap-gutter-xs">
+          <span class="font-label text-label-sm uppercase text-muted">CONVERSÃO DA WAITLIST</span>
+          <p class="font-headline text-headline-lg text-cream tabular-nums">20%</p>
+          <p class="font-body text-body-sm text-success">▲ +20 p.p. <span class="text-muted">vs. 30 dias ant.</span></p>
+        </article>
+        <article class="bg-surface-card border border-outline-subtle rounded-md p-gutter-lg flex flex-col justify-between text-center gap-gutter-xs">
+          <span class="font-label text-label-sm uppercase text-muted">TAXA DE CONFIRMAÇÃO</span>
+          <p class="font-headline text-headline-lg text-cream tabular-nums">100%</p>
+          <p class="font-body text-body-sm text-success">▲ +100 p.p. <span class="text-muted">vs. 30 dias ant.</span></p>
+        </article>
+        <article class="bg-surface-card border border-outline-subtle rounded-md p-gutter-lg flex flex-col justify-between text-center gap-gutter-xs">
+          <span class="font-label text-label-sm uppercase text-muted">INSCRIÇÕES POR REFERRAL</span>
+          <p class="font-headline text-headline-lg text-cream tabular-nums">0</p>
+          <p class="font-body text-body-sm text-muted">-- vs. 30 dias ant.</p>
+        </article>
+        <article class="bg-surface-card border border-outline-subtle rounded-md p-gutter-lg flex flex-col justify-between text-center gap-gutter-xs">
+          <span class="font-label text-label-sm uppercase text-muted">VISITAS A LINKS DE PROMOTORES</span>
+          <p class="font-headline text-headline-lg text-cream tabular-nums">0</p>
+          <p class="font-body text-body-sm text-muted">-- vs. 30 dias ant.</p>
+        </article>
+      </section>
+
+      <!-- Activity Chart -->
+      <section class="bg-surface-card border border-outline-subtle rounded-md p-gutter-xl flex flex-col gap-gutter-md">
+        <div>
+          <h2 class="font-title text-title-md text-cream">Atividade ao longo do tempo</h2>
+          <p class="font-body text-body-sm text-muted">Por dia · clica numa categoria para a mostrar ou esconder.</p>
+        </div>
+        <div class="flex flex-wrap gap-gutter-xs">
+          <span class="bg-surface-low border border-outline-subtle rounded px-gutter-sm py-gutter-xs font-body text-body-sm text-on-surface">Visitantes do site</span>
+          <span class="bg-surface-low border border-outline-subtle rounded px-gutter-sm py-gutter-xs font-body text-body-sm text-on-surface">Visitantes da waitlist</span>
+          <span class="bg-surface-low border border-outline-subtle rounded px-gutter-sm py-gutter-xs font-body text-body-sm text-on-surface">Inscrições</span>
+          <span class="bg-surface-low border border-outline-subtle rounded px-gutter-sm py-gutter-xs font-body text-body-sm text-on-surface">Confirmados</span>
+        </div>
+        <svg viewBox="0 0 320 140" class="w-full h-36" role="img" aria-label="Gráfico de atividade nos últimos 30 dias">
+          <line x1="28" y1="20" x2="305" y2="20" stroke="#2E2820" stroke-width="1"></line>
+          <line x1="28" y1="55" x2="305" y2="55" stroke="#2E2820" stroke-width="1"></line>
+          <line x1="28" y1="90" x2="305" y2="90" stroke="#2E2820" stroke-width="1"></line>
+          <line x1="28" y1="120" x2="305" y2="120" stroke="#5A5042" stroke-width="1"></line>
+          <text x="4" y="24" fill="#9A9080" font-size="10">10</text>
+          <text x="4" y="59" fill="#9A9080" font-size="10">5</text>
+          <text x="4" y="124" fill="#9A9080" font-size="10">0</text>
+          <text x="28" y="136" fill="#9A9080" font-size="10">15/11</text>
+          <text x="150" y="136" fill="#9A9080" font-size="10">25/11</text>
+          <text x="280" y="136" fill="#9A9080" font-size="10">14/12</text>
+          <polyline points="30,120 275,120 300,52" fill="none" stroke="#C5A467" stroke-width="2"></polyline>
+          <polyline points="30,120 275,120 300,62" fill="none" stroke="#EA6675" stroke-width="2"></polyline>
+        </svg>
+      </section>
+
+      <!-- Waitlist Funnel -->
+      <section class="bg-surface-card border border-outline-subtle rounded-md p-gutter-xl flex flex-col gap-gutter-md">
+        <div>
+          <h2 class="font-title text-title-md text-cream">Funil da waitlist</h2>
+          <p class="font-body text-body-sm text-muted">Últimos 30 dias.</p>
+        </div>
+        <div class="flex flex-col gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between font-body text-body-sm">
+              <span class="text-on-surface">Visitantes da waitlist</span>
+              <span class="text-cream font-semibold tabular-nums">5</span>
+            </div>
+            <div class="h-1.5 rounded-full bg-surface-low overflow-hidden"><div class="h-full w-full bg-gold rounded-full"></div></div>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between font-body text-body-sm">
+              <span class="text-on-surface">Inscrições</span>
+              <span class="text-cream font-semibold tabular-nums">1 <span class="text-muted font-normal">20% do passo anterior</span></span>
+            </div>
+            <div class="h-1.5 rounded-full bg-surface-low overflow-hidden"><div class="h-full w-1/5 bg-gold rounded-full"></div></div>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between font-body text-body-sm">
+              <span class="text-on-surface">Confirmados</span>
+              <span class="text-cream font-semibold tabular-nums">1 <span class="text-muted font-normal">100% do passo anterior</span></span>
+            </div>
+            <div class="h-1.5 rounded-full bg-surface-low overflow-hidden"><div class="h-full w-1/5 bg-gold rounded-full"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Activity Table -->
+      <section class="bg-surface-card border border-outline-subtle rounded-md p-gutter-xl flex flex-col gap-gutter-md">
+        <div>
+          <h2 class="font-title text-title-md text-cream">Lista da atividade</h2>
+          <p class="font-body text-body-sm text-muted">Últimos 30 dias, mais recente no topo.</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse font-body text-body-sm">
+            <thead>
+              <tr class="border-b border-outline-subtle text-gold font-label text-label-sm uppercase">
+                <th class="py-gutter-sm pr-gutter-md">NOME</th>
+                <th class="py-gutter-sm">EMAIL</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-subtle">
+              <tr>
+                <td class="py-gutter-md pr-gutter-md text-cream font-semibold">Ines Salgado</td>
+                <td class="py-gutter-md text-muted">ines99salgado@gmail.com</td>
+              </tr>
+              <tr>
+                <td class="py-gutter-md pr-gutter-md text-muted italic">Visitante anónimo</td>
+                <td class="py-gutter-md text-muted">-</td>
+              </tr>
+              <tr>
+                <td class="py-gutter-md pr-gutter-md text-muted italic">Visitante anónimo</td>
+                <td class="py-gutter-md text-muted">-</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

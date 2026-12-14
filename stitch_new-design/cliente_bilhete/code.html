@@ -1,0 +1,338 @@
+<!DOCTYPE html><html lang="pt"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cliente — Bilhete · Grand Gallery</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#12100C',
+        'on-surface': '#EFE8DC',
+        'surface-low': '#17140F',
+        'on-surface-low': '#EFE8DC',
+        'surface-card': '#1E1A14',
+        'on-surface-card': '#EFE8DC',
+        'surface-high': '#28221A',
+        'on-surface-high': '#F5ECD7',
+        'surface-pill': '#332B1E',
+        'on-surface-pill': '#F5ECD7',
+        'crimson': '#8B1E32',
+        'on-crimson': '#FFFFFF',
+        'crimson-soft': '#2C1217',
+        'on-crimson-soft': '#FF9DA5',
+        'cream': '#F2E5C6',
+        'on-cream': '#17140F',
+        'gold': '#C5A467',
+        'on-gold': '#17140F',
+        'muted': '#9A9080',
+        'outline': '#5A5042',
+        'outline-subtle': '#2E2820',
+        'success': '#5A9E84',
+        'on-success': '#002117',
+        'error': '#EA6675',
+        'on-error': '#40000E',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Raleway"', 'sans-serif'],
+        'body': ['"Raleway"', 'sans-serif'],
+        'label': ['"Raleway"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '16px', letterSpacing: '1.4px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '1.6px', fontWeight: '600' }],
+        'mono-md': ['15px', { lineHeight: '20px', letterSpacing: '1.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'pill-slide': '280ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'pill-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'pill-slide': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&amp;family=Raleway:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .switcher-thumb { will-change: transform; }
+    .switcher-thumb.is-animating { transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes swipeGlideRight {
+      0%, 15% { transform: translateX(-3px); opacity: 0.45; }
+      55% { transform: translateX(3px); opacity: 1; }
+      85%, 100% { transform: translateX(-3px); opacity: 0.45; }
+    }
+    @keyframes swipeGlideLeft {
+      0%, 15% { transform: translateX(3px); opacity: 0.45; }
+      55% { transform: translateX(-3px); opacity: 1; }
+      85%, 100% { transform: translateX(3px); opacity: 0.45; }
+    }
+    .swipe-glide-right { animation: swipeGlideRight 2.1s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+    .swipe-glide-left { animation: swipeGlideLeft 2.1s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col max-w-md mx-auto bg-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-outline-subtle px-page-margin py-gutter-md flex items-center justify-between gap-gutter-md">
+      <a href="../home/Home.html" class="font-display text-title-md tracking-wider text-cream uppercase">GRAND GALLERY</a>
+      <div class="flex items-center gap-gutter-sm">
+        <div class="border border-outline-subtle rounded p-gutter-xs flex items-center gap-gutter-xs bg-surface-low">
+          <button type="button" class="px-gutter-sm py-gutter-xs font-label text-label-sm text-muted rounded-sm">EN</button>
+          <button type="button" class="px-gutter-sm py-gutter-xs font-label text-label-sm bg-cream text-on-cream rounded-sm">PT</button>
+        </div>
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Sair da conta" class="w-9 h-9 rounded bg-cream text-on-cream flex items-center justify-center hover:opacity-90 transition-opacity duration-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 px-page-margin pt-gutter-lg pb-24 flex flex-col gap-gutter-xl">
+      <!-- Redesigned Promotor / Cliente Swipe + Tap Switcher (Cliente Active) -->
+      <section aria-label="Alternar entre Promotor e Cliente" class="flex flex-col items-center gap-gutter-sm">
+        <div id="switcherTrack" role="tablist" aria-label="Alternar entre Promotor e Cliente" class="relative w-full h-12 rounded-full p-gutter-xs grid grid-cols-2 items-center bg-surface-low border border-outline-subtle cursor-grab active:cursor-grabbing select-none">
+          <div id="switcherThumb" aria-hidden="true" class="switcher-thumb is-animating absolute top-1 left-1 bottom-1 w-[calc(50%-4px)] rounded-full bg-surface-pill border border-outline pointer-events-none"></div>
+
+          <button id="tabPromotor" type="button" role="tab" aria-selected="false" data-index="0" class="relative z-10 h-full rounded-full flex items-center justify-center gap-gutter-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+            <span class="swipe-left inline-flex items-center text-gold w-[18px]" aria-hidden="true">
+              <svg class="swipe-glide-left shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <path d="M13.5 11.5V6.75a1.25 1.25 0 0 0-2.5 0v7.1l-1.55-1.55a1.2 1.2 0 0 0-1.7 1.7l3.35 3.35A2.5 2.5 0 0 0 12.87 18h3.38a2.5 2.5 0 0 0 2.48-2.19l.45-3.6a1.5 1.5 0 0 0-1.26-1.68l-2.92-.43a1.5 1.5 0 0 1-1.5 1.4Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>
+                <path d="M8.5 5.5H5.5M5.5 5.5L7 4M5.5 5.5L7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </span>
+            <span class="tab-label font-body text-body-md text-muted" data-design-text-token="body-md">Promotor</span>
+          </button>
+
+          <button id="tabCliente" type="button" role="tab" aria-selected="true" data-index="1" class="relative z-10 h-full rounded-full flex items-center justify-center gap-gutter-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+            <span class="tab-label font-title text-title-md text-on-surface-pill" data-design-text-token="title-md">Cliente</span>
+            <span class="swipe-right inline-flex items-center text-gold opacity-0 -mr-3 w-0 overflow-hidden" aria-hidden="true">
+              <svg class="swipe-glide-right shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <path d="M10.5 11.5V6.75a1.25 1.25 0 0 1 2.5 0v7.1l1.55-1.55a1.2 1.2 0 0 1 1.7 1.7l-3.35 3.35A2.5 2.5 0 0 1 11.13 18H7.75a2.5 2.5 0 0 1-2.48-2.19l-.45-3.6a1.5 1.5 0 0 1 1.26-1.68l2.92-.43a1.5 1.5 0 0 0 1.5 1.4Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>
+                <path d="M15.5 5.5H18.5M18.5 5.5L17 4M18.5 5.5L17 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-gutter-xs" aria-hidden="true">
+          <span id="dot0" class="h-1 w-1.5 rounded-full bg-outline transition-all duration-pill-slide"></span>
+          <span id="dot1" class="h-1 w-5 rounded-full bg-gold transition-all duration-pill-slide"></span>
+        </div>
+      </section>
+
+      <!-- Guest Greeting -->
+      <section class="flex flex-col gap-gutter-sm">
+        <span class="font-label text-label-sm uppercase text-gold">PÁGINA DO CONVIDADO</span>
+        <h1 class="font-display text-display-lg-mobile text-cream">O teu lugar, Ines.</h1>
+      </section>
+
+      <!-- Ticket Pass Card -->
+      <article class="bg-surface-card border border-outline-subtle rounded-lg overflow-hidden flex flex-col">
+        <!-- Pass Header -->
+        <div class="bg-surface-high px-gutter-xl py-gutter-lg border-b border-outline-subtle flex items-center justify-between gap-gutter-sm">
+          <span class="font-label text-label-sm uppercase text-gold">GRAND GALLERY</span>
+          <span class="bg-crimson text-on-crimson rounded px-gutter-md py-gutter-xs inline-flex items-center gap-gutter-xs font-body text-body-sm font-semibold">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">sell</span>
+            10% no próximo evento
+          </span>
+        </div>
+
+        <!-- QR & Code Body -->
+        <div class="px-gutter-xl py-gutter-xl flex flex-col items-center gap-gutter-md text-center">
+          <span class="font-label text-label-sm uppercase text-gold">O TEU CÓDIGO PESSOAL</span>
+          <p class="font-mono text-title-md text-cream tracking-widest">0001-912E-7246</p>
+
+          <!-- Clean QR Code on Cream Frame -->
+          <div class="bg-cream p-gutter-lg rounded-md">
+            <svg width="176" height="176" viewBox="0 0 21 21" fill="none" aria-label="Código QR pessoal 0001-912E-7246" role="img">
+              <rect width="21" height="21" fill="#F2E5C6"></rect>
+              <!-- Top-left finder -->
+              <path d="M1 1h7v7H1V1zm1 1v5h5V2H2zm1 1h3v3H3V3z" fill="#12100C"></path>
+              <!-- Top-right finder -->
+              <path d="M13 1h7v7h-7V1zm1 1v5h5V2h-5zm1 1h3v3h-3V3z" fill="#12100C"></path>
+              <!-- Bottom-left finder -->
+              <path d="M1 13h7v7H1v-7zm1 1v5h5v-5H2zm1 1h3v3H3v-3z" fill="#12100C"></path>
+              <!-- Data modules -->
+              <path d="M9 1h1v2H9V1zm2 1h1v1h-1V2zm-2 3h2v1H9V5zm2 2h1v2h-1V7zM1 9h2v1H1V9zm3 0h2v2H4V9zm3 1h2v1H7v-1zm3-1h2v2h-2V9zm3 0h1v2h-1V9zm2 1h2v1h-2v-1zm3-1h2v2h-2V9zM9 12h2v2H9v-2zm3 1h2v1h-2v-1zm3 0h2v2h-2v-2zm3 1h2v2h-2v-2zM9 15h1v2H9v-2zm2 1h2v2h-2v-2zm3 1h2v2h-2v-2zm-5 2h2v1H9v-1zm4-2h1v1h-1v-1zm4 2h2v1h-2v-1z" fill="#12100C"></path>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Perforated Divider -->
+        <div class="relative flex items-center px-gutter-md">
+          <span class="w-4 h-4 -ml-6 rounded-full bg-surface border border-outline-subtle"></span>
+          <div class="flex-1 border-t border-dashed border-outline-subtle mx-gutter-sm"></div>
+          <span class="w-4 h-4 -mr-6 rounded-full bg-surface border border-outline-subtle"></span>
+        </div>
+
+        <!-- Ticket Notes -->
+        <div class="px-gutter-xl py-gutter-xl flex flex-col gap-gutter-md text-body-md text-on-surface">
+          <p class="text-pretty">
+            O teu lugar na lista está guardado. Guarda este código: identifica-te no acesso antecipado e à porta.
+          </p>
+          <p class="text-muted text-body-sm text-pretty">
+            Tira um print ou volta a esta página quando quiseres. Quando comprares o bilhete, fica ligado ao teu perfil.
+          </p>
+        </div>
+      </article>
+    </main>
+
+    <!-- Docked 5-Tab Client Bottom Navigation -->
+    <nav aria-label="Navegação do convidado" class="fixed bottom-0 inset-x-0 z-30 max-w-md mx-auto bg-surface-low border-t border-outline-subtle grid grid-cols-5">
+      <a href="./ClientTicket.html" class="py-gutter-md flex flex-col items-center gap-gutter-xs text-cream border-t-2 border-crimson">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">confirmation_number</span>
+        <span class="font-body text-label-sm">Bilhete</span>
+      </a>
+      <a href="#wallet" class="py-gutter-md flex flex-col items-center gap-gutter-xs text-muted border-t-2 border-transparent hover:text-cream transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">account_balance_wallet</span>
+        <span class="font-body text-label-sm">Wallet</span>
+      </a>
+      <a href="#livecam" class="py-gutter-md flex flex-col items-center gap-gutter-xs text-muted border-t-2 border-transparent hover:text-cream transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">photo_camera</span>
+        <span class="font-body text-label-sm">Live Cam</span>
+      </a>
+      <a href="#jukebox" class="py-gutter-md flex flex-col items-center gap-gutter-xs text-muted border-t-2 border-transparent hover:text-cream transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">music_note</span>
+        <span class="font-body text-label-sm">Jukebox</span>
+      </a>
+      <a href="#feedback" class="py-gutter-md flex flex-col items-center gap-gutter-xs text-muted border-t-2 border-transparent hover:text-cream transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chat_bubble_outline</span>
+        <span class="font-body text-label-sm">Feedback</span>
+      </a>
+    </nav>
+  </div>
+
+  <script>
+    (function () {
+      const track = document.getElementById('switcherTrack');
+      const thumb = document.getElementById('switcherThumb');
+      const tabPromotor = document.getElementById('tabPromotor');
+      const tabCliente = document.getElementById('tabCliente');
+      const dot0 = document.getElementById('dot0');
+      const dot1 = document.getElementById('dot1');
+
+      let activeIndex = 1; // Cliente active
+      let isDragging = false;
+      let hasMoved = false;
+      let startX = 0;
+      let startTranslateX = 0;
+      let currentTranslateX = 0;
+
+      function getMaxTranslate() { return thumb.offsetWidth; }
+
+      function updateUI(index, animate = true) {
+        activeIndex = index;
+        const maxT = getMaxTranslate();
+        currentTranslateX = index === 0 ? 0 : maxT;
+        thumb.classList.toggle('is-animating', animate);
+        thumb.style.transform = `translate3d(${currentTranslateX}px, 0, 0)`;
+
+        const isPromotor = index === 0;
+        tabPromotor.setAttribute('aria-selected', String(isPromotor));
+        tabCliente.setAttribute('aria-selected', String(!isPromotor));
+
+        const pLabel = tabPromotor.querySelector('.tab-label');
+        const pSwipe = tabPromotor.querySelector('.swipe-left');
+        const cLabel = tabCliente.querySelector('.tab-label');
+        const cSwipe = tabCliente.querySelector('.swipe-right');
+
+        if (isPromotor) {
+          pLabel.className = 'tab-label font-title text-title-md text-on-surface-pill';
+          pSwipe.className = 'swipe-left inline-flex items-center text-gold opacity-0 -ml-3 w-0 overflow-hidden';
+          cLabel.className = 'tab-label font-body text-body-md text-muted';
+          cSwipe.className = 'swipe-right inline-flex items-center text-gold opacity-100 w-[18px]';
+          dot0.className = 'h-1 w-5 rounded-full bg-gold transition-all duration-pill-slide';
+          dot1.className = 'h-1 w-1.5 rounded-full bg-outline transition-all duration-pill-slide';
+        } else {
+          pLabel.className = 'tab-label font-body text-body-md text-muted';
+          pSwipe.className = 'swipe-left inline-flex items-center text-gold opacity-100 w-[18px]';
+          cLabel.className = 'tab-label font-title text-title-md text-on-surface-pill';
+          cSwipe.className = 'swipe-right inline-flex items-center text-gold opacity-0 -mr-3 w-0 overflow-hidden';
+          dot0.className = 'h-1 w-1.5 rounded-full bg-outline transition-all duration-pill-slide';
+          dot1.className = 'h-1 w-5 rounded-full bg-gold transition-all duration-pill-slide';
+        }
+      }
+
+      track.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        isDragging = true; hasMoved = false; startX = e.clientX;
+        startTranslateX = activeIndex === 0 ? 0 : getMaxTranslate();
+        thumb.classList.remove('is-animating');
+        track.setPointerCapture(e.pointerId);
+      });
+
+      track.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - startX;
+        if (Math.abs(dx) > 4) hasMoved = true;
+        const maxT = getMaxTranslate();
+        let nextX = startTranslateX + dx;
+        if (nextX < 0) nextX *= 0.2;
+        if (nextX > maxT) nextX = maxT + (nextX - maxT) * 0.2;
+        currentTranslateX = nextX;
+        thumb.style.transform = `translate3d(${nextX}px, 0, 0)`;
+      });
+
+      function finishDrag(e) {
+        if (!isDragging) return;
+        isDragging = false;
+        if (track.hasPointerCapture(e.pointerId)) track.releasePointerCapture(e.pointerId);
+        const maxT = getMaxTranslate();
+        const target = hasMoved
+          ? (currentTranslateX >= maxT * 0.45 ? 1 : 0)
+          : ((e.clientX - track.getBoundingClientRect().left) >= track.offsetWidth / 2 ? 1 : 0);
+        updateUI(target, true);
+      }
+
+      track.addEventListener('pointerup', finishDrag);
+      track.addEventListener('pointercancel', finishDrag);
+      window.addEventListener('resize', () => updateUI(activeIndex, false));
+      updateUI(1, false);
+    })();
+  </script>
+
+
+</body></html>

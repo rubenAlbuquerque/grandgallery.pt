@@ -1,0 +1,264 @@
+<!DOCTYPE html><html lang="pt"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Grand Gallery — Lisboa</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#12100C',
+        'on-surface': '#EFE8DC',
+        'surface-low': '#17140F',
+        'on-surface-low': '#EFE8DC',
+        'surface-card': '#1E1A14',
+        'on-surface-card': '#EFE8DC',
+        'surface-high': '#28221A',
+        'on-surface-high': '#F5ECD7',
+        'surface-pill': '#332B1E',
+        'on-surface-pill': '#F5ECD7',
+        'crimson': '#8B1E32',
+        'on-crimson': '#FFFFFF',
+        'crimson-soft': '#2C1217',
+        'on-crimson-soft': '#FF9DA5',
+        'cream': '#F2E5C6',
+        'on-cream': '#17140F',
+        'gold': '#C5A467',
+        'on-gold': '#17140F',
+        'muted': '#9A9080',
+        'outline': '#5A5042',
+        'outline-subtle': '#2E2820',
+        'success': '#5A9E84',
+        'on-success': '#002117',
+        'error': '#EA6675',
+        'on-error': '#40000E',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Raleway"', 'sans-serif'],
+        'body': ['"Raleway"', 'sans-serif'],
+        'label': ['"Raleway"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '16px', letterSpacing: '1.4px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '1.6px', fontWeight: '600' }],
+        'mono-md': ['15px', { lineHeight: '20px', letterSpacing: '1.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'pill-slide': '280ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'pill-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'pill-slide': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&amp;family=Raleway:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col max-w-md mx-auto bg-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-outline-subtle px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm">
+      <a href="#topo" class="font-display text-title-md tracking-wider text-cream uppercase">GRAND GALLERY</a>
+      <div class="flex items-center gap-gutter-sm">
+        <div class="border border-outline-subtle rounded p-gutter-xs flex items-center gap-gutter-xs bg-surface-low">
+          <button type="button" class="px-gutter-sm py-gutter-xs font-label text-label-sm text-muted rounded-sm">EN</button>
+          <button type="button" class="px-gutter-sm py-gutter-xs font-label text-label-sm bg-cream text-on-cream rounded-sm">PT</button>
+        </div>
+        <a href="../promoter-panel/PromoterPanel.html" aria-label="Área reservada" class="w-9 h-9 rounded bg-cream text-on-cream flex items-center justify-center hover:opacity-90 transition-opacity">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person</span>
+        </a>
+        <button type="button" aria-label="Abrir menu" class="w-9 h-9 rounded border border-outline-subtle bg-surface-low text-cream flex items-center justify-center">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="topo" class="flex-1 pb-24 flex flex-col">
+      <!-- 01 Hero -->
+      <section class="relative overflow-hidden px-page-margin pt-section pb-section flex flex-col items-center text-center gap-gutter-lg">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrCULnE_K9oX7xf6DnhSd7kv9VcXKGGGJhse2fOTUMvWZ6JVAmtN7yHrITXic_CFSHejkit_bD2Fy0oSFQED_meHKFlHtmnunsOVhNqx8O2FYrxnEvntn5dg4t3bZrPuAUNh5sDRMNQtQmRVI3f4MD2SeUt-ZHuB5JQZ4huuVitAZGdmpCIPg7ZzWdyDr1SQImaUYSl33Md-fOU7JxWaYxzAl9h95mqZ4Bp7c71INKLxrT2AvZE" alt="Festa Grand Gallery em Lisboa" class="absolute inset-0 w-full h-full object-cover opacity-35 pointer-events-none">
+        <div class="relative z-10 flex flex-col items-center gap-gutter-md">
+          <span class="font-label text-label-sm uppercase text-gold">LISBOA · CAPÍTULO I</span>
+          <div>
+            <h1 class="font-display text-display-lg text-cream leading-none tracking-tight">GRAND<br>GALLERY</h1>
+            <p class="font-label text-label-sm uppercase text-cream tracking-widest pt-gutter-sm">LISBOA</p>
+          </div>
+          <h2 class="font-headline text-headline-md text-cream text-balance pt-gutter-sm">
+            A sala é o cenário.<br>Tu és o espetáculo.
+          </h2>
+          <p class="font-body text-body-md text-on-surface max-w-xs text-pretty">
+            Capítulos temáticos em salas icónicas de Lisboa. Cada um, uma vez por ano. Nunca igual.
+          </p>
+
+          <div class="w-full flex flex-col gap-gutter-md pt-gutter-sm">
+            <a href="#lista" class="w-full bg-crimson text-on-crimson rounded py-gutter-lg font-label text-label-lg uppercase text-center hover:opacity-90 transition-opacity">
+              ENTRAR NA LISTA
+            </a>
+            <a href="#capitulos" class="w-full bg-surface-low/80 border border-outline text-cream rounded py-gutter-lg font-label text-label-lg uppercase text-center hover:border-gold transition-colors">
+              DESCOBRIR OS CAPÍTULOS
+            </a>
+          </div>
+
+          <!-- Countdown -->
+          <div class="pt-gutter-lg flex flex-col items-center gap-gutter-sm">
+            <span class="font-label text-label-sm uppercase text-on-crimson-soft">PRÓXIMO</span>
+            <h3 class="font-headline text-headline-md text-cream">Assalto ao Carnaval</h3>
+            <div class="grid grid-cols-4 gap-gutter-lg pt-gutter-xs tabular-nums">
+              <div class="flex flex-col items-center">
+                <span class="font-headline text-headline-lg text-cream">47</span>
+                <span class="font-label text-label-sm text-muted">DIAS</span>
+              </div>
+              <div class="flex flex-col items-center">
+                <span class="font-headline text-headline-lg text-cream">00</span>
+                <span class="font-label text-label-sm text-muted">H</span>
+              </div>
+              <div class="flex flex-col items-center">
+                <span class="font-headline text-headline-lg text-cream">45</span>
+                <span class="font-label text-label-sm text-muted">MIN</span>
+              </div>
+              <div class="flex flex-col items-center">
+                <span class="font-headline text-headline-lg text-cream">30</span>
+                <span class="font-label text-label-sm text-muted">S</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02 Sobre -->
+      <section class="px-page-margin py-section border-t border-outline-subtle flex flex-col gap-gutter-lg">
+        <div>
+          <span class="font-label text-label-sm uppercase text-gold">02 · SOBRE</span>
+          <h2 class="font-headline text-headline-lg text-cream pt-gutter-xs">Uma noite feita para ficar</h2>
+        </div>
+        <div class="flex items-center gap-gutter-sm overflow-x-auto pb-gutter-xs">
+          <button type="button" class="px-gutter-lg py-gutter-sm rounded bg-cream text-on-cream font-body text-body-sm font-semibold shrink-0">Sobre</button>
+          <button type="button" class="px-gutter-lg py-gutter-sm rounded bg-surface-card border border-outline-subtle text-on-surface font-body text-body-sm shrink-0">Missão</button>
+          <button type="button" class="px-gutter-lg py-gutter-sm rounded bg-surface-card border border-outline-subtle text-on-surface font-body text-body-sm shrink-0">A história</button>
+          <button type="button" class="px-gutter-lg py-gutter-sm rounded bg-surface-card border border-outline-subtle text-on-surface font-body text-body-sm shrink-0">Valores</button>
+        </div>
+        <div class="rounded-md overflow-hidden border border-outline-subtle">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBs9tWksH6icpfAEMQP9Pagk3AqqvKVh3CMnKxyXjuxfieXLb27WU7jonnI17aT5KlERELdr3lh9S4Y3sFZZPq3kWMM7n6YeQ_y6-CjCooYo4O3nwI0KDYmQ1BbHeKzzSRsPgA4pH61tjKwJ6n2Q2ScKurMjllbQ1iza7296hYd8uuVgw-FTyxJyaXxlXe90uL7YDIubcHh-mtxA7hzn5CFOCM0kfaitWlMmJrNumMNJghuNY0TrIsFRWfx" alt="Convidados com máscaras de carnaval" class="w-full h-72 object-cover">
+        </div>
+      </section>
+
+      <!-- 03 Experiência -->
+      <section class="px-page-margin py-section border-t border-outline-subtle flex flex-col gap-gutter-lg">
+        <div>
+          <span class="font-label text-label-sm uppercase text-gold">03 · EXPERIÊNCIA</span>
+          <h2 class="font-headline text-headline-lg text-cream pt-gutter-xs">Um capítulo. Tudo alinhado.</h2>
+          <p class="font-body text-body-md text-muted pt-gutter-sm text-pretty">
+            Cada capítulo é uma festa temática: o cenário, a decoração e o dress code são a experiência.
+          </p>
+        </div>
+        <div class="rounded-md overflow-hidden border border-outline-subtle">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAsww_QI75E8G5_8z7Ni-pLpG26LrNxUsI9TqJHWyXlZQIo4360uoYrDKEeSfgvyRocinAXZRIx96-MLqM5jbCVyCyauCoaH1uR3FmrDrmwJvouy1uhTwAtHEBuw7OkQd0NI9W94GunFVVqjY08DcDa9wva0mQkVCCw7hb7l1hmkqRZD6-bTrgkdnkJTf6KChSRSN7zm2dx-LFHhnGAz1DaN57HZJGavbvPPn8m_iHWjveHwB5o5KBsEkXmVw" alt="Cenário dourado da festa" class="w-full h-64 object-cover">
+        </div>
+      </section>
+
+      <!-- 04 Capítulos -->
+      <section id="capitulos" class="px-page-margin py-section border-t border-outline-subtle flex flex-col gap-gutter-lg">
+        <div>
+          <span class="font-label text-label-sm uppercase text-gold">04 · CAPÍTULOS</span>
+          <h2 class="font-headline text-headline-lg text-cream pt-gutter-xs">A coleção</h2>
+        </div>
+        <article class="bg-surface-card border border-outline-subtle rounded-md overflow-hidden">
+          <div class="relative">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBilqe8ORCOA0UpMqwfA3SFof3IK66m2Hq_MkTbHhBlEug89ExXTuo-rXWXYExNTb_1GWdFEUu67lV21-w6vuqF-liadAA1pot0CKlUfSuHQ83XDN5cNY7TWt-ov7btO92xuXiV57s5XH5BkMhJQ9uN3M9h1jjxcc_7w55DRni55C7G-Ca6_dOihbqOGrpz3mNmuAW__7hV3xyLhNL9UK1V12SvwJl1g4YDcFhCEI21ste1K3tPHGNCl5M" alt="Assalto ao Carnaval" class="w-full h-64 object-cover">
+            <span class="absolute top-gutter-md left-gutter-md bg-crimson text-on-crimson rounded px-gutter-md py-gutter-xs font-label text-label-sm uppercase">PRÓXIMO</span>
+          </div>
+          <div class="p-gutter-xl flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm uppercase text-on-crimson-soft">O CARNAVAL COMEÇA AQUI</span>
+            <h3 class="font-headline text-headline-md text-cream">Assalto ao Carnaval</h3>
+            <p class="font-body text-body-sm text-muted">30 de Janeiro de 2027 · Lisboa</p>
+          </div>
+        </article>
+      </section>
+
+      <!-- 05 FAQ -->
+      <section class="px-page-margin py-section border-t border-outline-subtle flex flex-col gap-gutter-lg">
+        <div>
+          <span class="font-label text-label-sm uppercase text-gold">05 · FAQ</span>
+          <h2 class="font-headline text-headline-lg text-cream pt-gutter-xs">Antes que perguntes.</h2>
+        </div>
+        <div class="flex flex-wrap gap-gutter-sm">
+          <button type="button" class="px-gutter-md py-gutter-xs rounded bg-cream text-on-cream font-body text-body-sm font-semibold">Todas</button>
+          <button type="button" class="px-gutter-md py-gutter-xs rounded bg-surface-card border border-outline-subtle text-on-surface font-body text-body-sm">Bilhetes e fases</button>
+          <button type="button" class="px-gutter-md py-gutter-xs rounded bg-surface-card border border-outline-subtle text-on-surface font-body text-body-sm">Dress code</button>
+        </div>
+        <div class="border-t border-outline-subtle pt-gutter-md flex items-center justify-between">
+          <span class="font-title text-title-md text-cream">Onde compro bilhetes?</span>
+          <span class="material-symbols-outlined text-on-crimson-soft text-[20px]" aria-hidden="true">add</span>
+        </div>
+      </section>
+
+      <!-- 06 Contactos -->
+      <section class="px-page-margin py-section border-t border-outline-subtle">
+        <article class="bg-surface-card border border-outline-subtle rounded-md p-gutter-xl flex flex-col gap-gutter-md">
+          <span class="font-label text-label-sm uppercase text-on-crimson-soft">PARCEIROS</span>
+          <h2 class="font-headline text-headline-lg text-cream">Sê nosso parceiro</h2>
+          <p class="font-body text-body-md text-muted">Salas, bebidas e marcas que querem fazer parte de um capítulo.</p>
+          <a href="mailto:info@grandgallery.pt" class="font-headline text-title-md text-cream underline">info@grandgallery.pt</a>
+          <a href="mailto:info@grandgallery.pt" class="bg-crimson text-on-crimson rounded py-gutter-md font-label text-label-lg uppercase text-center hover:opacity-90 transition-opacity">
+            ENVIA-NOS UM EMAIL
+          </a>
+        </article>
+      </section>
+    </main>
+
+    <!-- Sticky Bottom CTA Dock (With matching pb-24 on main so nothing overlaps) -->
+    <div id="lista" class="fixed bottom-0 inset-x-0 z-30 max-w-md mx-auto bg-surface/95 border-t border-outline-subtle px-page-margin py-gutter-md">
+      <a href="#topo" class="block w-full bg-crimson text-on-crimson rounded py-gutter-md font-label text-label-lg uppercase text-center hover:opacity-90 transition-opacity">
+        ENTRAR NA LISTA
+      </a>
+    </div>
+  </div>
+
+
+</body></html>

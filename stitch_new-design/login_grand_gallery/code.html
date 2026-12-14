@@ -1,0 +1,151 @@
+<!DOCTYPE html><html lang="pt"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — Grand Gallery</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#12100C',
+        'on-surface': '#EFE8DC',
+        'surface-low': '#17140F',
+        'on-surface-low': '#EFE8DC',
+        'surface-card': '#1E1A14',
+        'on-surface-card': '#EFE8DC',
+        'surface-high': '#28221A',
+        'on-surface-high': '#F5ECD7',
+        'surface-pill': '#332B1E',
+        'on-surface-pill': '#F5ECD7',
+        'crimson': '#8B1E32',
+        'on-crimson': '#FFFFFF',
+        'crimson-soft': '#2C1217',
+        'on-crimson-soft': '#FF9DA5',
+        'cream': '#F2E5C6',
+        'on-cream': '#17140F',
+        'gold': '#C5A467',
+        'on-gold': '#17140F',
+        'muted': '#9A9080',
+        'outline': '#5A5042',
+        'outline-subtle': '#2E2820',
+        'success': '#5A9E84',
+        'on-success': '#002117',
+        'error': '#EA6675',
+        'on-error': '#40000E',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Raleway"', 'sans-serif'],
+        'body': ['"Raleway"', 'sans-serif'],
+        'label': ['"Raleway"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '16px', letterSpacing: '1.4px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '1.6px', fontWeight: '600' }],
+        'mono-md': ['15px', { lineHeight: '20px', letterSpacing: '1.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'pill-slide': '280ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'pill-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'pill-slide': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&amp;family=Raleway:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col max-w-md mx-auto bg-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-outline-subtle px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm">
+      <a href="../home/Home.html" class="font-display text-title-md tracking-wider text-cream uppercase">GRAND GALLERY</a>
+      <div class="border border-outline-subtle rounded p-gutter-xs flex items-center gap-gutter-xs bg-surface-low">
+        <button type="button" class="px-gutter-sm py-gutter-xs font-label text-label-sm text-muted rounded-sm">EN</button>
+        <button type="button" class="px-gutter-sm py-gutter-xs font-label text-label-sm bg-cream text-on-cream rounded-sm">PT</button>
+      </div>
+    </header>
+
+    <main class="flex-1 px-page-margin py-section flex flex-col gap-gutter-xl">
+      <section class="flex flex-col gap-gutter-sm">
+        <h1 class="font-display text-display-lg-mobile text-cream">Login</h1>
+        <p class="font-body text-body-md text-muted text-pretty">
+          Convidados e promotores: entra com o teu email e a password que te enviámos quando confirmaste o email.
+        </p>
+      </section>
+
+      <form class="flex flex-col gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="login-email" class="font-body text-body-sm text-on-surface">Email</label>
+          <input id="login-email" type="email" placeholder="email@..." class="bg-surface-low border border-outline-subtle rounded px-gutter-md py-gutter-md font-body text-body-md text-on-surface placeholder:text-muted focus:border-gold focus:ring-gold">
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="login-pass" class="font-body text-body-sm text-on-surface">Password</label>
+          <input id="login-pass" type="password" placeholder="••••••••" class="bg-surface-low border border-outline-subtle rounded px-gutter-md py-gutter-md font-body text-body-md text-on-surface placeholder:text-muted focus:border-gold focus:ring-gold">
+        </div>
+
+        <button type="submit" class="w-full bg-crimson text-on-crimson rounded py-gutter-lg font-label text-label-lg uppercase hover:opacity-90 transition-opacity">
+          ENTRAR
+        </button>
+      </form>
+
+      <section class="bg-surface-card border border-outline-subtle rounded-md p-gutter-xl flex flex-col gap-gutter-md">
+        <h2 class="font-title text-title-md text-cream">Esqueceste-te da password, ou nunca recebeste uma?</h2>
+        <p class="font-body text-body-sm text-muted text-pretty">
+          Escreve o teu email acima e enviamos-te um link: entras logo e recebes uma password nova por email. A equipa Grand Gallery entra também por aqui.
+        </p>
+        <button type="button" class="w-full bg-surface-low border border-outline text-cream rounded py-gutter-md font-label text-label-lg uppercase hover:border-gold transition-colors">
+          ENVIAR-ME UM LINK
+        </button>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

@@ -1,0 +1,262 @@
+<!DOCTYPE html><html lang="pt"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Waitlist — Grand Gallery</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#12100C',
+        'on-surface': '#EFE8DC',
+        'surface-low': '#17140F',
+        'on-surface-low': '#EFE8DC',
+        'surface-card': '#1E1A14',
+        'on-surface-card': '#EFE8DC',
+        'surface-high': '#28221A',
+        'on-surface-high': '#F5ECD7',
+        'surface-pill': '#332B1E',
+        'on-surface-pill': '#F5ECD7',
+        'crimson': '#8B1E32',
+        'on-crimson': '#FFFFFF',
+        'crimson-soft': '#2C1217',
+        'on-crimson-soft': '#FF9DA5',
+        'cream': '#F2E5C6',
+        'on-cream': '#17140F',
+        'gold': '#C5A467',
+        'on-gold': '#17140F',
+        'muted': '#9A9080',
+        'outline': '#5A5042',
+        'outline-subtle': '#2E2820',
+        'success': '#5A9E84',
+        'on-success': '#002117',
+        'error': '#EA6675',
+        'on-error': '#40000E',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Raleway"', 'sans-serif'],
+        'body': ['"Raleway"', 'sans-serif'],
+        'label': ['"Raleway"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '16px', letterSpacing: '1.4px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '1.6px', fontWeight: '600' }],
+        'mono-md': ['15px', { lineHeight: '20px', letterSpacing: '1.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'pill-slide': '280ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'pill-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'pill-slide': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&amp;family=Raleway:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col max-w-md mx-auto bg-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-outline-subtle px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm">
+      <a href="../home/Home.html" class="font-display text-title-md tracking-wider text-cream uppercase">GRAND GALLERY</a>
+      <div class="flex items-center gap-gutter-sm">
+        <div class="border border-outline-subtle rounded p-gutter-xs flex items-center gap-gutter-xs bg-surface-low">
+          <button type="button" class="px-gutter-sm py-gutter-xs font-label text-label-sm text-muted rounded-sm">EN</button>
+          <button type="button" class="px-gutter-sm py-gutter-xs font-label text-label-sm bg-cream text-on-cream rounded-sm">PT</button>
+        </div>
+        <a href="../login/Login.html" aria-label="Entrar na conta" class="w-9 h-9 rounded bg-cream text-on-cream flex items-center justify-center hover:opacity-90 transition-opacity">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="flex-1 px-page-margin py-section flex flex-col gap-gutter-xl">
+      <!-- Hero -->
+      <section class="flex flex-col gap-gutter-md">
+        <span class="font-label text-label-sm uppercase text-on-crimson-soft">ASSALTO AO CARNAVAL · 30.01.2027</span>
+        <h1 class="font-display text-display-lg-mobile text-cream text-balance">Quem está na lista compra primeiro. E paga menos.</h1>
+        <p class="font-body text-body-md text-muted text-pretty">
+          O acesso antecipado abre só para a lista, durante 3 dias, ao preço mais baixo. Depois, cada fase fica mais cara.
+        </p>
+
+        <!-- Countdown Card -->
+        <div class="bg-crimson-soft border border-crimson rounded-md p-gutter-xl flex flex-col items-center text-center gap-gutter-md">
+          <span class="font-label text-label-sm uppercase text-on-crimson-soft">O ACESSO ANTECIPADO ABRE EM</span>
+          <div class="grid grid-cols-4 gap-gutter-lg tabular-nums">
+            <div class="flex flex-col items-center">
+              <span class="font-headline text-headline-lg text-cream">5</span>
+              <span class="font-label text-label-sm text-muted">DIAS</span>
+            </div>
+            <div class="flex flex-col items-center">
+              <span class="font-headline text-headline-lg text-cream">22</span>
+              <span class="font-label text-label-sm text-muted">H</span>
+            </div>
+            <div class="flex flex-col items-center">
+              <span class="font-headline text-headline-lg text-cream">45</span>
+              <span class="font-label text-label-sm text-muted">MIN</span>
+            </div>
+            <div class="flex flex-col items-center">
+              <span class="font-headline text-headline-lg text-cream">24</span>
+              <span class="font-label text-label-sm text-muted">S</span>
+            </div>
+          </div>
+          <p class="font-body text-body-sm text-muted">3 dias · preço mais baixo · só para a lista</p>
+        </div>
+      </section>
+
+      <!-- Waitlist Form Card (Fixed: no floating CTA overlapping fields) -->
+      <section class="bg-surface-card border border-outline-subtle rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+        <h2 class="font-headline text-headline-md text-cream">Entra na lista privada</h2>
+
+        <form class="flex flex-col gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="wl-name" class="font-body text-body-sm text-on-surface">Nome <span class="text-on-crimson-soft">*</span></label>
+            <input id="wl-name" type="text" placeholder="O teu nome" class="bg-surface-low border border-outline-subtle rounded px-gutter-md py-gutter-md font-body text-body-md text-on-surface placeholder:text-muted focus:border-gold focus:ring-gold">
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="wl-email" class="font-body text-body-sm text-on-surface">Email <span class="text-on-crimson-soft">*</span></label>
+            <input id="wl-email" type="email" placeholder="email@..." class="bg-surface-low border border-outline-subtle rounded px-gutter-md py-gutter-md font-body text-body-md text-on-surface placeholder:text-muted focus:border-gold focus:ring-gold">
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="wl-phone" class="font-body text-body-sm text-on-surface">Telemóvel <span class="text-on-crimson-soft">*</span></label>
+            <div class="grid grid-cols-3 gap-gutter-sm">
+              <select aria-label="Indicativo" class="bg-surface-low border border-outline-subtle rounded px-gutter-sm py-gutter-md font-body text-body-md text-on-surface focus:border-gold focus:ring-gold">
+                <option>+351</option>
+                <option>+34</option>
+                <option>+44</option>
+              </select>
+              <input id="wl-phone" type="tel" placeholder="912 345 678" class="col-span-2 bg-surface-low border border-outline-subtle rounded px-gutter-md py-gutter-md font-body text-body-md text-on-surface placeholder:text-muted focus:border-gold focus:ring-gold">
+            </div>
+            <p class="font-body text-body-sm text-muted">Para novidades sobre a noite por WhatsApp ou SMS.</p>
+          </div>
+
+          <div class="flex flex-col gap-gutter-md pt-gutter-xs">
+            <label class="flex items-start gap-gutter-sm cursor-pointer">
+              <input type="checkbox" class="mt-1 rounded bg-surface-low border-outline text-crimson focus:ring-gold">
+              <span class="font-body text-body-sm text-on-surface">Tenho 18 anos ou mais. <span class="text-on-crimson-soft">*</span></span>
+            </label>
+            <label class="flex items-start gap-gutter-sm cursor-pointer">
+              <input type="checkbox" class="mt-1 rounded bg-surface-low border-outline text-crimson focus:ring-gold">
+              <span class="font-body text-body-sm text-on-surface">Aceito a <a href="../privacy/Privacy.html" class="underline text-cream">Política de Privacidade</a> e quero entrar na lista. <span class="text-on-crimson-soft">*</span></span>
+            </label>
+            <label class="flex items-start gap-gutter-sm cursor-pointer">
+              <input type="checkbox" checked class="mt-1 rounded bg-surface-low border-outline text-crimson focus:ring-gold">
+              <span class="font-body text-body-sm text-on-surface">Envia-me novidades sobre os próximos capítulos.</span>
+            </label>
+            <label class="flex items-start gap-gutter-sm cursor-pointer">
+              <input type="checkbox" class="mt-1 rounded bg-surface-low border-outline text-crimson focus:ring-gold">
+              <span class="font-body text-body-sm text-on-surface">Quero ser promoter desta festa. <span class="block text-muted">O teu bilhete é grátis aos 3 bilhetes vendidos pelo teu link. E ganhas comissão em cada bilhete.</span></span>
+            </label>
+          </div>
+
+          <div class="bg-surface-low border border-outline-subtle rounded p-gutter-md flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-gold text-[20px]" aria-hidden="true">sell</span>
+            <p class="font-body text-body-sm text-on-surface">Confirma o email. Ganha <strong class="text-on-crimson-soft">10%</strong> no próximo evento.</p>
+          </div>
+
+          <button type="submit" class="w-full bg-crimson text-on-crimson rounded py-gutter-lg font-label text-label-lg uppercase hover:opacity-90 transition-opacity">
+            ENTRAR NA LISTA
+          </button>
+
+          <p class="text-center font-body text-body-sm text-muted">Sem spam · Sais quando quiseres · Dados protegidos (RGPD)</p>
+        </form>
+      </section>
+
+      <!-- Benefits -->
+      <section class="flex flex-col gap-gutter-md">
+        <span class="font-label text-label-sm uppercase text-gold">PORQUÊ DEIXAR OS TEUS DADOS</span>
+        <div class="bg-surface-card border border-outline-subtle rounded-md p-gutter-xl flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-gold">01</span>
+          <h3 class="font-headline text-headline-md text-cream">Acesso antecipado</h3>
+          <p class="font-body text-body-sm text-muted">Os bilhetes abrem para a lista antes do público.</p>
+        </div>
+        <div class="bg-surface-card border border-outline-subtle rounded-md p-gutter-xl flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-gold">02</span>
+          <h3 class="font-headline text-headline-md text-cream">Preço mais baixo</h3>
+          <p class="font-body text-body-sm text-muted">3 dias ao preço mais baixo, antes de cada fase seguinte subir.</p>
+        </div>
+        <div class="bg-surface-card border border-outline-subtle rounded-md p-gutter-xl flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-gold">03</span>
+          <h3 class="font-headline text-headline-md text-cream">Primeiro a saber</h3>
+          <p class="font-body text-body-sm text-muted">A sala é revelada primeiro à lista.</p>
+        </div>
+      </section>
+
+      <!-- Promoter CTA -->
+      <section class="bg-surface-card border border-outline-subtle rounded-md p-gutter-xl flex flex-col gap-gutter-md">
+        <h2 class="font-headline text-headline-md text-cream">Traz a tua gente. Ganha com isso.</h2>
+        <p class="font-body text-body-sm text-muted text-pretty">
+          Os promoters aprovados recebem um link pessoal e uma página própria: comissão em cada bilhete vendido por ele, o teu bilhete grátis aos 3 bilhetes, bónus aos 5, 8 e 10 - e o melhor promoter de cada festa escolhe a data da próxima.
+        </p>
+        <a href="../terms/Terms.html" class="font-body text-body-sm text-cream font-semibold inline-flex items-center justify-between pt-gutter-sm border-t border-outline-subtle">
+          Ver as condições de promoter
+          <span class="material-symbols-outlined text-on-crimson-soft text-[18px]" aria-hidden="true">add</span>
+        </a>
+      </section>
+
+      <!-- Footer -->
+      <footer class="border-t border-outline-subtle pt-section pb-gutter-xl flex flex-col items-center text-center gap-gutter-lg">
+        <div>
+          <p class="font-display text-headline-lg text-cream leading-none">GRAND<br>GALLERY</p>
+          <p class="font-label text-label-sm uppercase text-muted pt-gutter-sm">LISBOA</p>
+        </div>
+        <p class="font-body text-body-sm text-muted">A sala é o cenário. Tu és o espetáculo.</p>
+        <div class="flex items-center gap-gutter-lg font-body text-body-sm text-muted">
+          <a href="../privacy/Privacy.html" class="hover:text-cream">Privacidade</a>
+          <a href="../terms/Terms.html" class="hover:text-cream">Termos</a>
+        </div>
+        <p class="font-body text-body-sm text-muted">© 2026 Grand Gallery Lisboa. Todos os direitos reservados.</p>
+      </footer>
+    </main>
+  </div>
+
+
+</body></html>
