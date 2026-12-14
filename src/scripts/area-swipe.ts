@@ -2,13 +2,17 @@
  * Instagram Stories-style swipe between the promoter panel and the client app.
  * Prefetches the other page and slides it in beside the current one while dragging —
  * the next page is already visible, no blank gap. Tap the area-switch link does the same.
+ *
+ * Real phones (Samsung etc.): `touch-action: pan-y` + pointer capture so Chrome/One UI
+ * does not cancel the gesture for scroll or the edge-back swipe.
  */
 const FLAG = 'gg-area-switch'
 const LOCK_PX = 10
-const COMMIT_RATIO = 0.28
-const COMMIT_VELOCITY = 0.55
-const EDGE_PX = 24
-const RUBBER = 0.28
+const COMMIT_RATIO = 0.22
+const COMMIT_VELOCITY = 0.45
+const EDGE_PX = 28
+/** Rubber band past the edge — resistance when dragging the wrong way. */
+const RUBBER = 0.22
 const SNAP_MS = 280
 
 type Direction = 'left' | 'right'
@@ -72,7 +76,7 @@ const buildNextSheet = (html: string, sign: number, href: string): NextSheet => 
     'z-index:30',
     'overflow:auto',
     'overscroll-behavior:none',
-    'background:var(--color-ink,#0b0907)',
+    'background:var(--color-ink,#12100c)',
     'pointer-events:none',
     `transform:translate3d(${-sign * 100}vw,0,0)`,
     'will-change:transform',
@@ -105,6 +109,10 @@ export const initAreaSwipe = (link: HTMLAnchorElement) => {
   const sign = direction === 'left' ? -1 : 1
   const main = mainEl()
   if (!main) return
+
+  // Let vertical scroll work; keep horizontal moves for this gesture (needed on Android).
+  document.documentElement.style.touchAction = 'pan-y'
+  main.style.touchAction = 'pan-y'
 
   type Drag = { id: number; x0: number; y0: number; t0: number; x: number; lock: 'h' | 'v' | null }
   let drag: Drag | null = null
@@ -178,6 +186,25 @@ export const initAreaSwipe = (link: HTMLAnchorElement) => {
 
   const dragX = (raw: number) => (Math.sign(raw) === sign || raw === 0 ? raw : raw * RUBBER)
 
+  const finish = (clientX: number) => {
+    if (!drag) return
+    const { x, t0, lock, x0 } = drag
+    drag = null
+    if (going) return
+    if (lock !== 'h') {
+      clearPair(main)
+      void ensureNext()
+      return
+    }
+    const dt = Math.max(1, Date.now() - t0)
+    const velocity = (clientX - x0) / dt
+    const committed =
+      Math.sign(x) === sign &&
+      (Math.abs(x) >= innerWidth * COMMIT_RATIO || (Math.sign(velocity) === sign && Math.abs(velocity) >= COMMIT_VELOCITY))
+    if (committed) void navigate(x)
+    else snapBack()
+  }
+
   link.addEventListener('click', (e) => {
     e.preventDefault()
     void navigate(0)
@@ -190,14 +217,20 @@ export const initAreaSwipe = (link: HTMLAnchorElement) => {
         drag = null
         return
       }
-      const outside = e.clientX < EDGE_PX || e.clientX > innerWidth - EDGE_PX
-      if (outside || blocksSwipe(e.target)) {
+      // Leave a strip for the OS back gesture; swipe from the rest of the page.
+      const nearEdge = e.clientX < EDGE_PX || e.clientX > innerWidth - EDGE_PX
+      if (nearEdge || blocksSwipe(e.target)) {
         drag = null
         return
       }
       drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: Date.now(), x: 0, lock: null }
       main.style.transition = 'none'
       if (next?.el) next.el.style.transition = 'none'
+      try {
+        main.setPointerCapture(e.pointerId)
+      } catch {
+        /* capture is optional; touch-action still helps */
+      }
       void ensureNext()
     },
     { passive: true },
@@ -227,32 +260,27 @@ export const initAreaSwipe = (link: HTMLAnchorElement) => {
     { passive: false },
   )
 
-  const end = (e: PointerEvent) => {
-    if (!drag || e.pointerId !== drag.id) return
-    const { x, t0, lock, x0 } = drag
-    drag = null
-    if (going) return
-    if (lock !== 'h') {
-      clearPair(main)
-      void ensureNext()
-      return
-    }
-    const dt = Math.max(1, Date.now() - t0)
-    const velocity = (e.clientX - x0) / dt
-    const committed =
-      Math.sign(x) === sign &&
-      (Math.abs(x) >= innerWidth * COMMIT_RATIO || (Math.sign(velocity) === sign && Math.abs(velocity) >= COMMIT_VELOCITY))
-    if (committed) void navigate(x)
-    else snapBack()
-  }
+  document.addEventListener(
+    'pointerup',
+    (e) => {
+      if (!drag || e.pointerId !== drag.id) return
+      finish(e.clientX)
+    },
+    { passive: true },
+  )
 
-  document.addEventListener('pointerup', end, { passive: true })
   document.addEventListener(
     'pointercancel',
     (e) => {
       if (!drag || e.pointerId !== drag.id) return
-      drag = null
-      snapBack()
+      // Browser stole the gesture (scroll/back). If we already locked horizontal, decide from last x.
+      const lastX = drag.x
+      const lastClientX = drag.x0 + lastX
+      if (drag.lock === 'h') finish(lastClientX)
+      else {
+        drag = null
+        snapBack()
+      }
     },
     { passive: true },
   )

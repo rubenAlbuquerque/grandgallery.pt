@@ -87,18 +87,17 @@ const metrics = [
   { icon: I.trophy, label: p.stats.rank, prefix: stats.rank ? '#' : '', value: stats.rank ? String(stats.rank) : '-', hint: stats.rank ? fmt(p.stats.of, { n: stats.promoters }) : '' },
 ];
 const board = [...stats.top, ...(stats.me ? [stats.me] : [])];
-const shareBtn = 'grid h-11 w-11 place-items-center rounded-md border border-line bg-ink text-cream transition hover:border-accent hover:text-accent-fg focus-visible:border-accent';
+const shareBtn = 'grid h-11 w-11 place-items-center rounded border border-outline-subtle bg-surface-low text-on-surface transition hover:border-gold focus-visible:border-gold active:scale-[0.96]';
 ---
 
 <Base locale={locale} title={`${p.kicker} - Grand Gallery`} noindex minimal noCta logout footer={false}>
-  <section class="relative isolate min-h-[100svh] overflow-x-clip px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-20 sm:px-8 sm:pb-24 sm:pt-24">
-    <div class="harlequin absolute inset-0 -z-10 opacity-20" aria-hidden="true"></div>
-    <div class="absolute inset-0 -z-10 bg-gradient-to-b from-ink/60 via-ink/95 to-ink" aria-hidden="true"></div>
+  <section class="relative isolate min-h-[100svh] overflow-x-clip px-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-20 sm:px-8 sm:pb-24 sm:pt-24">
+    <div class="absolute inset-0 -z-10 bg-gradient-to-b from-surface via-surface to-surface-low" aria-hidden="true"></div>
 
     {import.meta.env.DEV && <DevRoleSwitch email={promoter.emailRaw} current="promoter" />}
 
     {/* Same width + top slot as the client page so Painel | Cliente does not jump on swipe. */}
-    <div class="mx-auto mb-4 max-w-2xl">
+    <div class="mx-auto mb-6 max-w-2xl sm:mb-7">
       <AreaSwitch
         panelHref={promoterPath(promoter, code)}
         clientHref={clientPath(promoter, code)}
@@ -106,7 +105,6 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded-md border border-lin
         clientLabel={n.areaClient}
         current="panel"
         label={n.areaSwitch}
-        hint={n.swipeHint}
       />
     </div>
 
@@ -119,35 +117,34 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded-md border border-lin
         subtitle={p.stats.party}
       />
 
-      {q.has('newpass') && <p class="mt-6 rounded-xl border border-line bg-ink-2 p-4 text-sm text-mist" role="status">{m.newPassword}</p>}
+      {q.has('newpass') && <p class="mt-6 rounded-md border border-outline-subtle bg-surface-card p-4 text-sm text-muted" role="status">{m.newPassword}</p>}
 
       <div id="panel-dashboard" role="tabpanel" aria-labelledby="tab-dashboard" data-tab-panel="dashboard">
-      {/* Metrics */}
       <div class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {
           metrics.map((x) => (
-            <div class="rounded-2xl border border-line bg-ink-2/80 p-5">
-              <div class="flex items-center gap-2 text-mist">
-                <Fragment set:html={icon(x.icon, 'h-4 w-4 text-gold')} />
-                <p class="truncate text-xs uppercase tracking-wider">{x.label}</p>
+            <div class="flex h-full flex-col gap-1 rounded-md border border-outline-subtle bg-surface-card p-4 sm:p-5">
+              <div class="flex items-center gap-1.5 text-gold">
+                <Fragment set:html={icon(x.icon, 'h-4 w-4')} />
+                <p class="label truncate text-[0.7rem]">{x.label}</p>
               </div>
-              <p class="display mt-3 text-4xl text-cream">
-                {'prefix' in x && x.prefix && <span class="mr-0.5 align-top font-sans text-2xl text-mist">{x.prefix}</span>}
+              <p class="display mt-1 text-[2rem] leading-none text-cream sm:text-4xl">
+                {'prefix' in x && x.prefix && <span class="mr-0.5 align-top font-sans text-2xl text-muted">{x.prefix}</span>}
                 {x.value}
               </p>
-              {x.hint && <p class="mt-1 text-xs text-mist/70">{x.hint}</p>}
+              {x.hint && <p class="mt-auto pt-1 text-[0.8125rem] text-muted">{x.hint}</p>}
             </div>
           ))
         }
         {/* Earnings: highlighted, with the payout rules behind the (i) */}
-        <div class="relative col-span-2 rounded-2xl border border-accent/50 bg-gradient-to-br from-accent/15 to-ink-2/80 p-5 lg:col-span-1">
-          <div class="flex items-center gap-2 pr-8 text-mist">
-            <Fragment set:html={icon(I.euro, 'h-4 w-4 text-gold')} />
-            <p class="text-xs uppercase tracking-wider">{p.stats.earnings}</p>
+        <div class="relative col-span-2 rounded-md border border-crimson/50 bg-gradient-to-br from-crimson-soft to-surface-card p-4 sm:p-5 lg:col-span-1">
+          <div class="flex items-center gap-1.5 pr-8 text-gold">
+            <Fragment set:html={icon(I.euro, 'h-4 w-4')} />
+            <p class="label text-[0.7rem]">{p.stats.earnings}</p>
           </div>
           <button
             type="button"
-            class="absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-full text-mist transition hover:bg-ink-3 hover:text-cream"
+            class="absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-full text-muted transition hover:bg-surface-high hover:text-cream"
             aria-label={p.stats.earningsInfo}
             aria-expanded="false"
             aria-controls="earnings-info"
@@ -155,24 +152,23 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded-md border border-lin
           >
             <Fragment set:html={icon(I.info, 'h-4 w-4')} />
           </button>
-          <div id="earnings-info" role="tooltip" hidden class="absolute right-3 top-12 z-20 w-[min(16rem,calc(100vw-5rem))] rounded-xl border border-line bg-ink-3 p-4 text-xs leading-relaxed text-mist shadow-2xl shadow-black/60" data-info-panel>
+          <div id="earnings-info" role="tooltip" hidden class="absolute right-3 top-12 z-20 w-[min(16rem,calc(100vw-5rem))] rounded-md border border-outline-subtle bg-surface-high p-4 text-xs leading-relaxed text-muted shadow-2xl shadow-black/60" data-info-panel>
             {fmt(p.stats.earningsHint, { days: promoterProgram.payoutDaysAfterEvent })}
           </div>
-          <p class="display mt-3 text-4xl text-accent-fg">{eur(stats.earningsCents)}</p>
-          <p class="mt-1 text-xs text-mist/70">{p.nextParty}</p>
+          <p class="display mt-2 text-[2rem] leading-none text-on-crimson-soft sm:mt-3 sm:text-4xl">{eur(stats.earningsCents)}</p>
+          <p class="mt-1 text-[0.8125rem] text-muted">{p.nextParty}</p>
         </div>
       </div>
 
       <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Left: personal link + live ranking */}
         <div class="flex flex-col gap-6">
-          <div class="rounded-2xl border border-line bg-ink-2/80 p-5 sm:p-7">
-            <p class="label text-xs text-gold">{p.linkTitle}</p>
-            <div class="mt-3 flex items-center gap-2 rounded-xl border border-line bg-ink py-1.5 pl-4 pr-1.5">
-              <span class="min-w-0 flex-1 truncate font-mono text-sm text-cream" title={link}>{linkShown}</span>
+          <div class="rounded-md border border-outline-subtle bg-surface-card p-5 sm:p-7">
+            <p class="label text-[0.7rem] text-gold sm:text-xs">{p.linkTitle}</p>
+            <div class="mt-3 flex items-center gap-2 rounded border border-outline-subtle bg-surface-low py-1.5 pl-4 pr-1.5">
+              <span class="min-w-0 flex-1 truncate font-mono text-sm text-on-surface" title={link}>{linkShown}</span>
               <button
                 type="button"
-                class="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-on-accent transition hover:brightness-110"
+                class="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded bg-crimson px-3 py-2 text-[0.7rem] font-semibold uppercase tracking-wider text-on-crimson transition hover:opacity-90 active:scale-[0.98]"
                 data-copy={link}
                 data-copied={m.copied}
               >
@@ -180,9 +176,9 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded-md border border-lin
                 <span data-copy-label>{m.copy}</span>
               </button>
             </div>
-            <p class="mt-2 text-xs text-mist/70">{p.linkHint}</p>
+            <p class="mt-2 text-[0.8125rem] text-muted">{p.linkHint}</p>
 
-            <p class="label mt-6 text-xs text-gold">{p.shareTitle}</p>
+            <p class="label mt-6 text-[0.7rem] text-gold sm:text-xs">{p.shareTitle}</p>
             <div class="mt-3 flex flex-wrap gap-2">
               <a class={shareBtn} href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener" aria-label="WhatsApp" title="WhatsApp" data-track="referral_share" data-track-props='{"channel":"whatsapp"}'>
                 <Fragment set:html={icon(I.whatsapp)} />
@@ -199,11 +195,11 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded-md border border-lin
             </div>
           </div>
 
-          <div class="flex flex-1 flex-col rounded-2xl border border-line bg-ink-2/80 p-5 sm:p-7">
+          <div class="flex flex-1 flex-col rounded-md border border-outline-subtle bg-surface-card p-5 sm:p-7">
             <div class="flex items-center justify-between">
-              <p class="label text-xs text-gold">{p.boardTitle}</p>
-              <span class="inline-flex items-center gap-1.5 text-xs text-mist">
-                <span class="relative flex h-2 w-2"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60"></span><span class="relative inline-flex h-2 w-2 rounded-full bg-accent"></span></span>
+              <p class="label text-[0.7rem] text-gold sm:text-xs">{p.boardTitle}</p>
+              <span class="inline-flex items-center gap-1.5 text-[0.8125rem] text-on-crimson-soft">
+                <span class="relative flex h-2 w-2"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-crimson opacity-60"></span><span class="relative inline-flex h-2 w-2 rounded-full bg-crimson"></span></span>
                 {t.promoters.live}
               </span>
             </div>
@@ -211,51 +207,50 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded-md border border-lin
               board.length ? (
                 <ol class="mt-4 space-y-2">
                   {board.map((r) => (
-                    <li class:list={['flex items-center gap-3 rounded-xl px-3 py-2.5', r.me ? 'border border-accent/60 bg-accent/10' : 'bg-ink/60']}>
+                    <li class:list={['flex items-center gap-3 rounded-md px-3 py-2.5', r.me ? 'border border-crimson bg-crimson-soft' : 'bg-surface-low']}>
                       <Fragment set:html={avatarHtml(r, 'h-9 w-9 text-xs')} />
                       <span class="min-w-0 flex-1 truncate text-sm text-cream">
                         {r.name}
-                        {r.me && <span class="ml-1 text-xs text-accent-fg">({p.boardYou})</span>}
+                        {r.me && <span class="ml-1 text-[0.8125rem] text-on-crimson-soft">({p.boardYou})</span>}
                       </span>
-                      <span class="shrink-0 text-xs text-mist">{fmt(p.boardTickets, { n: r.tickets })}</span>
+                      <span class="shrink-0 text-[0.8125rem] text-muted">{fmt(p.boardTickets, { n: r.tickets })}</span>
                     </li>
                   ))}
                 </ol>
               ) : (
-                <p class="mt-4 rounded-xl bg-ink/60 p-4 text-sm text-mist">{p.boardEmpty}</p>
+                <p class="mt-4 rounded-md bg-surface-low p-4 text-sm text-muted">{p.boardEmpty}</p>
               )
             }
-            <div class="mt-auto flex flex-wrap items-center gap-x-5 border-t border-line pt-4 text-sm">
-              <a href="#ranking" data-area-link class="group inline-flex items-center gap-1.5 py-2 font-semibold text-cream hover:text-accent-fg">
+            <div class="mt-auto flex flex-wrap items-center gap-x-5 border-t border-outline-subtle pt-4 text-sm">
+              <a href="#ranking" data-area-link class="group inline-flex items-center gap-1.5 py-2 font-semibold text-cream hover:text-gold">
                 {p.areaCta}
                 <Fragment set:html={icon(I.arrow, 'h-4 w-4 transition group-hover:translate-x-0.5')} />
               </a>
-              <a href="#commissions" data-area-link class="py-2 text-mist hover:text-cream">{p.areaLinks.commissions}</a>
-              <a href="#kit" data-area-link class="py-2 text-mist hover:text-cream">{p.areaLinks.kit}</a>
+              <a href="#commissions" data-area-link class="py-2 text-muted hover:text-cream">{p.areaLinks.commissions}</a>
+              <a href="#kit" data-area-link class="py-2 text-muted hover:text-cream">{p.areaLinks.kit}</a>
             </div>
           </div>
         </div>
 
-        {/* Right: thermometer */}
-        <div class="rounded-2xl border border-line bg-ink-2/80 p-5 sm:p-7">
+        <div class="rounded-md border border-outline-subtle bg-surface-card p-5 sm:p-7">
           <div class="flex items-start justify-between gap-4">
             <div>
-              <p class="label text-xs text-gold">{p.thermoTitle}</p>
-              <p class="mt-1 text-xs text-mist/70">{p.nextParty}</p>
+              <p class="label text-[0.7rem] text-gold sm:text-xs">{p.thermoTitle}</p>
+              <p class="mt-1 text-[0.8125rem] text-muted">{p.nextParty}</p>
             </div>
             <p class="text-right">
-              <span class="display text-4xl text-cream">{stats.tickets}</span><span class="text-lg text-mist">/{max}</span>
-              <span class="block text-xs text-mist/70">{fmt(p.thermoProgress, { n: stats.tickets, max })}</span>
+              <span class="display text-4xl text-cream">{stats.tickets}</span><span class="text-lg text-muted">/{max}</span>
+              <span class="block text-[0.8125rem] text-muted">{fmt(p.thermoProgress, { n: stats.tickets, max })}</span>
             </p>
           </div>
 
           {/* Tube and milestones share one box, so each goal sits exactly on its mark. */}
           <div class="relative mb-16 mt-8 h-80" role="img" aria-label={`${p.thermoTitle}: ${fmt(p.thermoProgress, { n: stats.tickets, max })}`}>
-            <div class="absolute inset-y-0 left-5 w-3 -translate-x-1/2 overflow-hidden rounded-full bg-ink ring-1 ring-line">
-              <div class="thermo-fill absolute inset-x-0 bottom-0 rounded-full bg-gradient-to-t from-accent to-gold" style="height:0%" data-thermo-fill={fill}></div>
+            <div class="absolute inset-y-0 left-5 w-3 -translate-x-1/2 overflow-hidden rounded-full bg-surface-low ring-1 ring-outline-subtle">
+              <div class="thermo-fill absolute inset-x-0 bottom-0 rounded-full bg-gradient-to-t from-crimson to-gold" style="height:0%" data-thermo-fill={fill}></div>
             </div>
             {/* Bulb with the count */}
-            <div class="absolute -bottom-9 left-5 grid h-10 w-10 -translate-x-1/2 place-items-center rounded-full bg-accent text-sm font-bold text-on-accent shadow-[0_0_24px] shadow-accent/50">
+            <div class="absolute -bottom-9 left-5 grid h-10 w-10 -translate-x-1/2 place-items-center rounded-full bg-crimson text-sm font-bold text-on-crimson shadow-[0_0_24px] shadow-crimson/40">
               {stats.tickets}
             </div>
             {
@@ -265,21 +260,21 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded-md border border-lin
                 return (
                   <div class="absolute inset-x-0 flex translate-y-1/2 items-center" style={`bottom:${pct(x.tickets)}%`}>
                     <span class="relative grid w-10 shrink-0 place-items-center">
-                      {isNext && <span class="absolute h-5 w-5 animate-ping rounded-full bg-accent/50" />}
-                      <span class:list={['relative h-3.5 w-3.5 rounded-full border-2', done ? 'border-gold bg-gold' : isNext ? 'border-accent bg-ink' : 'border-line bg-ink']} />
+                      {isNext && <span class="absolute h-5 w-5 animate-ping rounded-full bg-crimson/50" />}
+                      <span class:list={['relative h-3.5 w-3.5 rounded-full border-2', done ? 'border-gold bg-gold' : isNext ? 'border-crimson bg-surface' : 'border-outline-subtle bg-surface']} />
                     </span>
-                    <span class:list={['ml-2 h-px w-4 shrink-0', done ? 'bg-gold/60' : 'bg-line']} />
+                    <span class:list={['ml-2 h-px w-4 shrink-0', done ? 'bg-gold/60' : 'bg-outline-subtle']} />
                     <div
                       class:list={[
-                        'ml-2 flex min-w-0 flex-1 items-center justify-between gap-3 rounded-xl px-3 py-2 transition',
-                        done ? 'bg-gold/10' : isNext ? 'border border-accent/70 bg-accent/10 shadow-lg shadow-accent/10' : 'opacity-50',
+                        'ml-2 flex min-w-0 flex-1 items-center justify-between gap-3 rounded-md px-3 py-2 transition',
+                        done ? 'bg-gold/10' : isNext ? 'border border-crimson bg-crimson-soft' : 'bg-surface-low opacity-60',
                       ]}
                     >
                       <span class="min-w-0">
-                        <span class="block text-[0.7rem] uppercase tracking-wider text-mist">{fmt(p.thermoAt, { n: x.tickets })}</span>
-                        <span class:list={['block truncate text-sm', done || isNext ? 'font-semibold text-cream' : 'text-mist']}>{x.reward[locale]}</span>
+                        <span class="label block text-[0.7rem] text-muted">{fmt(p.thermoAt, { n: x.tickets })}</span>
+                        <span class:list={['block truncate text-sm', done || isNext ? 'font-semibold text-cream' : 'text-muted']}>{x.reward[locale]}</span>
                       </span>
-                      <span class:list={['shrink-0', done ? 'text-gold' : 'text-mist/60']} title={done ? p.thermoDone : undefined}>
+                      <span class:list={['shrink-0', done ? 'text-gold' : 'text-muted']} title={done ? p.thermoDone : undefined}>
                         <Fragment set:html={icon(done ? I.check : I.lock, 'h-4 w-4')} />
                       </span>
                     </div>
@@ -290,18 +285,18 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded-md border border-lin
           </div>
 
           {/* Next prize: a short bar that fills ticket by ticket */}
-          <div class="rounded-2xl border border-line bg-ink/70 p-4">
+          <div class="rounded border border-outline-subtle bg-surface-low p-4">
             {
               ms.next ? (
                 <>
                   <div class="flex items-center justify-between gap-3 text-xs">
-                    <span class="uppercase tracking-wider text-mist">{p.thermoNextLabel}</span>
+                    <span class="label text-[0.7rem] text-gold">{p.thermoNextLabel}</span>
                     <span class="font-semibold text-cream">{ms.next.reward[locale]}</span>
                   </div>
-                  <div class="mt-3 h-2 overflow-hidden rounded-full bg-ink-3">
-                    <div class="thermo-fill relative h-full rounded-full bg-gradient-to-r from-accent to-gold" style="width:0%" data-next-fill={nextPct}></div>
+                  <div class="mt-3 h-2 overflow-hidden rounded-full bg-surface-high">
+                    <div class="thermo-fill relative h-full rounded-full bg-gradient-to-r from-crimson to-gold" style="width:0%" data-next-fill={nextPct}></div>
                   </div>
-                  <p class="mt-3 text-sm text-mist" role="status">
+                  <p class="mt-3 text-sm text-muted" role="status">
                     {fmt(remaining === 1 ? p.thermoNextOne : p.thermoNext, { n: remaining, reward: ms.next.reward[locale] })}
                   </p>
                 </>
@@ -316,7 +311,7 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded-md border border-lin
         </div>
       </div>
 
-      <a href={path(locale, '/')} class="mt-10 inline-block text-sm text-mist hover:text-cream">← Grand Gallery</a>
+      <a href={path(locale, '/')} class="mt-10 inline-block text-sm text-muted hover:text-cream">← Grand Gallery</a>
       </div>
 
       {/* "Promoters area" tab: same page, shown by the tabs in PromoterNav. */}
@@ -354,6 +349,7 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded-md border border-lin
 <script>
   import { track } from '@/scripts/site';
   import { bindStoryButton } from '@/scripts/story';
+  import { copyWithConfirm } from '@/scripts/ui-feedback';
 
   const storyButton = document.querySelector<HTMLButtonElement>('[data-story]');
   if (storyButton) bindStoryButton(storyButton);
@@ -385,20 +381,8 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded-md border border-lin
 
   document.querySelector<HTMLButtonElement>('[data-copy]')?.addEventListener('click', async (e) => {
     const b = e.currentTarget as HTMLButtonElement;
-    const label = b.querySelector<HTMLElement>('[data-copy-label]')!;
-    const original = label.textContent;
-    try {
-      await navigator.clipboard.writeText(b.dataset.copy!);
-    } catch {
-      const ta = Object.assign(document.createElement('textarea'), { value: b.dataset.copy! });
-      document.body.append(ta);
-      ta.select();
-      document.execCommand('copy');
-      ta.remove();
-    }
-    label.textContent = b.dataset.copied!;
+    await copyWithConfirm(b, b.dataset.copy!);
     track('referral_share', { channel: 'copy' });
-    setTimeout(() => (label.textContent = original), 1800);
   });
 
   document.querySelector<HTMLButtonElement>('[data-native-share]')?.addEventListener('click', async (e) => {

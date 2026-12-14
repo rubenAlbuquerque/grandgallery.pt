@@ -31,20 +31,29 @@ export function initTabs({ defaultKey, resolveHash, event }: TabsOptions) {
     else if (tab.offsetLeft + tab.offsetWidth + pad > list.scrollLeft + list.clientWidth) list.scrollLeft = tab.offsetLeft + tab.offsetWidth + pad - list.clientWidth;
   };
 
-  const show = (key: string) => {
+  const show = (key: string, opts?: { stage?: boolean }) => {
     tabs.forEach((t) => {
       const on = t.dataset.tab === key;
       t.setAttribute('aria-selected', String(on));
       t.tabIndex = on ? 0 : -1;
       if (on) reveal(t);
     });
-    panels.forEach((p) => (p.hidden = p.dataset.tabPanel !== key));
+    panels.forEach((p) => {
+      const on = p.dataset.tabPanel === key;
+      p.hidden = !on;
+      // Stage the focus: brief masked entrance on the revealed panel (focus stays on the tab).
+      if (on && opts?.stage) {
+        p.classList.remove('is-staged');
+        void p.offsetWidth;
+        p.classList.add('is-staged');
+      }
+    });
     if (event) document.dispatchEvent(new CustomEvent(event, { detail: key }));
   };
 
   const select = (key: string) => {
     history.pushState(null, '', urlFor(key));
-    show(key);
+    show(key, { stage: true });
   };
 
   const sync = () => {

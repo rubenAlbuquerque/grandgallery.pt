@@ -67,7 +67,7 @@ function initNav() {
 
   // Swap "Log in" for the waitlist CTA once the hero is out of view (home only).
   // Not on phones (< 640 px): the CTA doesn't fit in the bar, and the sticky bottom CTA already does that job,
-  // so the login icon stays.
+  // so the login icon (next to language) stays.
   const login = $('[data-nav-login]', nav);
   const cta = $('[data-nav-cta]', nav);
   const hero = $('[data-hero]');

@@ -36,55 +36,54 @@ const payouts = chapters
     return { name: chapterName(c, locale), party: day(party), payout: day(new Date(party.getTime() + promoterProgram.payoutDaysAfterEvent * 86_400_000)) };
   });
 const kitPhotos = promoterProgram.kit.photos.map((key) => photo(key));
-const card = 'rounded-2xl border border-line bg-ink-2/80 p-5 sm:p-7';
-const kicker = 'label text-xs text-gold';
-const h2 = 'display mt-2 scroll-mt-28 text-2xl sm:text-3xl';
+const card = 'rounded-md border border-outline-subtle bg-surface-card p-5 sm:p-7';
+const kicker = 'label text-[0.7rem] text-gold sm:text-xs';
+const h2 = 'display mt-2 scroll-mt-28 text-2xl text-cream sm:text-3xl';
 ---
 
 <div data-promoters-area>
-{/* 1. Live ranking */}
 <div>
   <div class="flex items-end justify-between gap-4">
     <div>
       <p class={kicker}>{t.sections.ranking}</p>
       <h2 id="ranking" class={h2}>{t.boardTitle}</h2>
     </div>
-    <p class="flex items-center gap-2 text-xs text-mist">
+    <p class="flex items-center gap-2 text-[0.8125rem] text-on-crimson-soft">
       <span class="relative flex h-2.5 w-2.5" aria-hidden="true">
-        <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-75 motion-reduce:animate-none"></span>
-        <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-accent"></span>
+        <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-crimson opacity-75 motion-reduce:animate-none"></span>
+        <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-crimson"></span>
       </span>
       {t.live}
     </p>
   </div>
 
   <div class="mt-5 grid grid-cols-3 gap-3">
-    <div class="min-w-0 rounded-2xl border border-line bg-ink-2/80 p-4 sm:p-5">
-      <p class="text-[0.65rem] uppercase leading-snug tracking-normal text-mist sm:text-xs sm:tracking-wider">{t.statPromoters}</p>
+    <div class="min-w-0 rounded-md border border-outline-subtle bg-surface-card p-4 sm:p-5">
+      <p class="label text-[0.65rem] leading-snug text-gold sm:text-[0.7rem]">{t.statPromoters}</p>
       <p class="display mt-2 text-3xl text-cream sm:text-4xl" data-board-promoters>{board.promoters}</p>
     </div>
-    <div class="min-w-0 rounded-2xl border border-line bg-ink-2/80 p-4 sm:p-5">
-      <p class="text-[0.65rem] uppercase leading-snug tracking-normal text-mist sm:text-xs sm:tracking-wider">{t.statTickets}</p>
-      <p class="display mt-2 text-3xl text-accent-fg sm:text-4xl" data-board-tickets>{board.tickets}</p>
+    <div class="min-w-0 rounded-md border border-outline-subtle bg-surface-card p-4 sm:p-5">
+      <p class="label text-[0.65rem] leading-snug text-gold sm:text-[0.7rem]">{t.statTickets}</p>
+      <p class="display mt-2 text-3xl text-on-crimson-soft sm:text-4xl" data-board-tickets>{board.tickets}</p>
     </div>
-    <div class="min-w-0 rounded-2xl border border-line bg-ink-2/80 p-4 sm:p-5">
-      <p class="text-[0.65rem] uppercase leading-snug tracking-normal text-mist sm:text-xs sm:tracking-wider">{t.statFriends}</p>
+    <div class="min-w-0 rounded-md border border-outline-subtle bg-surface-card p-4 sm:p-5">
+      <p class="label text-[0.65rem] leading-snug text-gold sm:text-[0.7rem]">{t.statFriends}</p>
       <p class="display mt-2 text-3xl text-cream sm:text-4xl" data-board-friends>{board.friends}</p>
     </div>
   </div>
 
-  <p class="label mt-8 text-xs text-gold">{t.topTitle}</p>
+  <p class="label mt-8 text-[0.7rem] text-gold sm:text-xs">{t.topTitle}</p>
   <ol class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5" data-board-top set:html={top5Html(rows, labels)} />
 
-  <div class="mt-8 overflow-hidden rounded-2xl border border-line bg-ink-2/80">
+  <div class="mt-8 overflow-hidden rounded-md border border-outline-subtle bg-surface-card">
     <div class="flex items-center justify-between px-5 pb-3 pt-5">
       <p class={kicker}>{t.allTitle}</p>
-      <p class="text-xs text-mist" data-board-count>{board.promoters}</p>
+      <p class="text-xs text-muted" data-board-count>{board.promoters}</p>
     </div>
-    <p class:list={['px-5 pb-6 text-sm text-mist', rows.length && 'hidden']} data-board-empty>{t.empty}</p>
+    <p class:list={['px-5 pb-6 text-sm text-muted', rows.length && 'hidden']} data-board-empty>{t.empty}</p>
     <div class:list={['max-h-[30rem] overflow-y-auto', !rows.length && 'hidden']} data-board-table>
       <table class="w-full text-left">
-        <thead class="sticky top-0 bg-ink-2 text-[0.7rem] uppercase tracking-wider text-mist">
+        <thead class="sticky top-0 bg-surface-card text-[0.7rem] uppercase tracking-wider text-muted">
           <tr>
             <th class="w-14 py-3 pl-5 pr-3 font-normal">{t.colRank}</th>
             <th class="py-3 font-normal">{t.colName}</th>
@@ -96,21 +95,20 @@ const h2 = 'display mt-2 scroll-mt-28 text-2xl sm:text-3xl';
       </table>
     </div>
   </div>
-  <p class="mt-3 text-xs text-mist/70">{t.privacy}</p>
+  <p class="mt-3 text-xs text-muted">{t.privacy}</p>
 </div>
 
-{/* 2. Prizes, winner perks, commission */}
 <div class="mt-14 grid grid-cols-1 gap-6 lg:grid-cols-3">
   <div class={card}>
     <p class={kicker}>{t.sections.prizes}</p>
     <h2 id="prizes" class={h2}>{t.prizesTitle}</h2>
-    <p class="mt-2 text-sm text-mist">{t.prizesText}</p>
+    <p class="mt-2 text-sm text-muted">{t.prizesText}</p>
     <ol class="mt-5 space-y-2">
       {
         promoterProgram.milestones.map((x) => (
-          <li class="flex items-center gap-3 rounded-xl bg-ink/60 px-4 py-3">
-            <span class="display w-8 shrink-0 text-2xl text-accent-fg">{x.tickets}</span>
-            <span class="text-xs uppercase tracking-wider text-mist">{t.colTickets}</span>
+          <li class="flex items-center gap-3 rounded-md bg-surface-low px-4 py-3">
+            <span class="display w-8 shrink-0 text-2xl text-on-crimson-soft">{x.tickets}</span>
+            <span class="text-xs uppercase tracking-wider text-muted">{t.colTickets}</span>
             <span class="ml-auto text-right text-sm font-semibold text-cream">{x.reward[locale]}</span>
           </li>
         ))
@@ -118,50 +116,49 @@ const h2 = 'display mt-2 scroll-mt-28 text-2xl sm:text-3xl';
     </ol>
   </div>
 
-  <div class="rounded-2xl border border-gold/60 bg-gradient-to-b from-gold/10 to-ink-2/80 p-5 sm:p-7">
+  <div class="rounded-md border border-gold/60 bg-gradient-to-b from-gold/10 to-surface-card p-5 sm:p-7">
     <p class={kicker}>{t.winnerKicker}</p>
     <h2 class={h2}>{t.winnerTitle}</h2>
     <ul class="mt-5 space-y-3">
       {
         promoterProgram.winnerPerks.map((perk, i) => (
           <li class="flex items-start gap-3">
-            <span class:list={['mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-semibold', i === 0 ? 'bg-gold text-ink' : 'bg-ink-3 text-gold']} aria-hidden="true">★</span>
-            <span class:list={['text-sm', i === 0 ? 'font-semibold text-cream' : 'text-mist']}>{perk[locale]}</span>
+            <span class:list={['mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-semibold', i === 0 ? 'bg-gold text-on-gold' : 'bg-surface-high text-gold']} aria-hidden="true">★</span>
+            <span class:list={['text-sm', i === 0 ? 'font-semibold text-cream' : 'text-muted']}>{perk[locale]}</span>
           </li>
         ))
       }
     </ul>
-    <p class="mt-5 text-xs text-mist/70">{t.winnerNote}</p>
+    <p class="mt-5 text-xs text-muted">{t.winnerNote}</p>
   </div>
 
   <div class={card}>
     <p class={kicker}>{t.sections.commissions}</p>
     <h2 id="commissions" class={h2}>{t.commissionTitle}</h2>
-    <p class="mt-2 text-sm text-mist">{t.commissionText}</p>
+    <p class="mt-2 text-sm text-muted">{t.commissionText}</p>
     <ul class="mt-5 space-y-2">
       {
         promoterProgram.lots.map((l) => (
-          <li class="flex items-center justify-between rounded-xl bg-ink/60 px-4 py-3">
+          <li class="flex items-center justify-between rounded-md bg-surface-low px-4 py-3">
             <span class="text-sm text-cream">{l.name[locale]}</span>
-            <span class="display text-2xl text-accent-fg">{eur(l.commissionCents)}</span>
+            <span class="display text-2xl text-on-crimson-soft">{eur(l.commissionCents)}</span>
           </li>
         ))
       }
     </ul>
-    <p class="mt-3 text-xs text-mist/70">{t.colCommission}</p>
+    <p class="mt-3 text-xs text-muted">{t.colCommission}</p>
   </div>
 </div>
 
-{/* 3. Payouts */}
 <div class:list={[card, 'mt-6']}>
   <p class={kicker}>{t.sections.payouts}</p>
   <h2 id="payouts" class={h2}>{t.payoutTitle}</h2>
-  <p class="mt-2 max-w-3xl text-sm text-mist">{fmt(t.payoutText, { days: promoterProgram.payoutDaysAfterEvent, min: eur(site.minPayoutCents) })}</p>
+  <p class="mt-2 max-w-3xl text-sm text-muted">{fmt(t.payoutText, { days: promoterProgram.payoutDaysAfterEvent, min: eur(site.minPayoutCents) })}</p>
   {
     payouts.length > 0 && (
       <div class="mt-5 overflow-x-auto">
         <table class="w-full min-w-[32rem] text-left text-sm">
-          <thead class="text-[0.7rem] uppercase tracking-wider text-mist">
+          <thead class="text-[0.7rem] uppercase tracking-wider text-muted">
             <tr>
               <th class="pb-3 font-normal">{t.colParty}</th>
               <th class="pb-3 font-normal">{t.colPartyDate}</th>
@@ -170,10 +167,10 @@ const h2 = 'display mt-2 scroll-mt-28 text-2xl sm:text-3xl';
           </thead>
           <tbody>
             {payouts.map((x) => (
-              <tr class="border-t border-line">
+              <tr class="border-t border-outline-subtle">
                 <td class="py-3 text-cream">{x.name}</td>
-                <td class="py-3 text-mist">{x.party}</td>
-                <td class="py-3 text-right font-semibold text-accent-fg">{x.payout}</td>
+                <td class="py-3 text-muted">{x.party}</td>
+                <td class="py-3 text-right font-semibold text-on-crimson-soft">{x.payout}</td>
               </tr>
             ))}
           </tbody>
@@ -181,14 +178,13 @@ const h2 = 'display mt-2 scroll-mt-28 text-2xl sm:text-3xl';
       </div>
     )
   }
-  <p class="mt-4 text-xs text-mist/70">{t.payoutNote}</p>
+  <p class="mt-4 text-xs text-muted">{t.payoutNote}</p>
 </div>
 
-{/* 4. Promoter kit */}
 <div class="mt-14">
   <p class={kicker}>{t.sections.kit}</p>
   <h2 id="kit" class={h2}>{t.kitTitle}</h2>
-  <p class="mt-2 text-sm text-mist">{t.kitText}</p>
+  <p class="mt-2 text-sm text-muted">{t.kitText}</p>
 
   <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.2fr_1fr]">
     <div class={card}>
@@ -196,22 +192,22 @@ const h2 = 'display mt-2 scroll-mt-28 text-2xl sm:text-3xl';
       <div class="mt-4 grid grid-cols-3 gap-3">
         {
           kitPhotos.map((img, i) => (
-            <a href={img.src} download={`grand-gallery-kit-${i + 1}.${img.format === 'jpg' ? 'jpg' : img.format}`} class="group relative block overflow-hidden rounded-xl border border-line">
+            <a href={img.src} download={`grand-gallery-kit-${i + 1}.${img.format === 'jpg' ? 'jpg' : img.format}`} class="group relative block overflow-hidden rounded-xl border border-outline-subtle">
               <Image src={img} alt={`${t.kitPhotoAlt} ${i + 1}`} widths={[240, 480]} sizes="(min-width: 1024px) 200px, 33vw" class="aspect-[4/5] h-full w-full object-cover transition-transform group-hover:scale-105" />
-              <span class="absolute inset-x-2 bottom-2 rounded-sm bg-ink/85 px-2 py-1 text-center text-[0.7rem] text-cream">{t.download} ↓</span>
+              <span class="absolute inset-x-2 bottom-2 rounded-sm bg-surface/90 px-2 py-1 text-center text-[0.7rem] text-cream">{t.download} ↓</span>
             </a>
           ))
         }
       </div>
-      <div class="mt-6 border-t border-line pt-5">
+      <div class="mt-6 border-t border-outline-subtle pt-5">
         <p class={kicker}>{t.kitLineup}</p>
         {
           promoterProgram.kit.lineup.length ? (
             <ul class="mt-3 flex flex-wrap gap-2">
-              {promoterProgram.kit.lineup.map((a) => <li class="rounded-sm border border-line px-3 py-1 text-sm text-cream">{a}</li>)}
+              {promoterProgram.kit.lineup.map((a) => <li class="rounded-sm border border-outline-subtle px-3 py-1 text-sm text-cream">{a}</li>)}
             </ul>
           ) : (
-            <p class="mt-3 text-sm text-mist">{t.kitLineupSoon}</p>
+            <p class="mt-3 text-sm text-muted">{t.kitLineupSoon}</p>
           )
         }
       </div>
@@ -222,28 +218,29 @@ const h2 = 'display mt-2 scroll-mt-28 text-2xl sm:text-3xl';
       <ul class="mt-4 space-y-3">
         {
           promoterProgram.kit.phrases.map((ph) => (
-            <li class="rounded-xl border border-line bg-ink/60 p-4">
+            <li class="rounded-md border border-outline-subtle bg-surface-low p-4">
               <p class="text-sm text-cream">{ph[locale]}</p>
-              <button type="button" class="mt-3 rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-gold transition hover:border-gold/60 hover:text-cream" data-copy-text={ph[locale]} data-copied={m.copied}>
-                {m.copy}
+              <button type="button" class="hit-44 mt-3 rounded-lg border border-outline-subtle px-3 text-xs font-semibold text-gold transition hover:border-gold/60 hover:text-cream" data-copy-text={ph[locale]} data-copied={m.copied}>
+                <span data-copy-label>{m.copy}</span>
               </button>
             </li>
           ))
         }
       </ul>
-      <p class="mt-4 text-xs text-mist/70">{t.kitPhrasesHint}</p>
+      <p class="mt-4 text-xs text-muted">{t.kitPhrasesHint}</p>
     </div>
   </div>
 </div>
 
-<div class="mt-12 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line pt-6 text-sm">
-  <a href={rulesHref} class="text-mist underline-offset-4 hover:text-cream hover:underline">{t.rules}</a>
-  <a href={path(locale, '/')} class="text-mist hover:text-cream">← Grand Gallery</a>
+<div class="mt-12 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-outline-subtle pt-6 text-sm">
+  <a href={rulesHref} class="text-muted underline-offset-4 hover:text-cream hover:underline">{t.rules}</a>
+  <a href={path(locale, '/')} class="text-muted hover:text-cream">← Grand Gallery</a>
 </div>
 </div>
 
 <script>
   import { rowsHtml, top5Html, type BoardLabels, type BoardRow } from '@/lib/board-html';
+  import { copyWithConfirm } from '@/scripts/ui-feedback';
 
   type Board = { promoters: number; tickets: number; friends: number; top: BoardRow[]; me: BoardRow | null };
 
@@ -280,10 +277,7 @@ const h2 = 'display mt-2 scroll-mt-28 text-2xl sm:text-3xl';
 
   document.querySelectorAll<HTMLButtonElement>('[data-copy-text]').forEach((b) =>
     b.addEventListener('click', async () => {
-      const original = b.textContent;
-      await navigator.clipboard?.writeText(b.dataset.copyText!).catch(() => null);
-      b.textContent = b.dataset.copied!;
-      setTimeout(() => (b.textContent = original), 1800);
+      await copyWithConfirm(b, b.dataset.copyText!);
     }),
   );
 </script>

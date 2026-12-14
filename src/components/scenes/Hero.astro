@@ -25,7 +25,7 @@ const waitlistHref = path(locale, '/waitlist');
             <Image
               src={photo(m.photo)}
               alt=""
-              class="kenburns h-full w-full object-cover"
+              class="kenburns h-full w-full object-cover opacity-[0.35]"
               style={`object-position:${m.pos ?? '50% 50%'}`}
               widths={[640, 1024, 1600, 2000]}
               sizes="100vw"
@@ -33,34 +33,34 @@ const waitlistHref = path(locale, '/waitlist');
               fetchpriority={i === 0 ? 'high' : 'auto'}
             />
           ) : (
-            <video class="h-full w-full object-cover" src={m.src} poster={m.poster} muted playsinline loop preload={i === 0 ? 'auto' : 'none'} />
+            <video class="h-full w-full object-cover opacity-[0.35]" src={m.src} poster={m.poster} muted playsinline loop preload={i === 0 ? 'auto' : 'none'} />
           )}
         </div>
       ))
     }
   </div>
-  <div class="absolute inset-0 -z-10 bg-gradient-to-b from-ink/60 via-ink/55 to-ink" aria-hidden="true"></div>
-  <div class="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(11,9,7,0.15),rgba(11,9,7,0.7))]" aria-hidden="true"></div>
+  <div class="absolute inset-0 -z-10 bg-gradient-to-b from-surface/70 via-surface/60 to-surface" aria-hidden="true"></div>
+  <div class="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(18,16,12,0.2),rgba(18,16,12,0.75))]" aria-hidden="true"></div>
 
-  <div class="mx-auto flex w-full max-w-[1400px] flex-1 flex-col items-center justify-center px-4 text-center sm:px-8">
-    <p class="label mb-6 text-sm text-gold" data-hero-fade>{t.hero.eyebrow}</p>
-    <h1 class="text-[clamp(4rem,min(16vw,17vh),12rem)]">
+  <div class="mx-auto flex w-full max-w-[1400px] flex-1 flex-col items-center justify-center px-5 text-center sm:px-8">
+    <p class="label mb-5 text-[0.7rem] text-gold sm:mb-6 sm:text-sm" data-hero-fade>{t.hero.eyebrow}</p>
+    <h1 class="text-[clamp(3.2rem,min(14vw,15vh),12rem)]">
       <Wordmark variant="stacked" />
       <span class="sr-only"> - {t.hero.seoH1}</span>
     </h1>
-    <p class="display mt-6 max-w-3xl text-[clamp(1.6rem,3.2vw,2.6rem)]" data-hero-fade>{t.hero.tagline}</p>
-    <p class="mt-4 max-w-xl text-mist" data-hero-fade>{t.hero.sub}</p>
-    <div class="mt-8 flex w-full max-w-sm flex-col items-stretch gap-3 sm:w-auto sm:max-w-none sm:flex-row sm:items-center" data-hero-fade>
+    <p class="display mt-5 max-w-3xl text-[clamp(1.4rem,3vw,2.4rem)] leading-[1.15] text-cream sm:mt-6" data-hero-fade>{t.hero.tagline}</p>
+    <p class="mt-3 max-w-xl text-[0.9375rem] leading-relaxed text-on-surface sm:mt-4 sm:text-base" data-hero-fade>{t.hero.sub}</p>
+    <div class="mt-6 flex w-full max-w-sm flex-col items-stretch gap-3 sm:mt-8 sm:w-auto sm:max-w-none sm:flex-row sm:items-center" data-hero-fade>
       <a href={waitlistHref} class="btn btn-primary" data-track="cta_join" data-track-props='{"where":"hero"}'>{t.hero.cta}</a>
       <a href="#chapters" class="btn btn-ghost" data-scene-link="chapters" data-scene-label={`${t.nav.chapters} - 04`}>{t.hero.cta2}</a>
     </div>
-    <p class="mt-5 hidden text-sm text-mist" data-counter={t.hero.counter}></p>
+    <p class="mt-5 hidden text-sm text-muted" data-counter={t.hero.counter}></p>
   </div>
 
-  <div class="mx-auto mb-8 mt-10 flex w-full max-w-[1400px] flex-col items-center justify-between gap-6 px-4 sm:flex-row sm:px-8" data-hero-fade>
-    <div class="text-left">
-      <p class="label text-xs text-brand-fg">{t.chapters.next}</p>
-      <p class="display text-2xl">{chapterName(nextChapter, locale)}</p>
+  <div class="mx-auto mb-8 mt-8 flex w-full max-w-[1400px] flex-col items-center justify-between gap-6 px-5 sm:mt-10 sm:flex-row sm:px-8" data-hero-fade>
+    <div class="text-center sm:text-left">
+      <p class="label text-[0.7rem] text-on-crimson-soft sm:text-xs">{t.chapters.next}</p>
+      <p class="display mt-1 text-2xl text-cream">{chapterName(nextChapter, locale)}</p>
     </div>
     <Countdown date={nextChapter.date!} locale={locale} />
     <div class="hidden flex-col items-end gap-2 sm:flex" aria-hidden="true">

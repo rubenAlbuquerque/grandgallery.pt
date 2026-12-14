@@ -21,10 +21,10 @@ const t = dict(locale).consent;
   role="dialog"
   aria-live="polite"
   aria-label={t.label}
-  class="fixed inset-x-3 bottom-3 z-[90] rounded-2xl border border-line bg-ink-2/95 p-5 text-sm shadow-2xl backdrop-blur sm:inset-x-auto sm:bottom-6 sm:left-6 sm:max-w-md"
+  class="fixed inset-x-3 bottom-3 z-[90] rounded-md border border-outline-subtle bg-surface-card/95 p-5 text-sm shadow-[0_8px_32px_rgba(0,0,0,0.45)] backdrop-blur sm:inset-x-auto sm:bottom-6 sm:left-6 sm:max-w-md"
 >
-  <p class="text-mist">
-    {t.text} <a class="underline hover:text-cream" href={path(locale, '/privacy/') + '#cookies'}>{t.more}</a>
+  <p class="text-muted">
+    {t.text} <a class="underline text-cream hover:text-gold" href={path(locale, '/privacy/') + '#cookies'}>{t.more}</a>
   </p>
   <div class="mt-4 grid grid-cols-2 gap-2">
     <button type="button" class="btn btn-ghost" data-consent-choice="denied">{t.reject}</button>

@@ -277,6 +277,8 @@ export const en = {
     text: 'Guests and promoters: log in with your email and the password we emailed you when you confirmed your email.',
     email: 'Email',
     password: 'Password',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
     cta: 'Log in',
     invalid: 'Wrong email or password. The password is in the “Email confirmed” email we sent you.',
     forgot: 'Forgot your password, or never got one?',
@@ -459,7 +461,6 @@ export const en = {
     areaSwitch: 'Switch area',
     areaPanel: 'Promoter',
     areaClient: 'Client',
-    swipeHint: 'Swipe',
   },
   promoters: {
     title: 'Promoters area',

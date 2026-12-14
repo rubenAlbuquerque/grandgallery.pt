@@ -1,9 +1,5 @@
 ---
-/**
- * Top switch between the promoter panel and the client app (src/scripts/area-swipe.ts).
- * Fixed height so both pages put the control in the same spot. Stories-style swipe follows the finger;
- * a short hint under the bar tells the user to swipe.
- */
+/** Panel ↔ client switch (swipe via area-swipe.ts). Fixed height so both pages align. */
 interface Props {
   panelHref: string
   clientHref: string
@@ -12,15 +8,23 @@ interface Props {
   current: 'panel' | 'client'
   /** Accessible name for the switch group. */
   label: string
-  /** One-line swipe instruction. */
-  hint: string
 }
-const { panelHref, clientHref, panelLabel, clientLabel, current, label, hint } = Astro.props
+const { panelHref, clientHref, panelLabel, clientLabel, current, label } = Astro.props
 const onPanel = current === 'panel'
 ---
 
 <div class="area-switch-wrap" data-area-switch-bar>
-  <nav class="area-switch grid grid-cols-2 overflow-hidden rounded-xl border border-gold/40 bg-ink-2/80" aria-label={label}>
+  <nav
+    class="area-switch relative grid grid-cols-2 items-center rounded-full border border-outline-subtle bg-surface-low p-1"
+    aria-label={label}
+  >
+    <div
+      class:list={[
+        'area-switch__thumb pointer-events-none absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-full border border-outline bg-surface-pill',
+        onPanel ? 'left-1' : 'right-1',
+      ]}
+      aria-hidden="true"
+    ></div>
     {
       onPanel ? (
         <span class="area-switch__item area-switch__item--current" aria-current="page">
@@ -34,10 +38,9 @@ const onPanel = current === 'panel'
           data-promoter-panel-link
           class="area-switch__item area-switch__item--go"
         >
-          <svg viewBox="0 0 28 18" class="swipe-glyph h-4 w-6 shrink-0 text-gold" fill="none" aria-hidden="true">
-            <path d="M10 2 3 9l7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-            <path class="swipe-glyph__mid" d="M17 2 10 9l7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-            <path class="swipe-glyph__trail" d="M24 2 17 9l7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          <svg viewBox="0 0 24 24" class="swipe-glyph h-[18px] w-[18px] shrink-0 text-gold" fill="none" aria-hidden="true">
+            <path d="M13.5 11.5V6.75a1.25 1.25 0 0 0-2.5 0v7.1l-1.55-1.55a1.2 1.2 0 0 0-1.7 1.7l3.35 3.35A2.5 2.5 0 0 0 12.87 18h3.38a2.5 2.5 0 0 0 2.48-2.19l.45-3.6a1.5 1.5 0 0 0-1.26-1.68l-2.92-.43a1.5 1.5 0 0 1-1.5 1.4Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M8.5 5.5H5.5M5.5 5.5L7 4M5.5 5.5L7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
           <span>{panelLabel}</span>
         </a>
@@ -53,10 +56,9 @@ const onPanel = current === 'panel'
           class="area-switch__item area-switch__item--go"
         >
           <span>{clientLabel}</span>
-          <svg viewBox="0 0 28 18" class="swipe-glyph h-4 w-6 shrink-0 -scale-x-100 text-gold" fill="none" aria-hidden="true">
-            <path d="M10 2 3 9l7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-            <path class="swipe-glyph__mid" d="M17 2 10 9l7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-            <path class="swipe-glyph__trail" d="M24 2 17 9l7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          <svg viewBox="0 0 24 24" class="swipe-glyph h-[18px] w-[18px] shrink-0 text-gold" fill="none" aria-hidden="true">
+            <path d="M10.5 11.5V6.75a1.25 1.25 0 0 1 2.5 0v7.1l1.55-1.55a1.2 1.2 0 0 1 1.7 1.7l-3.35 3.35A2.5 2.5 0 0 1 11.13 18H7.75a2.5 2.5 0 0 1-2.48-2.19l-.45-3.6a1.5 1.5 0 0 1 1.26-1.68l2.92-.43a1.5 1.5 0 0 0 1.5 1.4Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M15.5 5.5H18.5M18.5 5.5L17 4M18.5 5.5L17 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </a>
       ) : (
@@ -66,76 +68,93 @@ const onPanel = current === 'panel'
       )
     }
   </nav>
-  <p class="area-switch-hint" aria-hidden="true">{hint}</p>
+  <div class="area-switch-dots" aria-hidden="true">
+    <span class:list={['area-switch-dot', onPanel && 'area-switch-dot--on']}></span>
+    <span class:list={['area-switch-dot', !onPanel && 'area-switch-dot--on']}></span>
+  </div>
 </div>
 
 <style>
-  /* Locked geometry so panel ↔ client land on the same spot. */
   .area-switch-wrap {
     height: 3.85rem;
   }
   .area-switch {
-    height: 2.75rem;
+    height: 3rem;
+  }
+  .area-switch__thumb {
+    transition: left 280ms var(--ease-pill), right 280ms var(--ease-pill);
   }
   .area-switch__item {
+    position: relative;
+    z-index: 1;
     display: inline-flex;
-    height: 2.75rem;
+    height: 100%;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
     padding: 0 0.75rem;
-    font-size: 0.75rem;
+    font-size: 0.9375rem;
     font-weight: 600;
     line-height: 1;
     text-align: center;
+    border-radius: 9999px;
   }
   .area-switch__item--current {
-    background: color-mix(in oklab, var(--color-gold) 18%, transparent);
-    color: var(--color-cream);
+    color: var(--color-on-surface-pill);
   }
   .area-switch__item--go {
     color: var(--color-mist);
-    transition: background-color 0.2s ease, color 0.2s ease;
+    font-weight: 400;
+    transition: color 150ms ease-out;
   }
   .area-switch__item--go:hover {
-    background: color-mix(in oklab, var(--color-gold) 10%, transparent);
     color: var(--color-cream);
   }
-  .area-switch__item + .area-switch__item {
-    border-left: 1px solid color-mix(in oklab, var(--color-gold) 35%, transparent);
+  .area-switch-dots {
+    margin-top: 0.45rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
   }
-  .area-switch-hint {
-    margin-top: 0.4rem;
-    text-align: center;
-    font-size: 0.7rem;
-    letter-spacing: 0.04em;
-    color: color-mix(in oklab, var(--color-mist) 75%, transparent);
+  .area-switch-dot {
+    height: 0.25rem;
+    width: 0.375rem;
+    border-radius: 9999px;
+    background: var(--color-outline);
+    transition: width 280ms var(--ease-pill), background-color 150ms ease-out;
+  }
+  .area-switch-dot--on {
+    width: 1.25rem;
+    background: var(--color-gold);
   }
   .swipe-glyph {
-    animation: swipe-drift 1.6s ease-in-out infinite;
+    animation: swipe-glide 2.1s cubic-bezier(0.45, 0, 0.55, 1) infinite;
   }
-  .swipe-glyph__mid {
-    opacity: 0.65;
-  }
-  .swipe-glyph__trail {
-    opacity: 0.35;
-  }
-  @keyframes swipe-drift {
+  @keyframes swipe-glide {
     0%,
-    100% {
-      translate: 4px;
-      opacity: 0.55;
+    15% {
+      transform: translateX(-3px);
+      opacity: 0.45;
     }
-    45% {
-      translate: -3px;
+    55% {
+      transform: translateX(3px);
       opacity: 1;
+    }
+    85%,
+    100% {
+      transform: translateX(-3px);
+      opacity: 0.45;
     }
   }
   @media (prefers-reduced-motion: reduce) {
+    .area-switch__thumb {
+      transition: none;
+    }
     .swipe-glyph {
       animation: none;
       opacity: 1;
-      translate: 0;
+      transform: none;
     }
   }
 </style>

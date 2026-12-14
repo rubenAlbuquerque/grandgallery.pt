@@ -30,11 +30,11 @@ const other: Locale = locale === 'en' ? 'pt' : 'en';
 const otherHref = alternatePath(Astro.url.pathname, other);
 ---
 
-<a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:rounded-md focus:bg-cream focus:px-4 focus:py-2 focus:text-ink">{t.nav.skip}</a>
+<a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:rounded-md focus:bg-cream focus:px-4 focus:py-2 focus:text-on-cream">{t.nav.skip}</a>
 
 <header id="nav" class="fixed inset-x-0 top-0 z-50 transition-[background-color,backdrop-filter,border-color] duration-500 border-b border-transparent" data-nav>
-  <nav class="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-4 px-4 sm:h-20 sm:px-8" aria-label="Main">
-    <a href={onePage ? '#home' : home} class="shrink-0 text-lg sm:text-xl" data-scene-link={onePage ? 'home' : undefined} data-scene-label={`${t.nav.home} - 01`}>
+  <nav class="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-4 px-5 sm:h-20 sm:px-8" aria-label="Main">
+    <a href={onePage ? '#home' : home} class="shrink-0" data-scene-link={onePage ? 'home' : undefined} data-scene-label={`${t.nav.home} - 01`}>
       <Wordmark />
     </a>
 
@@ -45,7 +45,7 @@ const otherHref = alternatePath(Astro.url.pathname, other);
             <li>
               <a
                 href={href(it.id)}
-                class="nav-link relative block px-3 py-2 text-[0.72rem] font-medium uppercase tracking-[0.2em] text-mist transition-colors hover:text-cream"
+                class="nav-link relative block px-3 py-2 text-[0.72rem] font-medium uppercase tracking-[0.2em] text-muted transition-colors hover:text-cream"
                 data-scene-link={onePage ? it.id : undefined}
                 data-scene-label={`${it.label} - ${it.n}`}
               >
@@ -58,16 +58,16 @@ const otherHref = alternatePath(Astro.url.pathname, other);
     }
 
     <div class="flex items-center gap-2 sm:gap-3">
-      <div class="flex items-center rounded-md border border-line p-0.5 text-[0.68rem] font-semibold tracking-[0.12em]" role="group" aria-label={t.lang.label}>
-        <a href={locale === 'en' ? '#' : otherHref} class:list={['rounded-sm px-2 py-1.5 transition-colors', locale === 'en' ? 'bg-cream text-ink' : 'text-mist hover:text-cream']} aria-current={locale === 'en' ? 'true' : undefined} data-lang-switch={locale === 'en' ? undefined : 'en'} hreflang="en" lang="en">EN</a>
-        <a href={locale === 'pt' ? '#' : otherHref} class:list={['rounded-sm px-2 py-1.5 transition-colors', locale === 'pt' ? 'bg-cream text-ink' : 'text-mist hover:text-cream']} aria-current={locale === 'pt' ? 'true' : undefined} data-lang-switch={locale === 'pt' ? undefined : 'pt'} hreflang="pt" lang="pt">PT</a>
+      <div class="flex min-h-11 items-center rounded border border-outline-subtle bg-surface-low p-0.5 text-[0.68rem] font-semibold tracking-[0.12em]" role="group" aria-label={t.lang.label}>
+        <a href={locale === 'en' ? '#' : otherHref} class:list={['grid min-h-10 min-w-10 place-items-center rounded-sm px-2.5 transition-colors', locale === 'en' ? 'bg-cream text-on-cream' : 'text-muted hover:text-cream']} aria-current={locale === 'en' ? 'true' : undefined} data-lang-switch={locale === 'en' ? undefined : 'en'} hreflang="en" lang="en">EN</a>
+        <a href={locale === 'pt' ? '#' : otherHref} class:list={['grid min-h-10 min-w-10 place-items-center rounded-sm px-2.5 transition-colors', locale === 'pt' ? 'bg-cream text-on-cream' : 'text-muted hover:text-cream']} aria-current={locale === 'pt' ? 'true' : undefined} data-lang-switch={locale === 'pt' ? undefined : 'pt'} hreflang="pt" lang="pt">PT</a>
       </div>
       {
         logout && (
           <form method="post" action="/api/me/logout" class="contents">
             <input type="hidden" name="locale" value={locale} />
             {/* Same look as "Log in" below: icon only on phones, the text from sm. */}
-            <button class="rounded-md border border-cream bg-cream p-2.5 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-ink transition-colors hover:border-line hover:bg-transparent hover:text-mist sm:px-5" data-nav-logout>
+            <button class="grid h-11 w-11 place-items-center rounded bg-cream text-on-cream transition-opacity hover:opacity-90 active:scale-[0.98] sm:h-auto sm:w-auto sm:min-h-11 sm:px-5 sm:py-2.5 sm:text-[0.68rem] sm:font-semibold sm:uppercase sm:tracking-[0.12em]" data-nav-logout>
               <svg class="block h-[18px] w-[18px] sm:hidden" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M14 4H6v16h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
                 <path d="M11 12h9m-3-3.5L20.5 12 17 15.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
@@ -80,18 +80,15 @@ const otherHref = alternatePath(Astro.url.pathname, other);
       {
         !noCta && !logout && (
           <>
-            {/* Phones: the login lives in the menu (☰), so the bar keeps only the wordmark, language and menu.
-                Pages without a menu (minimal) keep an icon-only login here. From sm: the "Log in" text.
-                max-sm:hidden, not hidden: site.ts toggles `hidden` to swap this with the CTA. */}
-            <a href={loginHref} class:list={['rounded-md border border-cream bg-cream p-2.5 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-ink transition-colors hover:border-line hover:bg-transparent hover:text-mist sm:px-5', !minimal && 'max-sm:hidden']} data-track="login_click" data-track-props='{"where":"nav"}' data-nav-login>
+            {/* Icon on phones; site.ts swaps this with the CTA past the hero on sm+. */}
+            <a href={loginHref} class="grid h-11 w-11 place-items-center rounded bg-cream text-on-cream transition-opacity hover:opacity-90 active:scale-[0.98] sm:h-auto sm:w-auto sm:min-h-11 sm:px-5 sm:py-2.5 sm:text-[0.68rem] sm:font-semibold sm:uppercase sm:tracking-[0.12em]" data-track="login_click" data-track-props='{"where":"nav"}' data-nav-login>
               <svg class="block h-[18px] w-[18px] sm:hidden" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.8" />
                 <path d="M4 20.5c1.4-3.6 4.4-5.5 8-5.5s6.6 1.9 8 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
               </svg>
               <span class="sr-only sm:not-sr-only">{t.nav.login}</span>
             </a>
-            {/* Past the hero, the login button turns into the waitlist (or tickets) CTA. */}
-            <a href={cta.href} target={cta.external ? '_blank' : undefined} rel={cta.external ? 'noopener' : undefined} class="hidden whitespace-nowrap rounded-md border border-brand bg-brand px-5 py-2.5 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-on-brand transition-colors hover:border-brand-fg hover:bg-transparent hover:text-brand-fg" data-track={cta.external ? 'tickets_click' : 'cta_join'} data-track-props='{"where":"nav"}' data-nav-cta>
+            <a href={cta.href} target={cta.external ? '_blank' : undefined} rel={cta.external ? 'noopener' : undefined} class="hidden whitespace-nowrap rounded border border-crimson bg-crimson px-5 py-2.5 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-on-crimson transition-opacity hover:opacity-90" data-track={cta.external ? 'tickets_click' : 'cta_join'} data-track-props='{"where":"nav"}' data-nav-cta>
               {onSale ? t.nav.tickets : t.nav.save}
             </a>
           </>
@@ -99,7 +96,7 @@ const otherHref = alternatePath(Astro.url.pathname, other);
       }
       {
         !minimal && (
-          <button type="button" class="grid h-10 w-10 place-items-center rounded-md border border-line transition-colors hover:border-cream/40 lg:hidden" aria-expanded="false" aria-controls="mobile-menu" data-menu-open>
+          <button type="button" class="grid h-9 w-9 place-items-center rounded border border-outline-subtle bg-surface-low text-cream transition-colors hover:border-cream/40 lg:hidden" aria-expanded="false" aria-controls="mobile-menu" data-menu-open>
             <span class="sr-only">{t.nav.menu}</span>
             <svg width="18" height="12" viewBox="0 0 18 12" fill="none" aria-hidden="true">
               <path d="M0 1h18M0 6h18M0 11h18" stroke="currentColor" stroke-width="1.5" />
@@ -113,27 +110,26 @@ const otherHref = alternatePath(Astro.url.pathname, other);
 
 {
   !minimal && (
-    <div id="mobile-menu" class="fixed inset-0 z-[70] hidden flex-col bg-ink" role="dialog" aria-modal="true" aria-label={t.nav.menu} data-menu>
-      <div class="flex h-16 shrink-0 items-center justify-between border-b border-line px-4">
-        <span class="text-lg"><Wordmark /></span>
-        <button type="button" class="grid h-10 w-10 place-items-center rounded-md border border-line" data-menu-close>
+    <div id="mobile-menu" class="fixed inset-0 z-[70] hidden flex-col bg-surface" role="dialog" aria-modal="true" aria-label={t.nav.menu} data-menu>
+      <div class="flex h-16 shrink-0 items-center justify-between border-b border-outline-subtle px-5">
+        <span><Wordmark /></span>
+        <button type="button" class="grid h-9 w-9 place-items-center rounded border border-outline-subtle bg-surface-low text-cream" data-menu-close>
           <span class="sr-only">{t.nav.close}</span>
           <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1l12 12M13 1L1 13" stroke="currentColor" stroke-width="1.5" /></svg>
         </button>
       </div>
-      <ul class="flex-1 overflow-y-auto px-4 py-2">
+      <ul class="flex-1 overflow-y-auto px-5 py-2">
         {items.map((it) => (
-          <li class="overflow-hidden border-b border-line" data-menu-item>
+          <li class="overflow-hidden border-b border-outline-subtle" data-menu-item>
             <a href={href(it.id)} class="group flex items-center gap-4 py-4" data-scene-link={onePage ? it.id : undefined} data-scene-label={`${it.label} - ${it.n}`} data-menu-link>
-              <span class="label w-6 text-xs text-gold">{it.n}</span>
+              <span class="label w-6 text-[0.7rem] text-gold">{it.n}</span>
               <span class="display text-3xl">{it.label}</span>
-              <svg class="ml-auto h-4 w-4 text-mist transition-transform group-hover:translate-x-1" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" /></svg>
+              <svg class="ml-auto h-4 w-4 text-muted transition-transform group-hover:translate-x-1" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" /></svg>
             </a>
           </li>
         ))}
       </ul>
-      <div class="shrink-0 space-y-2 border-t border-line p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        {/* The login button lives here on phones (it is hidden from the top bar below sm). */}
+      <div class="shrink-0 space-y-2 border-t border-outline-subtle p-5 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <a href={loginHref} class="btn btn-ghost w-full" data-track="login_click" data-track-props='{"where":"menu"}' data-menu-link>
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.8" />
@@ -151,7 +147,7 @@ const otherHref = alternatePath(Astro.url.pathname, other);
 
 <!-- Mobile sticky CTA (hidden over the hero and while a waitlist form is on screen) -->
 {!noCta && (
-<div class="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ink/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur transition-transform duration-500 sm:hidden translate-y-full" data-sticky-cta>
+<div class="fixed inset-x-0 bottom-0 z-40 border-t border-outline-subtle bg-surface/95 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur transition-transform duration-500 sm:hidden translate-y-full" data-sticky-cta>
   <a href={cta.href} class="btn btn-primary w-full" target={cta.external ? '_blank' : undefined} rel={cta.external ? 'noopener' : undefined} data-track={cta.external ? 'tickets_click' : 'cta_join'} data-track-props='{"where":"sticky"}'>
     {cta.label}
   </a>

@@ -32,18 +32,18 @@ const tabs = [
 <header>
   <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
-      <p class="label text-xs text-gold">{n.kicker}</p>
-      <h1 class="display mt-2 text-4xl sm:text-5xl">{title}</h1>
-      {subtitle && <p class="mt-2 max-w-2xl text-sm text-mist">{subtitle}</p>}
+      <p class="label text-[0.7rem] text-gold sm:text-xs">{n.kicker}</p>
+      <h1 class="display mt-2 text-[2rem] leading-tight text-cream sm:text-5xl">{title}</h1>
+      {subtitle && <p class="mt-2 max-w-2xl text-[0.9375rem] text-muted">{subtitle}</p>}
     </div>
     <div class="flex w-full flex-wrap items-center gap-x-3 gap-y-2 sm:w-auto">
       {
         viewer ? (
-          <span class="inline-flex min-h-10 items-center rounded-md border border-line bg-ink-2 px-4 text-xs text-mist">
-            {n.code} <span class="ml-1 font-mono text-sm tracking-widest text-cream">{viewer.refCode.toUpperCase()}</span>
+          <span class="inline-flex min-h-10 items-center gap-2 rounded border border-outline-subtle bg-surface-card px-4 text-[0.8125rem] text-muted">
+            {n.code} <span class="font-mono text-[0.9375rem] font-semibold tracking-widest text-cream">{viewer.refCode.toUpperCase()}</span>
           </span>
         ) : (
-          <a href={`/${code}/admin`} class="rounded-md border border-line bg-ink-2 px-4 py-2 text-xs text-mist hover:text-cream">
+          <a href={`/${code}/admin`} class="rounded border border-outline-subtle bg-surface-card px-4 py-2 text-xs text-muted hover:text-cream">
             ← {n.admin}
           </a>
         )
@@ -54,7 +54,7 @@ const tabs = [
   {
     viewer && (
       <div
-        class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 border-t border-line bg-ink/95 pt-1.5 backdrop-blur-md sm:static sm:z-auto sm:mt-6 sm:flex sm:gap-1 sm:border-b sm:border-t-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none"
+        class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 border-t border-outline-subtle bg-surface-low pt-0 backdrop-blur-md sm:static sm:z-auto sm:mt-6 sm:flex sm:gap-1 sm:border-b sm:border-t-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none"
         style="padding-bottom: max(0.35rem, env(safe-area-inset-bottom))"
         role="tablist"
         aria-label={n.kicker}
@@ -67,9 +67,8 @@ const tabs = [
             aria-controls={`panel-${tab.key}`}
             aria-selected={i === 0 ? 'true' : 'false'}
             data-tab={tab.key}
-            class="group relative flex h-[3.75rem] flex-col items-center justify-center gap-1 px-1 text-mist transition-colors hover:text-cream aria-selected:text-cream sm:-mb-px sm:h-auto sm:flex-row sm:gap-2 sm:border-b-2 sm:border-transparent sm:px-4 sm:pb-3 sm:pt-1 sm:aria-selected:border-accent sm:aria-selected:font-semibold"
+            class="group relative flex h-[3.75rem] flex-col items-center justify-center gap-1 border-t-2 border-transparent px-1 text-muted transition-colors hover:text-cream aria-selected:border-crimson aria-selected:text-cream sm:-mb-px sm:h-auto sm:flex-row sm:gap-2 sm:border-t-0 sm:border-b-2 sm:border-transparent sm:px-4 sm:pb-3 sm:pt-1 sm:aria-selected:border-crimson sm:aria-selected:font-semibold"
           >
-            <span class="absolute inset-x-4 top-0 h-0.5 rounded-full bg-accent opacity-0 transition-opacity group-aria-selected:opacity-100 sm:hidden" aria-hidden="true" />
             <svg viewBox="0 0 24 24" class="size-5 shrink-0 sm:hidden" fill="none" aria-hidden="true">
               <path d={tab.icon} stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
             </svg>

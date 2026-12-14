@@ -20,12 +20,12 @@ const when = new Intl.DateTimeFormat(locale === 'pt' ? 'pt-PT' : 'en-GB', { date
 ---
 
 <div data-countdown={date} role="timer" aria-label={`${t.until}: ${when}`}>
-  <ol class:list={['flex items-end', size === 'lg' ? 'gap-6 sm:gap-10' : size === 'md' ? 'gap-5 sm:gap-8' : 'gap-4']} aria-hidden="true">
+  <ol class:list={['flex w-full items-end justify-between', size === 'lg' ? 'gap-4 sm:gap-10' : size === 'md' ? 'gap-3 sm:gap-8' : 'gap-3 sm:gap-4']} aria-hidden="true">
     {
       units.map((u) => (
-        <li class="flex flex-col items-center">
-          <span class:list={['display tabular-nums', size === 'lg' ? 'text-6xl sm:text-8xl' : size === 'md' ? 'text-5xl sm:text-7xl' : 'text-3xl']} {...{ [`data-${u.k}`]: '' }}>{u.v}</span>
-          <span class="label mt-1 text-[0.65rem] text-mist">{u.label}</span>
+        <li class="flex min-w-0 flex-1 flex-col items-center">
+          <span class:list={['display tabular-nums', size === 'lg' ? 'text-5xl sm:text-8xl' : size === 'md' ? 'text-4xl sm:text-7xl' : 'text-3xl']} {...{ [`data-${u.k}`]: '' }}>{u.v}</span>
+          <span class="label mt-1.5 text-[0.65rem] text-muted sm:text-[0.7rem]">{u.label}</span>
         </li>
       ))
     }

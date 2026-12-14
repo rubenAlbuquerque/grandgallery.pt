@@ -1,7 +1,7 @@
 import { encode, renderSVG } from 'uqr';
 
-const DARK = '#0B0907';
-const LIGHT = '#F6E1B8';
+const DARK = '#12100C';
+const LIGHT = '#F2E5C6';
 /** Same settings for every rendering, so the page and the email hold exactly the same QR. */
 const OPTS = { ecc: 'M', border: 2 } as const;
 

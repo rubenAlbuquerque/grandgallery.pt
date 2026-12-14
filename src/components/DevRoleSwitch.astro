@@ -22,7 +22,7 @@ const roles = [
 ---
 
 <div
-  class="fixed bottom-20 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-1 rounded-full border border-dashed border-gold/70 bg-ink/95 px-2 py-1.5 text-xs shadow-lg sm:bottom-6"
+  class="fixed bottom-20 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-1 rounded-full border border-dashed border-gold/70 bg-surface/95 px-2 py-1.5 text-xs shadow-lg sm:bottom-6"
   role="navigation"
   aria-label="Dev role switch"
 >
@@ -31,7 +31,7 @@ const roles = [
     roles.map((r) => (
       <a
         href={href(r.as)}
-        class:list={['rounded-full px-3 py-1.5 transition', current === r.as ? 'bg-gold text-ink' : 'text-mist hover:text-cream']}
+        class:list={['rounded-full px-3 py-1.5 transition', current === r.as ? 'bg-gold text-on-gold' : 'text-muted hover:text-cream']}
         aria-current={current === r.as ? 'page' : undefined}
         tabindex="0"
       >

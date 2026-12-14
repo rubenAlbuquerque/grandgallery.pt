@@ -44,7 +44,7 @@ const visitPage = noindexPage ? null : bare === '/' ? 'home' : bare === '/waitli
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{pageTitle}</title>
     <meta name="description" content={pageDesc} />
-    <meta name="theme-color" content="#0B0907" />
+    <meta name="theme-color" content="#12100C" />
     {visitPage && <meta name="gg-visit" content={visitPage} />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -90,18 +90,18 @@ const visitPage = noindexPage ? null : bare === '/' ? 'home' : bare === '/waitli
       <div class="absolute inset-0 bg-accent" data-curtain-panel></div>
       <div class="harlequin absolute inset-0 opacity-50 mix-blend-multiply" data-curtain-panel></div>
       <div class="absolute inset-0 grid place-items-center">
-        <span class="display px-6 text-center text-5xl text-ink sm:text-8xl" data-curtain-label></span>
+        <span class="display px-6 text-center text-5xl text-cream sm:text-8xl" data-curtain-label></span>
       </div>
     </div>
 
     <!-- Suggest Portuguese on first visit -->
     {
       locale === 'en' && (
-        <div class="fixed bottom-24 left-1/2 z-[65] hidden w-[min(92vw,26rem)] -translate-x-1/2 items-center justify-between gap-3 rounded-lg border border-line bg-ink-2/95 py-2 pl-5 pr-2 text-sm shadow-2xl backdrop-blur sm:bottom-6" role="status" data-lang-toast>
+        <div class="fixed bottom-24 left-1/2 z-[65] hidden w-[min(92vw,26rem)] -translate-x-1/2 items-center justify-between gap-3 rounded-lg border border-outline-subtle bg-surface-low/95 py-2 pl-5 pr-2 text-sm shadow-[0_8px_32px_rgba(0,0,0,0.45)] backdrop-blur sm:bottom-6" role="status" data-lang-toast>
           <span lang="pt">{t.lang.switchTo}</span>
           <span class="flex gap-1">
-            <a href={alternatePath(Astro.url.pathname, 'pt')} class="rounded-md bg-cream px-4 py-2 font-semibold text-ink" data-lang-switch="pt" lang="pt">{t.lang.yes}</a>
-            <button type="button" class="rounded-md px-3 py-2 text-mist hover:text-cream" data-lang-dismiss>{t.lang.no}</button>
+            <a href={alternatePath(Astro.url.pathname, 'pt')} class="rounded bg-cream px-4 py-2 font-semibold text-on-cream" data-lang-switch="pt" lang="pt">{t.lang.yes}</a>
+            <button type="button" class="rounded-md px-3 py-2 text-muted hover:text-cream" data-lang-dismiss>{t.lang.no}</button>
           </span>
         </div>
       )

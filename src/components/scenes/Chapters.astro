@@ -17,7 +17,7 @@ const waitlist = (slug: string) => `${path(locale, '/waitlist')}?chapter=${slug}
 const onSale = site.salesStatus === 'onSale' && !!site.shotgunUrl;
 ---
 
-<section id="chapters" data-scene class="relative overflow-hidden border-t border-line py-28 sm:py-40">
+<section id="chapters" data-scene class="relative overflow-hidden border-t border-line pt-28 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:py-40">
   <!-- Marquee of chapter names (always English) -->
   <div class="pointer-events-none absolute inset-x-0 top-10 select-none overflow-hidden opacity-[0.07]" aria-hidden="true">
     <div class="marquee display whitespace-nowrap text-[9rem] leading-none">
@@ -25,15 +25,15 @@ const onSale = site.salesStatus === 'onSale' && !!site.shotgunUrl;
     </div>
   </div>
 
-  <div class="relative mx-auto max-w-[1400px] px-4 sm:px-8">
-    <p class="label mb-6 text-sm text-gold" data-reveal>04 - {t.label}</p>
-    <h2 class="display text-[clamp(2.8rem,7vw,6rem)]" data-reveal>{t.title}</h2>
+  <div class="relative mx-auto max-w-[1400px] px-5 sm:px-8">
+    <p class="label mb-6 text-[0.7rem] text-gold sm:text-sm" data-reveal>04 · {t.label}</p>
+    <h2 class="display text-[clamp(2.8rem,7vw,6rem)] leading-[1.08]" data-reveal>{t.title}</h2>
 
     <!-- Chapter Switcher -->
-    <div class="mt-12" data-switcher>
+    <div class="mt-10" data-switcher>
       <div class="flex items-center gap-3">
         <button type="button" class="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-line hover:border-cream" data-prev aria-label={t.prev}>←</button>
-        <ul class="flex flex-1 snap-x gap-2 overflow-x-auto scroll-smooth py-1 [scrollbar-width:none]" role="tablist" aria-label={t.title} data-tablist>
+        <ul class="flex flex-1 snap-x gap-2 overflow-x-auto scroll-smooth py-1 pe-4 [scrollbar-width:none]" role="tablist" aria-label={t.title} data-tablist>
           {
             chapters.map((c, i) => (
               <li class="snap-center">
@@ -89,11 +89,11 @@ const onSale = site.salesStatus === 'onSale' && !!site.shotgunUrl;
                   <div class="absolute inset-0 bg-gradient-to-t from-ink/80 via-transparent to-transparent md:bg-gradient-to-r md:from-transparent md:via-transparent md:to-ink/90" />
                   <span class="label absolute left-6 top-6 rounded-md px-3 py-1 text-xs" style={`background:${th.accent};color:${th.onAccent}`}>{statusLabel[c.status]}</span>
                 </div>
-                <div class="relative flex flex-col justify-center gap-6 p-8 sm:p-12">
+                <div class="relative flex flex-col justify-center gap-5 p-5 pb-[calc(1.5rem+4.5rem)] sm:gap-6 sm:p-12 sm:pb-12">
                   <div>
                     <p class="label text-sm" style={`color:${th.accentText}`}>{c.subtitle[locale]}</p>
-                    <h3 class="display mt-3 text-[clamp(2.4rem,4.5vw,4.2rem)]">{chapterName(c, locale)}</h3>
-                    <p class="mt-3 text-mist">{c.date ? `${dateFmt.format(new Date(c.date))} · Lisboa` : `${t.soon} · Lisboa`}</p>
+                    <h3 class="display mt-2 text-[clamp(2rem,4.5vw,4.2rem)] leading-[1.1] sm:mt-3">{chapterName(c, locale)}</h3>
+                    <p class="mt-2 text-[0.9375rem] leading-relaxed text-mist sm:mt-3">{c.date ? `${dateFmt.format(new Date(c.date))} · Lisboa` : `${t.soon} · Lisboa`}</p>
                   </div>
 
                   <div class="flex flex-wrap items-end justify-between gap-6">

@@ -54,15 +54,14 @@ const showDevSwitch = import.meta.env.DEV && own;
 
 <Base locale={locale} title={`${m.title} - Grand Gallery`} noindex minimal noCta logout={own} footer={false}>
   {/* overflow-clip, not hidden: hidden would stop the tab bar from sticking under the navbar (sm+). */}
-  <section class="relative isolate min-h-[100svh] overflow-x-clip px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-20 sm:px-8 sm:pb-24 sm:pt-24">
-    <div class="harlequin absolute inset-0 -z-10 opacity-40" aria-hidden="true"></div>
-    <div class="absolute inset-0 -z-10 bg-gradient-to-b from-ink/40 via-ink/90 to-ink" aria-hidden="true"></div>
+  <section class="relative isolate min-h-[100svh] overflow-x-clip px-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-20 sm:px-8 sm:pb-24 sm:pt-24">
+    <div class="absolute inset-0 -z-10 bg-gradient-to-b from-surface via-surface to-surface-low" aria-hidden="true"></div>
 
     {showDevSwitch && <DevRoleSwitch email={entry.emailRaw} current="client" />}
 
     {
       panelHref && sessionCode && (
-        <div class="mx-auto mb-4 max-w-2xl">
+        <div class="mx-auto mb-6 max-w-2xl sm:mb-7">
           <AreaSwitch
             panelHref={panelHref}
             clientHref={clientPath(entry, sessionCode)}
@@ -70,7 +69,6 @@ const showDevSwitch = import.meta.env.DEV && own;
             clientLabel={n.areaClient}
             current="client"
             label={n.areaSwitch}
-            hint={n.swipeHint}
           />
         </div>
       )
