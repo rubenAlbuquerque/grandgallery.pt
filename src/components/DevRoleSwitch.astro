@@ -1,0 +1,42 @@
+---
+/**
+ * Local DEV only: jump between client, promoter and admin for the same browser.
+ * Dropped from production builds (`import.meta.env.DEV` is false).
+ * Links hit /api/dev/role so each role gets the right session cookie.
+ */
+interface Props {
+  /** Guest email to restore when leaving admin. Optional on admin if gg_dev_persona is set. */
+  email?: string;
+  current: 'client' | 'promoter' | 'admin';
+}
+const { email = '', current } = Astro.props;
+if (!import.meta.env.DEV) return;
+
+const q = email ? `&email=${encodeURIComponent(email)}` : '';
+const href = (as: 'client' | 'promoter' | 'admin') => `/api/dev/role?as=${as}${q}`;
+const roles = [
+  { as: 'client' as const, label: 'Client' },
+  { as: 'promoter' as const, label: 'Promoter' },
+  { as: 'admin' as const, label: 'Admin' },
+];
+---
+
+<div
+  class="fixed bottom-20 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-1 rounded-full border border-dashed border-gold/70 bg-ink/95 px-2 py-1.5 text-xs shadow-lg sm:bottom-6"
+  role="navigation"
+  aria-label="Dev role switch"
+>
+  <span class="px-2 font-semibold text-gold">DEV</span>
+  {
+    roles.map((r) => (
+      <a
+        href={href(r.as)}
+        class:list={['rounded-full px-3 py-1.5 transition', current === r.as ? 'bg-gold text-ink' : 'text-mist hover:text-cream']}
+        aria-current={current === r.as ? 'page' : undefined}
+        tabindex="0"
+      >
+        {r.label}
+      </a>
+    ))
+  }
+</div>

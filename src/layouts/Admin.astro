@@ -4,7 +4,9 @@
  * Pages pass `active` so the current section is marked, and fill the "actions" slot with their buttons.
  */
 import '@/styles/global.css';
+import DevRoleSwitch from '@/components/DevRoleSwitch.astro';
 import { adminPath } from '@/lib/admin';
+import { currentGuest } from '@/lib/waitlist';
 
 interface Props {
   title: string;
@@ -23,6 +25,9 @@ const nav = [
   { key: 'waitlist', label: 'Waitlist', href: `${home}/waitlist` },
   { key: 'promoters', label: 'Promotores', href: `${home}/promoters` },
 ];
+const persona = import.meta.env.DEV ? Astro.cookies.get('gg_dev_persona')?.value?.trim() : '';
+const guest = import.meta.env.DEV && authed ? await currentGuest(Astro.cookies) : null;
+const devEmail = persona || guest?.emailRaw || '';
 ---
 
 <!doctype html>
@@ -35,6 +40,7 @@ const nav = [
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
   <body class="min-h-screen bg-ink text-cream antialiased">
+    {import.meta.env.DEV && authed && <DevRoleSwitch email={devEmail} current="admin" />}
     <header class="sticky top-0 z-40 border-b border-line bg-ink/90 backdrop-blur">
       <div class="mx-auto flex h-16 max-w-[1440px] items-center gap-6 px-4 sm:px-8">
         <a href={home} class="flex items-center gap-3">

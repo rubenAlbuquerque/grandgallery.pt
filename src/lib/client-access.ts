@@ -16,8 +16,9 @@ export async function clientPageAccess(Astro: AstroGlobal, locale: Locale): Prom
   const entry = await getEntryByClientCode((Astro.params.code ?? '').toLowerCase());
   if (entry && entry.status !== 'unsubscribed') {
     const own = guest?.id === entry.id;
-    // Approved promoters use their promoter page.
-    if (own && isPromoter(entry)) return Astro.redirect(promoterPath(entry, code) + Astro.url.search, 303);
+    // Approved promoters use their promoter page. Local DEV: ?as=client keeps the guest page open for UI checks.
+    const asClient = import.meta.env.DEV && Astro.url.searchParams.get('as') === 'client';
+    if (own && isPromoter(entry) && !asClient) return Astro.redirect(promoterPath(entry, code) + Astro.url.search, 303);
     if (own || admin) return { entry, own };
   }
   // Not the viewer's page, or no such page: the guest goes to their own page, the admin to the list.

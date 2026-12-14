@@ -15,6 +15,7 @@ import { dict, type Locale } from '@/i18n';
 import { clientQrUrl, formatClientCode, type Entry } from '@/lib/waitlist';
 import { qrSvg } from '@/lib/qr';
 import ClientNav from '@/components/client/ClientNav.astro';
+import DevRoleSwitch from '@/components/DevRoleSwitch.astro';
 import TicketTab from '@/components/client/TicketTab.astro';
 import WalletTab from '@/components/client/WalletTab.astro';
 import LiveCamTab from '@/components/client/LiveCamTab.astro';
@@ -42,6 +43,7 @@ const code = formatClientCode(entry.clientCode);
 const demo = import.meta.env.DEV && q.has('demo') ? (await import('@/components/client/demo')).demoData : null;
 const data: ClientPageData = demo ?? emptyClientData;
 const readOnly = !own;
+const showDevSwitch = import.meta.env.DEV && own;
 ---
 
 <Base locale={locale} title={`${m.title} - Grand Gallery`} noindex minimal noCta logout={own} footer={false}>
@@ -49,6 +51,8 @@ const readOnly = !own;
   <section class="relative isolate min-h-[100svh] overflow-clip px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-24 sm:px-8 sm:pb-24 sm:pt-28">
     <div class="harlequin absolute inset-0 -z-10 opacity-40" aria-hidden="true"></div>
     <div class="absolute inset-0 -z-10 bg-gradient-to-b from-ink/40 via-ink/90 to-ink" aria-hidden="true"></div>
+
+    {showDevSwitch && <DevRoleSwitch email={entry.emailRaw} current="client" />}
 
     <div class="mx-auto max-w-2xl">
       {q.has('newpass') && <p class="mb-6 rounded-xl border border-line bg-ink-2 p-4 text-sm text-mist" role="status">{m.newPassword}</p>}
@@ -106,6 +110,9 @@ const readOnly = !own;
   if (q.has('welcome')) track('waitlist_confirm');
   // Keep the clean URL (/cliente/<code>) in the address bar and in bookmarks, and the tab (#wallet…).
   // In development ?demo stays, so a reload keeps the sample data.
-  const keep = import.meta.env.DEV && q.has('demo') ? '?demo' : '';
-  if ([...q.keys()].length && `?${[...q.keys()].join('&')}` !== keep) history.replaceState(null, '', location.pathname + keep + location.hash);
+  const parts = [];
+  if (import.meta.env.DEV && q.has('demo')) parts.push('demo');
+  if (import.meta.env.DEV && q.get('as') === 'client') parts.push('as=client');
+  const keep = parts.length ? `?${parts.join('&')}` : '';
+  if (location.search && location.search !== keep) history.replaceState(null, '', location.pathname + keep + location.hash);
 </script>

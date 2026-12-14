@@ -7,6 +7,7 @@
  * Access is checked by the page files (src/lib/promoter-access.ts): signed-out visitors are sent to /login.
  */
 import Base from '@/layouts/Base.astro';
+import DevRoleSwitch from '@/components/DevRoleSwitch.astro';
 import PromoterNav from '@/components/PromoterNav.astro';
 import PromotersArea from '@/components/PromotersArea.astro';
 import { avatarHtml } from '@/lib/board-html';
@@ -91,6 +92,8 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded-md border border-lin
   <section class="relative isolate min-h-[100svh] overflow-hidden px-4 pb-24 pt-28 sm:px-8 sm:pt-32">
     <div class="harlequin absolute inset-0 -z-10 opacity-20" aria-hidden="true"></div>
     <div class="absolute inset-0 -z-10 bg-gradient-to-b from-ink/60 via-ink/95 to-ink" aria-hidden="true"></div>
+
+    {import.meta.env.DEV && <DevRoleSwitch email={promoter.emailRaw} current="promoter" />}
 
     <div class="mx-auto max-w-6xl">
       <PromoterNav
