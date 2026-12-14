@@ -90,21 +90,25 @@ const dateShort = new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: '2-d
           </div>
         </div>
         <details class="group mt-6 border-t border-outline-subtle pt-4">
-          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-cream">
+          <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-cream">
             {w.promoterRulesLink}
-            <span class="text-on-crimson-soft transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+            <span class="grid size-11 shrink-0 place-items-center text-on-crimson-soft transition-transform duration-[280ms] ease-[var(--ease-pill)] group-open:rotate-45" aria-hidden="true">+</span>
           </summary>
-          <div class="mt-4 grid gap-6 text-sm sm:grid-cols-2">
+          <div class="expand-mask">
             <div>
-              <p class="label text-[0.7rem] text-gold">{w.rules.earnTitle}</p>
-              <ul class="mt-2 list-disc space-y-1.5 pl-4 text-muted">{w.rules.earn.map((r) => <li>{r}</li>)}</ul>
-            </div>
-            <div>
-              <p class="label text-[0.7rem] text-gold">{w.rules.bannedTitle}</p>
-              <ul class="mt-2 list-disc space-y-1.5 pl-4 text-muted">{w.rules.banned.map((r) => <li>{r}</li>)}</ul>
+              <div class="mt-4 grid gap-6 text-sm sm:grid-cols-2">
+                <div>
+                  <p class="label text-[0.7rem] text-gold">{w.rules.earnTitle}</p>
+                  <ul class="mt-2 list-disc space-y-1.5 pl-4 text-muted">{w.rules.earn.map((r) => <li>{r}</li>)}</ul>
+                </div>
+                <div>
+                  <p class="label text-[0.7rem] text-gold">{w.rules.bannedTitle}</p>
+                  <ul class="mt-2 list-disc space-y-1.5 pl-4 text-muted">{w.rules.banned.map((r) => <li>{r}</li>)}</ul>
+                </div>
+              </div>
+              <p class="mt-4 text-xs text-muted/80">{w.rules.note}</p>
             </div>
           </div>
-          <p class="mt-4 text-xs text-muted/80">{w.rules.note}</p>
         </details>
       </div>
     </div>
@@ -115,11 +119,15 @@ const dateShort = new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: '2-d
     {
       w.faq.map((f) => (
         <details class="group border-b border-outline-subtle py-5">
-          <summary class="flex cursor-pointer list-none items-center justify-between gap-6 text-lg text-cream">
+          <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-6 text-lg text-cream">
             {f.q}
-            <span class="text-on-crimson-soft transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+            <span class="grid size-11 shrink-0 place-items-center text-on-crimson-soft transition-transform duration-[280ms] ease-[var(--ease-pill)] group-open:rotate-45" aria-hidden="true">+</span>
           </summary>
-          <p class="mt-3 text-muted">{f.a}</p>
+          <div class="expand-mask">
+            <div>
+              <p class="mt-3 pb-1 text-muted">{f.a}</p>
+            </div>
+          </div>
         </details>
       ))
     }

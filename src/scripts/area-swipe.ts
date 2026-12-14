@@ -11,7 +11,8 @@ const LOCK_PX = 10
 const COMMIT_RATIO = 0.22
 const COMMIT_VELOCITY = 0.45
 const EDGE_PX = 28
-const RUBBER = 0.28
+/** Rubber band past the edge — resistance when dragging the wrong way. */
+const RUBBER = 0.22
 const SNAP_MS = 280
 
 type Direction = 'left' | 'right'

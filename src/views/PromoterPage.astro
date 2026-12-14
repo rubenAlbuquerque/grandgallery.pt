@@ -87,7 +87,7 @@ const metrics = [
   { icon: I.trophy, label: p.stats.rank, prefix: stats.rank ? '#' : '', value: stats.rank ? String(stats.rank) : '-', hint: stats.rank ? fmt(p.stats.of, { n: stats.promoters }) : '' },
 ];
 const board = [...stats.top, ...(stats.me ? [stats.me] : [])];
-const shareBtn = 'grid h-11 w-11 place-items-center rounded border border-outline-subtle bg-surface-low text-on-surface transition hover:border-gold focus-visible:border-gold';
+const shareBtn = 'grid h-11 w-11 place-items-center rounded border border-outline-subtle bg-surface-low text-on-surface transition hover:border-gold focus-visible:border-gold active:scale-[0.96]';
 ---
 
 <Base locale={locale} title={`${p.kicker} - Grand Gallery`} noindex minimal noCta logout footer={false}>
@@ -105,7 +105,6 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded border border-outlin
         clientLabel={n.areaClient}
         current="panel"
         label={n.areaSwitch}
-        hint={n.swipeHint}
       />
     </div>
 
@@ -171,7 +170,7 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded border border-outlin
               <span class="min-w-0 flex-1 truncate font-mono text-sm text-on-surface" title={link}>{linkShown}</span>
               <button
                 type="button"
-                class="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded bg-crimson px-3 py-2 text-[0.7rem] font-semibold uppercase tracking-wider text-on-crimson transition hover:opacity-90"
+                class="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded bg-crimson px-3 py-2 text-[0.7rem] font-semibold uppercase tracking-wider text-on-crimson transition hover:opacity-90 active:scale-[0.98]"
                 data-copy={link}
                 data-copied={m.copied}
               >
@@ -353,6 +352,7 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded border border-outlin
 <script>
   import { track } from '@/scripts/site';
   import { bindStoryButton } from '@/scripts/story';
+  import { copyWithConfirm } from '@/scripts/ui-feedback';
 
   const storyButton = document.querySelector<HTMLButtonElement>('[data-story]');
   if (storyButton) bindStoryButton(storyButton);
@@ -384,20 +384,8 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded border border-outlin
 
   document.querySelector<HTMLButtonElement>('[data-copy]')?.addEventListener('click', async (e) => {
     const b = e.currentTarget as HTMLButtonElement;
-    const label = b.querySelector<HTMLElement>('[data-copy-label]')!;
-    const original = label.textContent;
-    try {
-      await navigator.clipboard.writeText(b.dataset.copy!);
-    } catch {
-      const ta = Object.assign(document.createElement('textarea'), { value: b.dataset.copy! });
-      document.body.append(ta);
-      ta.select();
-      document.execCommand('copy');
-      ta.remove();
-    }
-    label.textContent = b.dataset.copied!;
+    await copyWithConfirm(b, b.dataset.copy!);
     track('referral_share', { channel: 'copy' });
-    setTimeout(() => (label.textContent = original), 1800);
   });
 
   document.querySelector<HTMLButtonElement>('[data-native-share]')?.addEventListener('click', async (e) => {

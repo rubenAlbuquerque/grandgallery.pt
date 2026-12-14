@@ -58,16 +58,16 @@ const otherHref = alternatePath(Astro.url.pathname, other);
     }
 
     <div class="flex items-center gap-2 sm:gap-3">
-      <div class="flex items-center rounded border border-outline-subtle bg-surface-low p-0.5 text-[0.68rem] font-semibold tracking-[0.12em]" role="group" aria-label={t.lang.label}>
-        <a href={locale === 'en' ? '#' : otherHref} class:list={['rounded-sm px-2 py-1.5 transition-colors', locale === 'en' ? 'bg-cream text-on-cream' : 'text-muted hover:text-cream']} aria-current={locale === 'en' ? 'true' : undefined} data-lang-switch={locale === 'en' ? undefined : 'en'} hreflang="en" lang="en">EN</a>
-        <a href={locale === 'pt' ? '#' : otherHref} class:list={['rounded-sm px-2 py-1.5 transition-colors', locale === 'pt' ? 'bg-cream text-on-cream' : 'text-muted hover:text-cream']} aria-current={locale === 'pt' ? 'true' : undefined} data-lang-switch={locale === 'pt' ? undefined : 'pt'} hreflang="pt" lang="pt">PT</a>
+      <div class="flex min-h-11 items-center rounded border border-outline-subtle bg-surface-low p-0.5 text-[0.68rem] font-semibold tracking-[0.12em]" role="group" aria-label={t.lang.label}>
+        <a href={locale === 'en' ? '#' : otherHref} class:list={['grid min-h-10 min-w-10 place-items-center rounded-sm px-2.5 transition-colors', locale === 'en' ? 'bg-cream text-on-cream' : 'text-muted hover:text-cream']} aria-current={locale === 'en' ? 'true' : undefined} data-lang-switch={locale === 'en' ? undefined : 'en'} hreflang="en" lang="en">EN</a>
+        <a href={locale === 'pt' ? '#' : otherHref} class:list={['grid min-h-10 min-w-10 place-items-center rounded-sm px-2.5 transition-colors', locale === 'pt' ? 'bg-cream text-on-cream' : 'text-muted hover:text-cream']} aria-current={locale === 'pt' ? 'true' : undefined} data-lang-switch={locale === 'pt' ? undefined : 'pt'} hreflang="pt" lang="pt">PT</a>
       </div>
       {
         logout && (
           <form method="post" action="/api/me/logout" class="contents">
             <input type="hidden" name="locale" value={locale} />
             {/* Same look as "Log in" below: icon only on phones, the text from sm. */}
-            <button class="grid h-9 w-9 place-items-center rounded bg-cream text-on-cream transition-opacity hover:opacity-90 sm:h-auto sm:w-auto sm:px-5 sm:py-2.5 sm:text-[0.68rem] sm:font-semibold sm:uppercase sm:tracking-[0.12em]" data-nav-logout>
+            <button class="grid h-11 w-11 place-items-center rounded bg-cream text-on-cream transition-opacity hover:opacity-90 active:scale-[0.98] sm:h-auto sm:w-auto sm:min-h-11 sm:px-5 sm:py-2.5 sm:text-[0.68rem] sm:font-semibold sm:uppercase sm:tracking-[0.12em]" data-nav-logout>
               <svg class="block h-[18px] w-[18px] sm:hidden" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M14 4H6v16h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
                 <path d="M11 12h9m-3-3.5L20.5 12 17 15.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
@@ -82,7 +82,7 @@ const otherHref = alternatePath(Astro.url.pathname, other);
           <>
             {/* Always in the top bar next to language: icon on phones (fits with EN/PT + ☰), text from sm.
                 site.ts toggles `hidden` past the hero on wide screens to swap this with the CTA. */}
-            <a href={loginHref} class="grid h-9 w-9 place-items-center rounded bg-cream text-on-cream transition-opacity hover:opacity-90 sm:h-auto sm:w-auto sm:px-5 sm:py-2.5 sm:text-[0.68rem] sm:font-semibold sm:uppercase sm:tracking-[0.12em]" data-track="login_click" data-track-props='{"where":"nav"}' data-nav-login>
+            <a href={loginHref} class="grid h-11 w-11 place-items-center rounded bg-cream text-on-cream transition-opacity hover:opacity-90 active:scale-[0.98] sm:h-auto sm:w-auto sm:min-h-11 sm:px-5 sm:py-2.5 sm:text-[0.68rem] sm:font-semibold sm:uppercase sm:tracking-[0.12em]" data-track="login_click" data-track-props='{"where":"nav"}' data-nav-login>
               <svg class="block h-[18px] w-[18px] sm:hidden" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.8" />
                 <path d="M4 20.5c1.4-3.6 4.4-5.5 8-5.5s6.6 1.9 8 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />

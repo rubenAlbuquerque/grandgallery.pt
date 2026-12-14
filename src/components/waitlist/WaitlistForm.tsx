@@ -78,7 +78,14 @@ export default function WaitlistForm({ locale, t, defaultChapter, privacyHref }:
   }, []);
 
   useEffect(() => {
-    if (state === 'done') doneRef.current?.focus();
+    if (state !== 'done') return;
+    doneRef.current?.focus();
+    // Pulse to confirm on the same success surface (Doherty-budget animation via CSS).
+    const el = doneRef.current;
+    if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    el.classList.add('ui-confirm');
+    const done = () => el.classList.remove('ui-confirm');
+    el.addEventListener('animationend', done, { once: true });
   }, [state]);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -324,47 +331,52 @@ export default function WaitlistForm({ locale, t, defaultChapter, privacyHref }:
           </span>
         </label>
 
-        {promoter && (
-          <label id="promoter-instagram" className="block rounded-md border border-crimson bg-crimson-soft p-4">
-            <span className="mb-1.5 block text-sm text-cream">{f.instagram}{req}</span>
-            {/* The "@" is fixed text inside the box: the person types only the username (a pasted link still works) */}
-            <span className="relative block">
-              <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-muted">@</span>
-              <input
-                name="instagram"
-                autoComplete="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                required
-                maxLength={120}
-                value={igRaw}
-                onChange={(e) => {
-                  // A typed or pasted "@" would show twice next to the fixed one.
-                  setIgRaw(e.target.value.replace(/^\s*@+/, ''));
-                  if (invalid.instagram) setInvalid(({ instagram: _, ...rest }) => rest);
-                }}
-                // A pasted profile link becomes just the username once the person leaves the box.
-                onBlur={() => igHandle && igHandle !== igRaw.trim() && setIgRaw(igHandle)}
-                className={`field !pl-8 ${invalid.instagram || igBadLive ? 'border-error' : ''}`}
-                aria-invalid={!!invalid.instagram || igBadLive}
-                aria-describedby="instagram-hint"
-              />
-            </span>
-            <span id="instagram-hint" className={`mt-1 block text-xs ${invalid.instagram || igBadLive ? 'text-error' : 'text-muted'}`}>
-              {invalid.instagram === 'missing' ? f.required : invalid.instagram || igBadLive ? f.invalidInstagram : f.instagramHint}
-            </span>
-            {/* Instagram can't be checked from our server (it shows a login wall), so the person checks it themselves */}
-            {igHandle && !invalid.instagram && (
-              <span className="mt-1 block text-xs text-muted">
-                {f.instagramCheck.split('{link}')[0]}
-                <a href={instagramUrl(igHandle)} target="_blank" rel="noopener noreferrer" className="break-all text-cream underline decoration-gold underline-offset-4 hover:text-gold">
-                  instagram.com/{igHandle} ↗
-                </a>
-                {f.instagramCheck.split('{link}')[1]}
-              </span>
-            )}
-          </label>
-        )}
+        {/* Expand the same element + Hick: promoter fields only when opted in */}
+        <div className={`expand-mask${promoter ? ' is-open' : ''}`}>
+          <div>
+            {promoter ? (
+              <label id="promoter-instagram" className="block rounded-md border border-crimson bg-crimson-soft p-4">
+                <span className="mb-1.5 block text-sm text-cream">{f.instagram}{req}</span>
+                {/* The "@" is fixed text inside the box: the person types only the username (a pasted link still works) */}
+                <span className="relative block">
+                  <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-muted">@</span>
+                  <input
+                    name="instagram"
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    required
+                    maxLength={120}
+                    value={igRaw}
+                    onChange={(e) => {
+                      // A typed or pasted "@" would show twice next to the fixed one.
+                      setIgRaw(e.target.value.replace(/^\s*@+/, ''));
+                      if (invalid.instagram) setInvalid(({ instagram: _, ...rest }) => rest);
+                    }}
+                    // A pasted profile link becomes just the username once the person leaves the box.
+                    onBlur={() => igHandle && igHandle !== igRaw.trim() && setIgRaw(igHandle)}
+                    className={`field !pl-8 ${invalid.instagram || igBadLive ? 'border-error' : ''}`}
+                    aria-invalid={!!invalid.instagram || igBadLive}
+                    aria-describedby="instagram-hint"
+                  />
+                </span>
+                <span id="instagram-hint" className={`mt-1 block text-xs ${invalid.instagram || igBadLive ? 'text-error' : 'text-muted'}`}>
+                  {invalid.instagram === 'missing' ? f.required : invalid.instagram || igBadLive ? f.invalidInstagram : f.instagramHint}
+                </span>
+                {/* Instagram can't be checked from our server (it shows a login wall), so the person checks it themselves */}
+                {igHandle && !invalid.instagram && (
+                  <span className="mt-1 block text-xs text-muted">
+                    {f.instagramCheck.split('{link}')[0]}
+                    <a href={instagramUrl(igHandle)} target="_blank" rel="noopener noreferrer" className="break-all text-cream underline decoration-gold underline-offset-4 hover:text-gold">
+                      instagram.com/{igHandle} ↗
+                    </a>
+                    {f.instagramCheck.split('{link}')[1]}
+                  </span>
+                )}
+              </label>
+            ) : null}
+          </div>
+        </div>
       </div>
 
 

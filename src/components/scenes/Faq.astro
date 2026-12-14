@@ -18,8 +18,9 @@ const t = dict(locale).faq;
         <input type="search" placeholder={t.search} class="field" data-faq-search />
       </label>
       <div class="mt-6 flex flex-wrap gap-2" role="group" aria-label={t.label} data-reveal>
-        <button type="button" class="rounded border border-outline-subtle px-3.5 py-1.5 text-sm text-muted aria-pressed:border-transparent aria-pressed:bg-cream aria-pressed:text-on-cream" aria-pressed="true" data-faq-tab="">{locale === 'pt' ? 'Todas' : 'All'}</button>
-        {t.groups.map((g) => <button type="button" class="rounded border border-outline-subtle px-3.5 py-1.5 text-sm text-muted aria-pressed:border-transparent aria-pressed:bg-cream aria-pressed:text-on-cream" aria-pressed="false" data-faq-tab={g.k}>{g.t}</button>)}
+        {/* Fitts + Hick: large chips, filter reduces visible answers */}
+        <button type="button" class="hit-44 rounded border border-outline-subtle px-3.5 text-sm text-muted transition-[background-color,border-color,color,transform] duration-150 aria-pressed:border-transparent aria-pressed:bg-cream aria-pressed:text-on-cream active:scale-[0.98]" aria-pressed="true" data-faq-tab="">{locale === 'pt' ? 'Todas' : 'All'}</button>
+        {t.groups.map((g) => <button type="button" class="hit-44 rounded border border-outline-subtle px-3.5 text-sm text-muted transition-[background-color,border-color,color,transform] duration-150 aria-pressed:border-transparent aria-pressed:bg-cream aria-pressed:text-on-cream active:scale-[0.98]" aria-pressed="false" data-faq-tab={g.k}>{g.t}</button>)}
       </div>
     </div>
     <div>
@@ -29,11 +30,16 @@ const t = dict(locale).faq;
             <h3 class="label mb-2 text-sm text-accent-fg">{g.t}</h3>
             {g.items.map((it) => (
               <details class="group border-b border-line py-5" data-faq-item>
-                <summary class="flex cursor-pointer list-none items-center justify-between gap-6 text-lg text-cream">
+                <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-6 text-lg text-cream">
                   {it.q}
-                  <span class="text-2xl text-accent-fg transition-transform duration-300 group-open:rotate-45" aria-hidden="true">+</span>
+                  <span class="grid size-11 shrink-0 place-items-center text-2xl text-accent-fg transition-transform duration-[280ms] ease-[var(--ease-pill)] group-open:rotate-45" aria-hidden="true">+</span>
                 </summary>
-                <p class="mt-3 max-w-2xl text-mist">{it.a}</p>
+                {/* Expand the same element + reveal with mask */}
+                <div class="expand-mask">
+                  <div>
+                    <p class="mt-3 max-w-2xl pb-1 text-mist">{it.a}</p>
+                  </div>
+                </div>
               </details>
             ))}
           </div>

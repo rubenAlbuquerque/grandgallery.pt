@@ -2,7 +2,7 @@
 /**
  * Top switch between the promoter panel and the client app (src/scripts/area-swipe.ts).
  * Fixed height so both pages put the control in the same spot. Stories-style swipe follows the finger;
- * a short hint under the bar tells the user to swipe.
+ * the sliding hand glyphs + page dots carry the swipe affordance (no text hint).
  */
 interface Props {
   panelHref: string
@@ -12,10 +12,8 @@ interface Props {
   current: 'panel' | 'client'
   /** Accessible name for the switch group. */
   label: string
-  /** One-line swipe instruction. */
-  hint: string
 }
-const { panelHref, clientHref, panelLabel, clientLabel, current, label, hint } = Astro.props
+const { panelHref, clientHref, panelLabel, clientLabel, current, label } = Astro.props
 const onPanel = current === 'panel'
 ---
 
@@ -78,13 +76,12 @@ const onPanel = current === 'panel'
     <span class:list={['area-switch-dot', onPanel && 'area-switch-dot--on']}></span>
     <span class:list={['area-switch-dot', !onPanel && 'area-switch-dot--on']}></span>
   </div>
-  <p class="area-switch-hint">{hint}</p>
 </div>
 
 <style>
   /* Locked geometry so panel ↔ client land on the same spot. */
   .area-switch-wrap {
-    height: 5rem;
+    height: 3.85rem;
   }
   .area-switch {
     height: 3rem;
@@ -135,15 +132,6 @@ const onPanel = current === 'panel'
   .area-switch-dot--on {
     width: 1.25rem;
     background: var(--color-gold);
-  }
-  .area-switch-hint {
-    margin-top: 0.4rem;
-    margin-bottom: 0.15rem;
-    text-align: center;
-    font-size: 0.7rem;
-    line-height: 1.2;
-    letter-spacing: 0.04em;
-    color: color-mix(in oklab, var(--color-mist) 75%, transparent);
   }
   .swipe-glyph {
     animation: swipe-glide 2.1s cubic-bezier(0.45, 0, 0.55, 1) infinite;

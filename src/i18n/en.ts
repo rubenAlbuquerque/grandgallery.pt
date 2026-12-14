@@ -461,7 +461,6 @@ export const en = {
     areaSwitch: 'Switch area',
     areaPanel: 'Promoter',
     areaClient: 'Client',
-    swipeHint: 'Swipe',
   },
   promoters: {
     title: 'Promoters area',

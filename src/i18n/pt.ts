@@ -460,7 +460,6 @@ export const pt: Dict = {
     areaSwitch: 'Mudar de área',
     areaPanel: 'Promotor',
     areaClient: 'Cliente',
-    swipeHint: 'Desliza',
   },
   promoters: {
     title: 'Área de promotores',
