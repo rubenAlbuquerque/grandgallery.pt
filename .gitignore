@@ -4,6 +4,7 @@ dist/
 .netlify/
 .data/
 .screens/
+stitch-mobile/
 test-results/
 .env
 *.log

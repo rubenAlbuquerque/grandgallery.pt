@@ -80,17 +80,16 @@ const otherHref = alternatePath(Astro.url.pathname, other);
       {
         !noCta && !logout && (
           <>
-            {/* Phones: the login lives in the menu (☰), so the bar keeps only the wordmark, language and menu.
-                Pages without a menu (minimal) keep an icon-only login here. From sm: the "Log in" text.
-                max-sm:hidden, not hidden: site.ts toggles `hidden` to swap this with the CTA. */}
-            <a href={loginHref} class:list={['rounded-md border border-cream bg-cream p-2.5 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-ink transition-colors hover:border-line hover:bg-transparent hover:text-mist sm:px-5', !minimal && 'max-sm:hidden']} data-track="login_click" data-track-props='{"where":"nav"}' data-nav-login>
+            {/* Always in the top bar next to language: icon on phones (fits with EN/PT + ☰), text from sm.
+                site.ts toggles `hidden` past the hero on wide screens to swap this with the CTA. */}
+            <a href={loginHref} class="rounded-md border border-cream bg-cream p-2.5 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-ink transition-colors hover:border-line hover:bg-transparent hover:text-mist sm:px-5" data-track="login_click" data-track-props='{"where":"nav"}' data-nav-login>
               <svg class="block h-[18px] w-[18px] sm:hidden" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.8" />
                 <path d="M4 20.5c1.4-3.6 4.4-5.5 8-5.5s6.6 1.9 8 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
               </svg>
               <span class="sr-only sm:not-sr-only">{t.nav.login}</span>
             </a>
-            {/* Past the hero, the login button turns into the waitlist (or tickets) CTA. */}
+            {/* Past the hero (sm+), the login button turns into the waitlist (or tickets) CTA. */}
             <a href={cta.href} target={cta.external ? '_blank' : undefined} rel={cta.external ? 'noopener' : undefined} class="hidden whitespace-nowrap rounded-md border border-brand bg-brand px-5 py-2.5 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-on-brand transition-colors hover:border-brand-fg hover:bg-transparent hover:text-brand-fg" data-track={cta.external ? 'tickets_click' : 'cta_join'} data-track-props='{"where":"nav"}' data-nav-cta>
               {onSale ? t.nav.tickets : t.nav.save}
             </a>
@@ -133,7 +132,6 @@ const otherHref = alternatePath(Astro.url.pathname, other);
         ))}
       </ul>
       <div class="shrink-0 space-y-2 border-t border-line p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        {/* The login button lives here on phones (it is hidden from the top bar below sm). */}
         <a href={loginHref} class="btn btn-ghost w-full" data-track="login_click" data-track-props='{"where":"menu"}' data-menu-link>
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.8" />

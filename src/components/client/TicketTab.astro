@@ -1,8 +1,8 @@
 ---
 /**
  * "Ticket" tab: the page title ("Your seat, <name>."), then the guest's pass: "Grand Gallery" and the guest's
- * discount (site.earlyAccessDiscountPct) on top, the QR code (which points back to this page) and the personal
- * code, and below the perforation the confirmation text and the hint. "Checked in at HH:MM" shows once the code is read at the door
+ * discount (site.earlyAccessDiscountPct) on top, the personal code + QR (sized to fit above the fold on phones),
+ * and below the perforation the confirmation text and the hint. "Checked in at HH:MM" shows once the code is read at the door
  * (prop checkedInAt, null for now).
  */
 import { dict, fmt } from '@/i18n';
@@ -17,16 +17,16 @@ const m = t.me;
 const p = t.client.ticket;
 ---
 
-<header class="mx-auto mb-6 max-w-md sm:mb-8">
-  <p class="label text-xs text-gold">{t.client.kicker}</p>
-  <h1 class="display mt-2 text-[2.6rem] sm:text-6xl">{title}</h1>
+<header class="mx-auto mb-3 max-w-md sm:mb-8">
+  <p class="label text-[0.65rem] text-gold sm:text-xs">{t.client.kicker}</p>
+  <h1 class="display mt-1 text-[1.85rem] leading-tight sm:mt-2 sm:text-6xl">{title}</h1>
 </header>
 
 <article class="pass relative mx-auto max-w-md rounded-2xl border border-gold/30 bg-ink-2 shadow-[0_30px_80px_-40px_rgba(0,0,0,0.95)]">
   {/* Top band: the house and the guest's discount */}
-  <div class="harlequin flex items-center justify-between gap-3 overflow-hidden rounded-t-2xl border-b border-line px-5 py-4">
-    <span class="label whitespace-nowrap text-[0.8rem] text-gold sm:text-[0.85rem]">Grand Gallery</span>
-    <span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md bg-accent px-3 py-1 text-xs font-semibold text-on-accent" title={m.discount.replace('{pct}', String(site.earlyAccessDiscountPct))}>
+  <div class="harlequin flex items-center justify-between gap-3 overflow-hidden rounded-t-2xl border-b border-line px-4 py-3 sm:px-5 sm:py-4">
+    <span class="label whitespace-nowrap text-[0.75rem] text-gold sm:text-[0.85rem]">Grand Gallery</span>
+    <span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md bg-accent px-2.5 py-1 text-[0.7rem] font-semibold text-on-accent sm:px-3 sm:text-xs" title={m.discount.replace('{pct}', String(site.earlyAccessDiscountPct))}>
       {/* Price tag */}
       <svg viewBox="0 0 16 16" class="size-3.5 shrink-0" fill="none" aria-hidden="true">
         <path d="M8.6 1.8H13a1.2 1.2 0 0 1 1.2 1.2v4.4a1.2 1.2 0 0 1-.35.85l-5.6 5.6a1.2 1.2 0 0 1-1.7 0L2.15 9.45a1.2 1.2 0 0 1 0-1.7l5.6-5.6a1.2 1.2 0 0 1 .85-.35Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
@@ -36,26 +36,31 @@ const p = t.client.ticket;
     </span>
   </div>
 
-  {/* Code */}
-  <div class="px-6 pb-7 pt-6 text-center">
+  {/* Personal code + QR: code first so it is readable without scrolling on short phones. */}
+  <div class="pass-passcode px-4 pb-5 pt-4 text-center sm:px-6 sm:pb-7 sm:pt-6">
     {
       checkedInAt && (
-        <p class="mx-auto mb-5 flex w-fit items-center gap-2 rounded-md border border-gold/50 px-3 py-1.5 text-sm text-cream" role="status">
+        <p class="mx-auto mb-3 flex w-fit items-center gap-2 rounded-md border border-gold/50 px-3 py-1.5 text-sm text-cream sm:mb-5" role="status">
           <span class="size-2 rounded-full bg-gold" aria-hidden="true" />
           {fmt(t.client.ticket.checkedIn, { time: lisbonTime(checkedInAt) })}
         </p>
       )
     }
-    <div class="mx-auto w-full max-w-[16.5rem] overflow-hidden rounded-xl [&>svg]:h-auto [&>svg]:w-full" role="img" aria-label={`${m.qrLabel}: ${code}`} set:html={qr} />
-    <p class="label mt-6 text-[0.7rem] text-gold">{m.qrLabel}</p>
-    <p class="mt-1.5 whitespace-nowrap font-mono text-[1.35rem] tracking-[0.16em] text-cream min-[380px]:text-[1.6rem] min-[380px]:tracking-[0.18em]">{code}</p>
+    <p class="label text-[0.7rem] text-gold">{m.qrLabel}</p>
+    <p class="pass-code mt-1 font-mono text-cream" aria-label={`${m.qrLabel}: ${code}`}>{code}</p>
+    <div
+      class="pass-qr mx-auto mt-3 overflow-hidden rounded-xl sm:mt-5 [&>svg]:h-auto [&>svg]:w-full"
+      role="img"
+      aria-hidden="true"
+      set:html={qr}
+    />
   </div>
 
   {/* Perforation */}
   <div class="perforation relative border-t border-dashed border-line" aria-hidden="true"></div>
 
   {/* Notes */}
-  <div class="space-y-3 px-6 pb-6 pt-5 text-sm leading-relaxed text-mist">
+  <div class="space-y-2 px-4 pb-5 pt-4 text-sm leading-relaxed text-mist sm:space-y-3 sm:px-6 sm:pb-6 sm:pt-5">
     <p class="text-cream/90">{updated ? m.updatedText : m.confirmedText}</p>
     <p>{m.qrHint}</p>
   </div>
@@ -81,5 +86,26 @@ const p = t.client.ticket;
   .perforation::after {
     right: -0.8rem;
     clip-path: inset(0 50% 0 0);
+  }
+
+  /* Fit A3F9-1C2B-77DE on narrow Flip widths without clipping; scale up when there is room. */
+  .pass-code {
+    font-size: clamp(1.05rem, 4.6vw, 1.65rem);
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+    line-height: 1.2;
+    overflow-x: clip;
+    max-width: 100%;
+  }
+
+  /* QR shrinks on short viewports so code + QR stay above the fold with the area switch. */
+  .pass-qr {
+    width: min(13.5rem, 52vw, 32svh);
+  }
+
+  @media (min-width: 640px) {
+    .pass-qr {
+      width: min(16.5rem, 100%);
+    }
   }
 </style>
