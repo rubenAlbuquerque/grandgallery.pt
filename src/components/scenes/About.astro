@@ -18,17 +18,17 @@ const tabs = [
 ] as const;
 ---
 
-<section id="about" data-scene class="relative py-28 sm:py-36">
-  <div class="mx-auto max-w-[1400px] px-4 sm:px-8" data-about>
-    <p class="label mb-6 text-sm text-gold" data-reveal>02 - {t.label}</p>
-    <h2 class="display max-w-3xl text-[clamp(2.2rem,4.5vw,3.8rem)]" data-reveal>{t.title}</h2>
+<section id="about" data-scene class="relative pt-28 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:py-36">
+  <div class="mx-auto max-w-[1400px] px-5 sm:px-8" data-about>
+    <p class="label mb-6 text-[0.7rem] text-gold sm:text-sm" data-reveal>02 · {t.label}</p>
+    <h2 class="display max-w-3xl text-[clamp(2.2rem,4.5vw,3.8rem)] leading-[1.12]" data-reveal>{t.title}</h2>
 
-    <div class="mt-12 grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-14" data-reveal>
+    <div class="mt-10 grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-14" data-reveal>
       <!-- Section navigation: vertical on desktop (with a sliding marker), horizontal pills on mobile -->
       <div class="relative">
         <div class="absolute bottom-0 left-0 top-0 hidden w-px bg-line lg:block" aria-hidden="true"></div>
         <div class="absolute left-[-1px] top-0 hidden h-12 w-[3px] rounded-full bg-brand transition-transform duration-500 ease-[var(--ease-out-expo)] lg:block" aria-hidden="true" data-about-marker></div>
-        <div class="flex gap-2 overflow-x-auto [scrollbar-width:none] lg:flex-col lg:gap-1 lg:overflow-visible" role="tablist" aria-label={t.label} aria-orientation="vertical">
+        <div class="-mx-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none] lg:mx-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0" role="tablist" aria-label={t.label} aria-orientation="vertical">
           {
             tabs.map((tab, i) => (
               <button
@@ -46,6 +46,7 @@ const tabs = [
               </button>
             ))
           }
+          <span class="w-5 shrink-0 lg:hidden" aria-hidden="true"></span>
         </div>
       </div>
 

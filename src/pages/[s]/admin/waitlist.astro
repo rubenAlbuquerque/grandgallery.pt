@@ -120,7 +120,7 @@ const to = Math.min(total, page * PER);
   </Fragment>
 
   {sheetsMsg && <p class:list={['mb-4 rounded-xl border px-4 py-3 text-sm', sheetsMsg.error ? 'border-[#ff8f8f]/40 text-[#ffb3b3]' : 'border-[#5fd08a]/40 text-cream']} role="status">{sheetsMsg.text}</p>}
-  {deletedMsg && <p class:list={['mb-4 rounded-xl border px-4 py-3 text-sm', deletedMsg.error ? 'border-[#ff8f8f]/40 text-[#ffb3b3]' : 'border-line text-cream']} role="status">{deletedMsg.text}</p>}
+  {deletedMsg && <p class:list={['mb-4 rounded-md border px-4 py-3 text-sm', deletedMsg.error ? 'border-error/40 text-error' : 'border-outline-subtle text-cream']} role="status">{deletedMsg.text}</p>}
 
   {/* Status tabs */}
   <nav class="-mx-4 flex gap-1 overflow-x-auto border-b border-line px-4 text-sm sm:mx-0 sm:px-0" aria-label="Estado">
@@ -129,7 +129,7 @@ const to = Math.min(total, page * PER);
         <a
           href={qs({ status: t.k, page: 1 })}
           aria-current={t.k === status ? 'page' : undefined}
-          class:list={['-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 pb-3 sm:gap-2 sm:px-4', t.k === status ? 'border-accent font-semibold text-cream' : 'border-transparent text-mist hover:text-cream']}
+          class:list={['-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 pb-3 sm:gap-2 sm:px-4', t.k === status ? 'border-crimson font-semibold text-cream' : 'border-transparent text-muted hover:text-cream']}
         >
           {t.label}
           <span class="rounded-md bg-ink-2 px-1.5 py-0.5 text-xs tabular-nums text-mist">{t.n}</span>

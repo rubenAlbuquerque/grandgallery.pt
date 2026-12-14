@@ -151,18 +151,18 @@ export default function WaitlistForm({ locale, t, defaultChapter, privacyHref }:
       </svg>
     );
     return (
-      <div ref={doneRef} tabIndex={-1} role="status" className="rounded-2xl border border-line bg-ink-2/80 p-7 text-center outline-none backdrop-blur-xl sm:p-10">
+      <div ref={doneRef} tabIndex={-1} role="status" className="rounded-md border border-outline-subtle bg-surface-card p-7 text-center outline-none sm:p-10">
         <div className="relative mx-auto mb-6 grid h-16 w-16 place-items-center rounded-full border border-gold/40 bg-gold/10 text-gold" aria-hidden="true">
           {envelope('h-7 w-7')}
-          <span className="absolute -right-0.5 -top-0.5 h-3.5 w-3.5 rounded-full bg-accent ring-4 ring-ink-2" />
+          <span className="absolute -right-0.5 -top-0.5 h-3.5 w-3.5 rounded-full bg-crimson ring-4 ring-surface-card" />
         </div>
-        <p className="label text-xs text-gold">{t.done.step}</p>
-        <h3 className="display mt-3 text-4xl sm:text-5xl">{t.done.title}</h3>
-        <p className="mx-auto mt-4 max-w-md text-mist">{t.done.text}</p>
+        <p className="label text-[0.7rem] text-gold">{t.done.step}</p>
+        <h3 className="display mt-3 text-4xl text-cream sm:text-5xl">{t.done.title}</h3>
+        <p className="mx-auto mt-4 max-w-md text-muted">{t.done.text}</p>
 
         {sentTo && (
-          <div className="mx-auto mt-7 max-w-sm rounded-2xl border border-line bg-ink/60 px-4 py-3 text-sm">
-            <p className="text-xs text-mist/80">{t.done.sentTo.split('{email}')[0].trim()}</p>
+          <div className="mx-auto mt-7 max-w-sm rounded border border-outline-subtle bg-surface-low px-4 py-3 text-sm">
+            <p className="text-xs text-muted">{t.done.sentTo.split('{email}')[0].trim()}</p>
             <p className="mt-0.5 break-all font-semibold text-cream">{sentTo}</p>
           </div>
         )}
@@ -175,7 +175,7 @@ export default function WaitlistForm({ locale, t, defaultChapter, privacyHref }:
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => track('waitlist_open_mail', { app: mailbox.name })}
-              className="group flex min-h-[3.25rem] w-full items-center justify-center gap-3 rounded-md bg-cream px-6 text-[0.95rem] font-semibold text-ink shadow-[0_10px_30px_-12px_rgb(0_0_0/0.8)] transition hover:-translate-y-0.5 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+              className="group flex min-h-[3.25rem] w-full items-center justify-center gap-3 rounded bg-cream px-6 text-[0.95rem] font-semibold text-on-cream transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
             >
               {envelope('h-5 w-5')}
               {t.done.openMail.replace('{app}', mailbox.name)}
@@ -183,13 +183,13 @@ export default function WaitlistForm({ locale, t, defaultChapter, privacyHref }:
                 <path d="M7 17 17 7M9 7h8v8" />
               </svg>
             </a>
-            <p className="mt-2 text-xs text-mist/70">{t.done.openMailNote}</p>
+            <p className="mt-2 text-xs text-muted">{t.done.openMailNote}</p>
           </div>
         ) : (
-          <p className="mt-5 text-sm text-mist">{t.done.otherApp}</p>
+          <p className="mt-5 text-sm text-muted">{t.done.otherApp}</p>
         )}
 
-        <div className="mx-auto mt-7 max-w-sm space-y-1.5 border-t border-line pt-5 text-xs text-mist/80">
+        <div className="mx-auto mt-7 max-w-sm space-y-1.5 border-t border-outline-subtle pt-5 text-xs text-muted">
           <p>{t.done.hint}</p>
           <p>
             {t.done.wrongEmail}{' '}
@@ -224,35 +224,35 @@ export default function WaitlistForm({ locale, t, defaultChapter, privacyHref }:
     (!promoter || !!igHandle);
   /** Red asterisk on required fields. */
   const req = (
-    <span aria-hidden="true" className="text-[#ff6b6b]">
+    <span aria-hidden="true" className="text-on-crimson-soft">
       {' '}*
     </span>
   );
-  const err = (k: string) => (invalid[k] ? 'border-[#ff6b6b]' : '');
-  const box = 'mt-0.5 h-5 w-5 shrink-0 accent-[var(--accent)]';
+  const err = (k: string) => (invalid[k] ? 'border-error' : '');
+  const box = 'mt-0.5 h-5 w-5 shrink-0 rounded accent-crimson';
   return (
-    <form method="post" noValidate onSubmit={onSubmit} className="space-y-4 rounded-2xl border border-line bg-ink-2/70 p-6 shadow-[0_30px_80px_-40px_rgb(0_0_0/0.9)] backdrop-blur-xl sm:p-8" aria-describedby="wl-error">
-      <div className="mb-2 border-b border-line pb-5">
-        <p className="display text-2xl text-cream sm:text-3xl">{f.heading}</p>
-        <p className="mt-1 text-sm text-mist">{f.headingSub}</p>
+    <form method="post" noValidate onSubmit={onSubmit} className="relative flex flex-col gap-3.5 rounded-md border border-outline-subtle bg-surface-card p-5 sm:gap-4 sm:p-8" aria-describedby="wl-error">
+      <div className="mb-0.5">
+        <p className="display text-2xl leading-[1.15] text-cream sm:text-3xl">{f.heading}</p>
+        {f.headingSub ? <p className="mt-1.5 text-[0.8125rem] leading-relaxed text-muted">{f.headingSub}</p> : null}
       </div>
       <label className="block">
-        <span className="mb-1.5 block text-sm text-mist">{f.name}{req}</span>
+        <span className="mb-1.5 block text-[0.8125rem] text-on-surface">{f.name}{req}</span>
         <input name="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required maxLength={80} className={`field ${err('name')}`} aria-invalid={!!invalid.name} />
-        {invalid.name && <span className="mt-1 block text-xs text-[#ff8f8f]">{f.required}</span>}
+        {invalid.name && <span className="mt-1 block text-xs text-error">{f.required}</span>}
       </label>
       <label className="block">
-        <span className="mb-1.5 block text-sm text-mist">{f.email}{req}</span>
+        <span className="mb-1.5 block text-[0.8125rem] text-on-surface">{f.email}{req}</span>
         <input name="email" value={emailVal} onChange={(e) => setEmailVal(e.target.value)} type="email" inputMode="email" autoComplete="email" required maxLength={254} className={`field ${err('email')}`} aria-invalid={!!invalid.email} />
-        {invalid.email && <span className="mt-1 block text-xs text-[#ff8f8f]">{invalid.email === 'missing' ? f.required : f.invalidEmail}</span>}
+        {invalid.email && <span className="mt-1 block text-xs text-error">{invalid.email === 'missing' ? f.required : f.invalidEmail}</span>}
       </label>
       <div>
-        <label htmlFor="wl-phone" className="mb-1.5 block text-sm text-mist">{f.phone}{req}</label>
-        <div className="flex gap-2">
+        <label htmlFor="wl-phone" className="mb-1.5 block text-[0.8125rem] text-on-surface">{f.phone}{req}</label>
+        <div className="flex items-stretch gap-2">
           {/* Country code: a native <select> (best on phones), shown compactly as "+351 ▾" */}
-          <div className={`field relative flex w-28 shrink-0 items-center justify-between !pr-3 ${err('phone')}`}>
+          <div className={`field relative flex w-[5.75rem] shrink-0 items-center justify-between !py-0 !pr-2.5 ${err('phone')}`}>
             <span aria-hidden="true" className="text-cream">+{DIAL[country]}</span>
-            <span aria-hidden="true" className="text-xs text-mist">▾</span>
+            <span aria-hidden="true" className="text-xs text-muted">▾</span>
             <select
               name="phoneCountry"
               value={country}
@@ -284,7 +284,7 @@ export default function WaitlistForm({ locale, t, defaultChapter, privacyHref }:
             aria-describedby="phone-hint"
           />
         </div>
-        <span id="phone-hint" className={`mt-1 block text-xs ${invalid.phone ? 'text-[#ff8f8f]' : 'text-mist/70'}`}>
+        <span id="phone-hint" className={`mt-1 block text-xs ${invalid.phone ? 'text-error' : 'text-muted'}`}>
           {invalid.phone === 'missing' ? f.required : invalid.phone === 'invalid' ? f.invalidPhone : f.phoneHint}
         </span>
       </div>
@@ -296,40 +296,40 @@ export default function WaitlistForm({ locale, t, defaultChapter, privacyHref }:
         </label>
       </div>
 
-      <div className="space-y-3 pt-2 text-sm">
-        <label className="flex items-start gap-3">
+      <div className="space-y-3.5 pt-1 text-[0.8125rem] leading-snug">
+        <label className="flex cursor-pointer items-start gap-3">
           <input type="checkbox" name="ageConfirm" required className={box} aria-invalid={!!invalid.ageConfirm} checked={ageOk} onChange={(e) => { setAgeOk(e.target.checked); if (e.target.checked) boxTicked('ageConfirm'); }} />
-          <span className={invalid.ageConfirm ? 'text-[#ff8f8f]' : 'text-mist'}>{f.ageConfirm}{req}</span>
+          <span className={invalid.ageConfirm ? 'text-error' : 'text-on-surface'}>{f.ageConfirm}{req}</span>
         </label>
-        <label className="flex items-start gap-3">
+        <label className="flex cursor-pointer items-start gap-3">
           <input type="checkbox" name="consent" required className={box} aria-invalid={!!invalid.consent} checked={consentOk} onChange={(e) => { setConsentOk(e.target.checked); if (e.target.checked) boxTicked('consent'); }} />
-          <span className={invalid.consent ? 'text-[#ff8f8f]' : 'text-mist'}>
-            <a href={privacyHref} target="_blank" className="underline decoration-gold underline-offset-4 hover:text-cream">
+          <span className={invalid.consent ? 'text-error' : 'text-on-surface'}>
+            <a href={privacyHref} target="_blank" className="underline text-cream underline-offset-4 hover:text-gold">
               {f.consent}
             </a>
             {req}
           </span>
         </label>
-        <label className="flex items-start gap-3">
+        <label className="flex cursor-pointer items-start gap-3">
           <input type="checkbox" name="marketing" defaultChecked className={box} />
-          <span className="text-mist">{f.marketing}</span>
+          <span className="text-on-surface">{f.marketing}</span>
         </label>
 
         {/* Promoter: last option; ticking it reveals the Instagram field below and the conditions under the button */}
         <label className="flex cursor-pointer items-start gap-3">
           <input type="checkbox" name="wantsPromoter" checked={promoter} onChange={(e) => setPromoter(e.target.checked)} className={box} aria-controls="promoter-instagram promoter-conditions" />
-          <span>
-            <span className={promoter ? 'block font-semibold text-cream' : 'block text-cream'}>{f.promoter}</span>
-            <span className="mt-0.5 block text-xs text-mist/80">{f.promoterHint}</span>
+          <span className="min-w-0">
+            <span className={promoter ? 'block font-semibold text-cream' : 'block text-on-surface'}>{f.promoter}</span>
+            <span className="mt-1 block text-xs leading-relaxed text-muted">{f.promoterHint}</span>
           </span>
         </label>
 
         {promoter && (
-          <label id="promoter-instagram" className="block rounded-2xl border border-accent bg-ink/60 p-4">
+          <label id="promoter-instagram" className="block rounded-md border border-crimson bg-crimson-soft p-4">
             <span className="mb-1.5 block text-sm text-cream">{f.instagram}{req}</span>
             {/* The "@" is fixed text inside the box: the person types only the username (a pasted link still works) */}
             <span className="relative block">
-              <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-mist">@</span>
+              <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-muted">@</span>
               <input
                 name="instagram"
                 autoComplete="off"
@@ -345,17 +345,17 @@ export default function WaitlistForm({ locale, t, defaultChapter, privacyHref }:
                 }}
                 // A pasted profile link becomes just the username once the person leaves the box.
                 onBlur={() => igHandle && igHandle !== igRaw.trim() && setIgRaw(igHandle)}
-                className={`field !pl-8 ${invalid.instagram || igBadLive ? 'border-[#ff6b6b]' : ''}`}
+                className={`field !pl-8 ${invalid.instagram || igBadLive ? 'border-error' : ''}`}
                 aria-invalid={!!invalid.instagram || igBadLive}
                 aria-describedby="instagram-hint"
               />
             </span>
-            <span id="instagram-hint" className={`mt-1 block text-xs ${invalid.instagram || igBadLive ? 'text-[#ff8f8f]' : 'text-mist/70'}`}>
+            <span id="instagram-hint" className={`mt-1 block text-xs ${invalid.instagram || igBadLive ? 'text-error' : 'text-muted'}`}>
               {invalid.instagram === 'missing' ? f.required : invalid.instagram || igBadLive ? f.invalidInstagram : f.instagramHint}
             </span>
             {/* Instagram can't be checked from our server (it shows a login wall), so the person checks it themselves */}
             {igHandle && !invalid.instagram && (
-              <span className="mt-1 block text-xs text-mist">
+              <span className="mt-1 block text-xs text-muted">
                 {f.instagramCheck.split('{link}')[0]}
                 <a href={instagramUrl(igHandle)} target="_blank" rel="noopener noreferrer" className="break-all text-cream underline decoration-gold underline-offset-4 hover:text-gold">
                   instagram.com/{igHandle} ↗
@@ -369,7 +369,7 @@ export default function WaitlistForm({ locale, t, defaultChapter, privacyHref }:
 
 
       {/* The list's own perk, right before the button */}
-      <p className="flex items-center gap-3 rounded-2xl border border-gold/30 bg-gold/[0.07] px-4 py-3 text-sm font-semibold text-cream sm:text-base">
+      <p className="flex items-center gap-3 rounded border border-outline-subtle bg-surface-low px-4 py-3 text-[0.8125rem] text-on-surface sm:text-sm">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gold/15 text-gold" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-[1.1rem] w-[1.1rem]">
             <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z" />
@@ -378,12 +378,12 @@ export default function WaitlistForm({ locale, t, defaultChapter, privacyHref }:
         </span>
         <span>
           {t.discountForm.split('{pct}%')[0]}
-          <span className="text-accent-fg">{site.earlyAccessDiscountPct}%</span>
+          <strong className="text-on-crimson-soft">{site.earlyAccessDiscountPct}%</strong>
           {t.discountForm.split('{pct}%')[1]}
         </span>
       </p>
 
-      <p id="wl-error" role="alert" className="min-h-[1.25rem] text-sm text-[#ff8f8f]">
+      <p id="wl-error" role="alert" className="min-h-[1.25rem] text-sm text-error">
         {error}
       </p>
 
@@ -391,26 +391,26 @@ export default function WaitlistForm({ locale, t, defaultChapter, privacyHref }:
         {state === 'sending' ? f.submitting : f.submit}
       </button>
 
-      <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-mist/80">
+      <ul className="grid grid-cols-1 gap-1.5 text-xs text-muted sm:grid-cols-3 sm:gap-2 sm:text-center">
         {f.trust.map((x) => (
-          <li key={x} className="flex items-center gap-1.5">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5 text-gold" aria-hidden="true">
+          <li key={x} className="flex items-center justify-center gap-1.5">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5 shrink-0 text-gold" aria-hidden="true">
               <path d="m5 12 5 5L20 7" />
             </svg>
-            {x}
+            <span>{x}</span>
           </li>
         ))}
       </ul>
 
       {promoter && (
-        <div id="promoter-conditions" className="space-y-4 border-t border-line pt-4 text-sm">
+        <div id="promoter-conditions" className="space-y-4 border-t border-outline-subtle pt-4 text-sm">
           <div>
-            <p className="label text-xs text-gold">{r.title}</p>
-            <p className="mt-1 text-xs text-mist/80">{f.promoterAccept}</p>
+            <p className="label text-[0.7rem] text-gold">{r.title}</p>
+            <p className="mt-1 text-xs text-muted">{f.promoterAccept}</p>
           </div>
           <div>
             <p className="font-semibold text-cream">{r.earnTitle}</p>
-            <ul className="mt-1.5 list-disc space-y-1 pl-4 text-mist">
+            <ul className="mt-1.5 list-disc space-y-1 pl-4 text-muted">
               {r.earn.map((x) => (
                 <li key={x}>{x}</li>
               ))}
@@ -418,13 +418,13 @@ export default function WaitlistForm({ locale, t, defaultChapter, privacyHref }:
           </div>
           <div>
             <p className="font-semibold text-cream">{r.bannedTitle}</p>
-            <ul className="mt-1.5 list-disc space-y-1 pl-4 text-mist">
+            <ul className="mt-1.5 list-disc space-y-1 pl-4 text-muted">
               {r.banned.map((x) => (
                 <li key={x}>{x}</li>
               ))}
             </ul>
           </div>
-          <p className="text-xs text-mist/70">{r.note}</p>
+          <p className="text-xs text-muted">{r.note}</p>
         </div>
       )}
     </form>

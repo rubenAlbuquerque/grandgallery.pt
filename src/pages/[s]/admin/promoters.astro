@@ -85,7 +85,7 @@ const reviewBadge = (s: string | null, confirmed: boolean) =>
         <a
           href={`?filter=${f.k}`}
           aria-current={f.k === filter ? 'page' : undefined}
-          class:list={['-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 pb-3 sm:gap-2 sm:px-4', f.k === filter ? 'border-accent font-semibold text-cream' : 'border-transparent text-mist hover:text-cream']}
+          class:list={['-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 pb-3 sm:gap-2 sm:px-4', f.k === filter ? 'border-crimson font-semibold text-cream' : 'border-transparent text-muted hover:text-cream']}
         >
           {f.label}
           <span class="rounded-md bg-ink-2 px-1.5 py-0.5 text-xs tabular-nums text-mist">{counts[f.k]}</span>

@@ -20,39 +20,39 @@ const socials = [
 ].filter((s) => s.href);
 ---
 
-<footer class="relative border-t border-line bg-ink pb-28 pt-20 sm:pb-12">
+<footer class="relative border-t border-outline-subtle bg-surface pb-28 pt-20 sm:pb-12">
   <!-- Mobile: wordmark centred on top, then the page links and "Follow" side by side, then the legal links.
        Desktop: wordmark | page links | Follow, with the legal links under Follow. -->
-  <div class="mx-auto grid max-w-[1400px] grid-cols-2 gap-x-6 gap-y-10 px-4 sm:px-8 md:grid-cols-[1.4fr_1fr_1fr] md:gap-x-12 md:gap-y-6">
+  <div class="mx-auto grid max-w-[1400px] grid-cols-2 gap-x-6 gap-y-10 px-5 sm:px-8 md:grid-cols-[1.4fr_1fr_1fr] md:gap-x-12 md:gap-y-6">
     <div class="col-span-2 flex flex-col items-center text-center md:col-span-1 md:row-span-2 md:items-start md:text-left">
       <a href={home} class="inline-block text-[4.5rem] sm:text-[6rem]"><Wordmark variant="stacked" /></a>
-      <p class="mt-6 max-w-sm text-mist">{t.hero.tagline}</p>
+      <p class="mt-6 max-w-sm text-muted">{t.hero.tagline}</p>
     </div>
     <nav aria-label="Footer">
       <ul class="space-y-3">
-        {links.map((l) => <li><a class="text-mist transition-colors hover:text-cream" href={`${home}#${l.id}`}>{l.label}</a></li>)}
+        {links.map((l) => <li><a class="text-muted transition-colors hover:text-cream" href={`${home}#${l.id}`}>{l.label}</a></li>)}
       </ul>
     </nav>
     <div class="min-w-0 space-y-6">
       {
         socials.length > 0 && (
           <div>
-            <p class="label mb-3 text-sm text-gold">{t.footer.follow}</p>
+            <p class="label mb-3 text-[0.7rem] text-gold sm:text-sm">{t.footer.follow}</p>
             <ul class="space-y-2">
-              {socials.map((s) => <li><a class="text-mist hover:text-cream" href={s.href} target="_blank" rel="noopener">{s.label}</a></li>)}
+              {socials.map((s) => <li><a class="text-muted hover:text-cream" href={s.href} target="_blank" rel="noopener">{s.label}</a></li>)}
             </ul>
           </div>
         )
       }
-      <a class="block text-sm text-mist [overflow-wrap:anywhere] hover:text-cream sm:text-base" href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
+      <a class="block text-sm text-muted [overflow-wrap:anywhere] hover:text-cream sm:text-base" href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
     </div>
     <div class="col-span-2 md:col-span-1 md:col-start-3">
-      <ul class="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-mist/70 md:justify-start">
+      <ul class="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-muted md:justify-start">
         <li><a class="hover:text-cream" href={path(locale, '/privacy')}>{t.footer.privacy}</a></li>
         <li><a class="hover:text-cream" href={path(locale, '/terms')}>{t.footer.terms}</a></li>
         {PUBLIC_GA_ID && <li><button type="button" class="hover:text-cream" data-consent-open>{t.footer.cookies}</button></li>}
       </ul>
     </div>
   </div>
-  <p class="mx-auto mt-16 max-w-[1400px] px-4 text-center text-xs text-mist/50 sm:px-8 md:text-left">© {new Date().getFullYear()} Grand Gallery Lisboa. {t.footer.rights}</p>
+  <p class="mx-auto mt-16 max-w-[1400px] px-5 text-center text-xs text-muted/70 sm:px-8 md:text-left">© {new Date().getFullYear()} Grand Gallery Lisboa. {t.footer.rights}</p>
 </footer>

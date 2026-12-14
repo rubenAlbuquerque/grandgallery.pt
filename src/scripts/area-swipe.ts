@@ -75,7 +75,7 @@ const buildNextSheet = (html: string, sign: number, href: string): NextSheet => 
     'z-index:30',
     'overflow:auto',
     'overscroll-behavior:none',
-    'background:var(--color-ink,#0b0907)',
+    'background:var(--color-ink,#12100c)',
     'pointer-events:none',
     `transform:translate3d(${-sign * 100}vw,0,0)`,
     'will-change:transform',

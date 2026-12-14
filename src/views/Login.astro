@@ -21,44 +21,75 @@ const devMsg = import.meta.env.DEV ? q.get('dev') : null;
 ---
 
 <Base locale={locale} title={`${l.title} - Grand Gallery`} noindex minimal noCta footer={false}>
-  <section class="relative isolate min-h-[100svh] overflow-hidden px-4 pb-24 pt-28 sm:px-8 sm:pt-36">
-    <div class="harlequin absolute inset-0 -z-10 opacity-40" aria-hidden="true"></div>
-    <div class="absolute inset-0 -z-10 bg-gradient-to-b from-ink/40 via-ink/90 to-ink" aria-hidden="true"></div>
+  <section class="relative isolate min-h-[100svh] px-5 pb-16 pt-24 sm:px-8 sm:pt-36">
+    <div class="absolute inset-0 -z-10 bg-gradient-to-b from-surface via-surface to-surface-low" aria-hidden="true"></div>
 
-    <div class="mx-auto max-w-md">
-      {notice && <p class="mb-8 rounded-xl border border-line bg-ink-2 p-4 text-sm text-mist" role="status">{notice}</p>}
-      <h1 class="display text-5xl sm:text-6xl">{l.title}</h1>
-      <p class="mt-4 text-mist">{l.text}</p>
-      <form class="mt-8 space-y-3" method="post" data-login novalidate>
+    <div class="mx-auto flex max-w-md flex-col gap-5 sm:gap-6">
+      {notice && <p class="rounded-lg border border-outline-subtle bg-surface-card p-4 text-sm text-muted" role="status">{notice}</p>}
+      <div class="flex flex-col gap-2">
+        <h1 class="display text-[1.85rem] leading-tight text-cream sm:text-5xl">{l.title}</h1>
+        <p class="text-[0.875rem] leading-relaxed text-muted sm:text-[0.9375rem]">{l.text}</p>
+      </div>
+      <form class="flex flex-col gap-3 sm:gap-3.5" method="post" data-login novalidate>
         <label class="block">
-          <span class="mb-1.5 block text-sm text-mist">{l.email}</span>
+          <span class="mb-1.5 block text-[0.8125rem] text-on-surface">{l.email}</span>
           <input name="email" type="email" required autocomplete="username" inputmode="email" class="field" placeholder="email@…" />
         </label>
-        <label class="block">
-          <span class="mb-1.5 block text-sm text-mist">{l.password}</span>
-          <input name="password" type="password" required autocomplete="current-password" autocapitalize="none" spellcheck="false" class="field font-mono tracking-wider" />
-        </label>
-        <p class="min-h-[1.25rem] text-sm text-[#ff8f8f]" role="alert" data-login-error data-invalid={l.invalid} data-rate={l.rate}></p>
-        <button class="btn btn-primary w-full" type="submit">{l.cta}</button>
+        <div class="block">
+          <label for="login-password" class="mb-1.5 block text-[0.8125rem] text-on-surface">{l.password}</label>
+          <div class="relative">
+            <input
+              id="login-password"
+              name="password"
+              type="password"
+              required
+              autocomplete="current-password"
+              autocapitalize="none"
+              spellcheck="false"
+              class="field pr-12 font-mono tracking-wider"
+              data-login-password
+            />
+            <button
+              type="button"
+              class="absolute inset-y-0 right-0 grid w-12 place-items-center text-muted transition-colors hover:text-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-gold"
+              aria-label={l.showPassword}
+              aria-pressed="false"
+              data-password-toggle
+              data-show-label={l.showPassword}
+              data-hide-label={l.hidePassword}
+            >
+              <svg data-eye-open class="h-[1.15rem] w-[1.15rem]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M2.5 12s3.5-7 9.5-7 9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+                <circle cx="12" cy="12" r="2.75" stroke="currentColor" stroke-width="1.6" />
+              </svg>
+              <svg data-eye-shut class="hidden h-[1.15rem] w-[1.15rem]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M3 3l18 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                <path d="M10.6 10.7a2.75 2.75 0 0 0 3.7 3.7M6.7 6.9C4.3 8.4 2.5 12 2.5 12s3.5 7 9.5 7c1.8 0 3.4-.5 4.8-1.2M17.3 15.2C19.5 13.7 21.5 12 21.5 12s-3.5-7-9.5-7c-.9 0-1.7.1-2.5.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <p class="min-h-[1.25rem] text-sm text-error" role="alert" data-login-error data-invalid={l.invalid} data-rate={l.rate}></p>
+        <button class="btn btn-primary w-full" type="submit" data-login-submit>{l.cta}</button>
       </form>
 
-      <div class="mt-10 rounded-2xl border border-line bg-ink-2/60 p-5">
-        <p class="text-sm font-semibold text-cream">{l.forgot}</p>
-        <p class="mt-1 text-sm text-mist">{l.forgotText}</p>
-        <button type="button" class="btn btn-ghost mt-4 w-full" data-forgot>{l.forgotCta}</button>
-        <p class="mt-3 hidden text-sm text-mist" role="status" data-forgot-sent>{l.sent}</p>
-        <p class="mt-3 hidden text-sm text-[#ff8f8f]" role="alert" data-forgot-rate>{l.rate}</p>
+      <div class="flex flex-col gap-3 rounded-md border border-outline-subtle bg-surface-card p-5">
+        <p class="text-base font-semibold leading-snug text-cream">{l.forgot}</p>
+        <p class="text-[0.8125rem] leading-relaxed text-muted">{l.forgotText}</p>
+        <button type="button" class="btn btn-ghost w-full" data-forgot>{l.forgotCta}</button>
+        <p class="hidden text-sm text-muted" role="status" data-forgot-sent>{l.sent}</p>
+        <p class="hidden text-sm text-error" role="alert" data-forgot-rate>{l.rate}</p>
       </div>
 
       {
         /* Local development only (pnpm dev): never rendered in a build. See src/pages/api/dev/login.ts. */
         import.meta.env.DEV && (
-          <form method="post" action="/api/dev/login" class="mt-10 rounded-2xl border border-dashed border-gold/60 bg-ink-2/60 p-5">
+          <form method="post" action="/api/dev/login" class="rounded-md border border-dashed border-gold/60 bg-surface-card p-5">
             <p class="text-sm font-semibold text-gold">Modo de desenvolvimento (só em localhost)</p>
-            <p class="mt-1 text-xs text-mist">
+            <p class="mt-1 text-xs text-muted">
               Entra como qualquer pessoa da base de dados local, sem password nem email: cliente, promotor ou o admin. Se a conta estiver por confirmar, fica confirmada.
             </p>
-            {devMsg && <p class="mt-3 text-xs text-[#ff8f8f]" role="alert">{devMsg}</p>}
+            {devMsg && <p class="mt-3 text-xs text-error" role="alert">{devMsg}</p>}
             <div class="mt-3 flex gap-2">
               <input name="email" type="email" required class="field !min-h-0 !py-2 text-sm" placeholder="email@…" />
               <button class="btn btn-ghost shrink-0 !px-4 !py-2 text-xs" type="submit">Entrar</button>
@@ -67,7 +98,7 @@ const devMsg = import.meta.env.DEV ? q.get('dev') : null;
         )
       }
 
-      <p class="mt-10 text-sm text-mist">
+      <p class="text-sm text-muted">
         {l.notOnList} <a href={path(locale, '/waitlist')} class="text-cream underline decoration-gold underline-offset-4 hover:text-gold">{l.join}</a>
       </p>
     </div>
@@ -78,16 +109,30 @@ const devMsg = import.meta.env.DEV ? q.get('dev') : null;
   if (location.search) history.replaceState(null, '', location.pathname);
   const form = document.querySelector<HTMLFormElement>('[data-login]')!;
   const email = form.querySelector<HTMLInputElement>('[name="email"]')!;
-  const password = form.querySelector<HTMLInputElement>('[name="password"]')!;
+  const password = form.querySelector<HTMLInputElement>('[data-login-password]')!;
   const error = form.querySelector<HTMLElement>('[data-login-error]')!;
   const locale = document.body.dataset.locale;
+  const toggle = form.querySelector<HTMLButtonElement>('[data-password-toggle]')!;
+  const eyeOpen = toggle.querySelector<SVGElement>('[data-eye-open]')!;
+  const eyeShut = toggle.querySelector<SVGElement>('[data-eye-shut]')!;
+
+  const handlePasswordVisibility = () => {
+    const showing = password.type === 'text';
+    const next = !showing;
+    password.type = next ? 'text' : 'password';
+    toggle.setAttribute('aria-pressed', String(next));
+    toggle.setAttribute('aria-label', next ? toggle.dataset.hideLabel! : toggle.dataset.showLabel!);
+    eyeOpen.classList.toggle('hidden', next);
+    eyeShut.classList.toggle('hidden', !next);
+  };
+  toggle.addEventListener('click', handlePasswordVisibility);
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     error.textContent = '';
     if (!email.value.trim()) return email.focus();
     if (!password.value) return password.focus();
-    const btn = form.querySelector('button')!;
+    const btn = form.querySelector<HTMLButtonElement>('[data-login-submit]')!;
     btn.disabled = true;
     const res = await fetch('/api/login', {
       method: 'POST',

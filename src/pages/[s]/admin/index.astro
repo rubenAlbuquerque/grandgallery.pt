@@ -101,10 +101,10 @@ const rangeName = RANGES[range].label;
 
 <Admin title="Visão geral" authed active="overview" description={`Tudo o que aconteceu no site e na waitlist nos últimos ${rangeName}, comparado com o período anterior. Atualizado às ${updated}.`}>
   <Fragment slot="actions">
-    <nav class="flex w-full overflow-x-auto rounded-xl border border-line bg-ink-2 p-1 text-sm sm:w-auto" aria-label="Período">
+    <nav class="flex w-full overflow-x-auto rounded border border-outline-subtle bg-surface-low p-1 text-sm sm:w-auto" aria-label="Período">
       {
         Object.entries(RANGES).map(([k, r]) => (
-          <a href={`?range=${k}`} aria-current={k === range ? 'page' : undefined} class:list={['rounded-lg px-2.5 py-1.5 whitespace-nowrap transition sm:px-3', k === range ? 'bg-cream font-semibold text-ink' : 'text-mist hover:text-cream']}>
+          <a href={`?range=${k}`} aria-current={k === range ? 'page' : undefined} class:list={['rounded-sm px-2.5 py-1.5 whitespace-nowrap transition sm:px-3', k === range ? 'bg-surface-pill font-semibold text-cream' : 'text-muted hover:text-cream']}>
             {r.label}
           </a>
         ))
@@ -123,7 +123,7 @@ const rangeName = RANGES[range].label;
             <p class="adm-label self-start text-left leading-snug">{k.label}</p>
             <p class="flex flex-1 items-center justify-center font-display text-2xl tabular-nums sm:text-4xl">{k.value}</p>
             <p class="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 text-[0.7rem] text-mist sm:text-xs">
-              <span class:list={['font-semibold', d.dir > 0 ? 'text-[#5fd08a]' : d.dir < 0 ? 'text-[#ff8f8f]' : 'text-mist']}>
+              <span class:list={['font-semibold', d.dir > 0 ? 'text-success' : d.dir < 0 ? 'text-error' : 'text-muted']}>
                 {d.dir > 0 ? '▲' : d.dir < 0 ? '▼' : '–'} {d.text}
               </span>
               <span>vs. {rangeName} ant.</span>
@@ -390,7 +390,7 @@ const rangeName = RANGES[range].label;
       // Grid and y axis (4 steps), recessive.
       for (let k = 0; k <= 4; k++) {
         const v = (max / 4) * k;
-        svg.append(el('line', { x1: m.left, x2: W - m.right, y1: y(v), y2: y(v), stroke: '#2e261d', 'stroke-width': 1 }));
+        svg.append(el('line', { x1: m.left, x2: W - m.right, y1: y(v), y2: y(v), stroke: '#2e2820', 'stroke-width': 1 }));
         const t = el('text', { x: m.left - 8, y: y(v) + 4, 'text-anchor': 'end', fill: '#8f877b', 'font-size': 11 });
         t.textContent = Number.isInteger(v) ? String(v) : v.toFixed(1);
         svg.append(t);
@@ -410,9 +410,9 @@ const rangeName = RANGES[range].label;
         svg.append(el('path', { d, fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
       }
       // Hover layer: crosshair + one marker per series (hidden until hover).
-      const cross = el('line', { y1: m.top, y2: H - m.bottom, stroke: '#bdb5a8', 'stroke-width': 1, 'stroke-dasharray': '3 3', visibility: 'hidden', 'data-cross': '' });
+      const cross = el('line', { y1: m.top, y2: H - m.bottom, stroke: '#9a9080', 'stroke-width': 1, 'stroke-dasharray': '3 3', visibility: 'hidden', 'data-cross': '' });
       svg.append(cross);
-      for (const s of visible) svg.append(el('circle', { r: 4.5, fill: s.color, stroke: '#16120e', 'stroke-width': 2, visibility: 'hidden', 'data-dot': s.key }));
+      for (const s of visible) svg.append(el('circle', { r: 4.5, fill: s.color, stroke: '#17140f', 'stroke-width': 2, visibility: 'hidden', 'data-dot': s.key }));
       svg.dataset.max = String(max);
       svg.dataset.h = String(H);
       svg.dataset.top = String(m.top);

@@ -277,6 +277,8 @@ export const pt: Dict = {
     text: 'Convidados e promotores: entra com o teu email e a password que te enviámos quando confirmaste o email.',
     email: 'Email',
     password: 'Password',
+    showPassword: 'Mostrar password',
+    hidePassword: 'Esconder password',
     cta: 'Entrar',
     invalid: 'Email ou password errados. A password está no email “Email confirmado” que te enviámos.',
     forgot: 'Esqueceste-te da password, ou nunca recebeste uma?',

@@ -36,24 +36,25 @@ const devEmail = persona || guest?.emailRaw || '';
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#12100C" />
     <title>{title} · Admin · Grand Gallery</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
-  <body class="min-h-screen bg-ink text-cream antialiased">
+  <body class="min-h-screen bg-surface text-cream antialiased">
     {import.meta.env.DEV && authed && <DevRoleSwitch email={devEmail} current="admin" />}
-    <header class="sticky top-0 z-40 border-b border-line bg-ink/90 backdrop-blur">
+    <header class="sticky top-0 z-40 border-b border-outline-subtle bg-surface/95 backdrop-blur">
       <div class="mx-auto max-w-[1440px]">
-        <div class="flex h-14 items-center gap-3 px-4 sm:h-16 sm:gap-6 sm:px-8">
+        <div class="flex h-14 items-center gap-3 px-5 sm:h-16 sm:gap-6 sm:px-8">
           <a href={home} class="flex min-w-0 items-center gap-2 sm:gap-3">
-            <span class="font-display text-base tracking-[0.06em] sm:text-lg">GRAND GALLERY</span>
-            <span class="shrink-0 rounded-md border border-line bg-ink-2 px-1.5 py-0.5 text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-gold sm:px-2 sm:text-[0.65rem]">Admin</span>
+            <span class="font-display text-base font-bold uppercase tracking-[0.08em] text-cream sm:text-lg">GRAND GALLERY</span>
+            <span class="shrink-0 rounded border border-outline-subtle bg-surface-card px-1.5 py-0.5 text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-gold sm:px-2 sm:text-[0.65rem]">Admin</span>
           </a>
           {
             authed && (
               <div class="ml-auto flex shrink-0 items-center gap-2 text-sm">
-                <a href="/" target="_blank" rel="noopener" class="hidden rounded-lg px-3 py-2 text-mist hover:bg-ink-2 hover:text-cream sm:block">Ver site ↗</a>
+                <a href="/" target="_blank" rel="noopener" class="hidden rounded border border-transparent px-3 py-2 text-muted hover:border-outline-subtle hover:text-cream sm:block">Ver site ↗</a>
                 <form method="post" action="/api/admin/logout">
-                  <button class="rounded-lg border border-line px-3 py-2 text-mist hover:border-mist/40 hover:text-cream" aria-label="Sair">Sair</button>
+                  <button class="rounded border border-outline-subtle bg-surface-low px-3 py-2 text-cream hover:border-gold" aria-label="Sair">Sair</button>
                 </form>
               </div>
             )
@@ -61,14 +62,14 @@ const devEmail = persona || guest?.emailRaw || '';
         </div>
         {
           authed && (
-            <nav class="flex gap-1 overflow-x-auto border-t border-line px-2 text-sm sm:px-8" aria-label="Admin">
+            <nav class="flex gap-1 overflow-x-auto border-t border-outline-subtle px-2 text-sm sm:px-8" aria-label="Admin">
               {nav.map((x) => (
                 <a
                   href={x.href}
                   aria-current={x.key === active ? 'page' : undefined}
                   class:list={[
                     'flex h-11 shrink-0 items-center whitespace-nowrap border-b-2 px-3 transition',
-                    x.key === active ? 'border-accent font-semibold text-cream' : 'border-transparent text-mist hover:text-cream',
+                    x.key === active ? 'border-crimson font-semibold text-cream' : 'border-transparent text-muted hover:text-cream',
                   ]}
                 >
                   {x.label}
@@ -79,13 +80,13 @@ const devEmail = persona || guest?.emailRaw || '';
         }
       </div>
     </header>
-    <main class="mx-auto max-w-[1440px] px-4 py-6 sm:px-8 sm:py-10">
+    <main class="mx-auto max-w-[1440px] px-5 py-6 sm:px-8 sm:py-10">
       {
         authed && (
           <div class="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
             <div class="min-w-0">
-              <h1 class="font-display text-2xl tracking-tight sm:text-4xl">{title}</h1>
-              {description && <p class="mt-1.5 max-w-3xl text-sm text-mist">{description}</p>}
+              <h1 class="font-display text-2xl font-bold tracking-tight text-cream sm:text-4xl">{title}</h1>
+              {description && <p class="mt-1.5 max-w-3xl text-[0.8125rem] text-muted sm:text-sm">{description}</p>}
             </div>
             <div class="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
               <slot name="actions" />
@@ -99,11 +100,11 @@ const devEmail = persona || guest?.emailRaw || '';
 </html>
 
 <style is:global>
-  /* Shared admin pieces */
+  /* Shared admin pieces — Stitch surfaces */
   .adm-card {
-    border: 1px solid var(--color-line);
-    background: var(--color-ink-2);
-    border-radius: 1rem;
+    border: 1px solid var(--color-outline-subtle);
+    background: var(--color-surface-card);
+    border-radius: var(--radius-md);
   }
   .adm-btn {
     display: inline-flex;
@@ -112,13 +113,13 @@ const devEmail = persona || guest?.emailRaw || '';
     gap: 0.5rem;
     min-height: 2.5rem;
     padding: 0 1rem;
-    border-radius: 0.6rem;
-    border: 1px solid var(--color-line);
-    background: var(--color-ink-2);
+    border-radius: var(--radius);
+    border: 1px solid var(--color-outline-subtle);
+    background: var(--color-surface-card);
     font-size: 0.875rem;
     font-weight: 600;
     color: var(--color-cream);
-    transition: border-color 0.15s, background 0.15s;
+    transition: border-color 150ms ease-out, background 150ms ease-out, opacity 150ms ease-out;
   }
   .adm-scroll-hint {
     display: none;
@@ -129,52 +130,55 @@ const devEmail = persona || guest?.emailRaw || '';
     }
   }
   .adm-btn:hover {
-    border-color: color-mix(in oklab, var(--color-cream) 35%, transparent);
+    border-color: var(--color-gold);
   }
   .adm-btn-primary {
     background: var(--color-cream);
     border-color: var(--color-cream);
-    color: var(--color-ink);
+    color: var(--color-on-cream);
   }
   .adm-btn-primary:hover {
-    background: #fff;
+    opacity: 0.9;
   }
   .adm-input {
     min-height: 2.5rem;
     width: 100%;
-    border-radius: 0.6rem;
-    border: 1px solid var(--color-line);
-    background: var(--color-ink);
+    border-radius: var(--radius);
+    border: 1px solid var(--color-outline-subtle);
+    background: var(--color-surface-low);
     padding: 0 0.85rem;
     font-size: 0.875rem;
-    color: var(--color-cream);
+    color: var(--color-on-surface);
   }
   .adm-input:focus {
-    outline: 2px solid color-mix(in oklab, var(--color-gold) 60%, transparent);
+    outline: 2px solid color-mix(in oklab, var(--color-gold) 55%, transparent);
     outline-offset: 1px;
+    border-color: var(--color-gold);
   }
   .adm-label {
+    font-family: var(--font-label);
     font-size: 0.7rem;
     font-weight: 600;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: var(--color-mist);
+    color: var(--color-gold);
   }
   .adm-table th {
     padding: 0.65rem 0.75rem;
+    font-family: var(--font-label);
     font-size: 0.7rem;
     font-weight: 600;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: var(--color-mist);
+    color: var(--color-gold);
     white-space: nowrap;
-    background: var(--color-ink-2);
-    border-bottom: 1px solid var(--color-line);
+    background: var(--color-surface-card);
+    border-bottom: 1px solid var(--color-outline-subtle);
   }
   .adm-table td {
     padding: 0.7rem 0.75rem;
     white-space: nowrap;
-    border-bottom: 1px solid var(--color-line);
+    border-bottom: 1px solid var(--color-outline-subtle);
     vertical-align: middle;
   }
   @media (min-width: 640px) {
@@ -186,7 +190,7 @@ const devEmail = persona || guest?.emailRaw || '';
     }
   }
   .adm-table tbody tr:hover td {
-    background: color-mix(in oklab, var(--color-ink-3) 60%, transparent);
+    background: color-mix(in oklab, var(--color-surface-high) 55%, transparent);
   }
   .adm-badge {
     display: inline-flex;
@@ -196,8 +200,8 @@ const devEmail = persona || guest?.emailRaw || '';
     padding: 0.15rem 0.6rem;
     font-size: 0.72rem;
     font-weight: 600;
-    border: 1px solid var(--color-line);
-    color: var(--color-mist);
+    border: 1px solid var(--color-outline-subtle);
+    color: var(--color-muted);
   }
   .adm-badge::before {
     content: '';
@@ -206,8 +210,8 @@ const devEmail = persona || guest?.emailRaw || '';
     border-radius: 999px;
     background: currentColor;
   }
-  .adm-badge-ok { color: #5fd08a; border-color: rgb(95 208 138 / 0.35); background: rgb(95 208 138 / 0.08); }
-  .adm-badge-wait { color: #e0b252; border-color: rgb(224 178 82 / 0.35); background: rgb(224 178 82 / 0.08); }
-  .adm-badge-off { color: #a39a8c; }
-  .adm-badge-bad { color: #ff8f8f; border-color: rgb(255 143 143 / 0.35); background: rgb(255 143 143 / 0.08); }
+  .adm-badge-ok { color: var(--color-success); border-color: color-mix(in oklab, var(--color-success) 35%, transparent); background: color-mix(in oklab, var(--color-success) 10%, transparent); }
+  .adm-badge-wait { color: var(--color-gold); border-color: color-mix(in oklab, var(--color-gold) 35%, transparent); background: color-mix(in oklab, var(--color-gold) 10%, transparent); }
+  .adm-badge-off { color: var(--color-muted); }
+  .adm-badge-bad { color: var(--color-error); border-color: color-mix(in oklab, var(--color-error) 35%, transparent); background: color-mix(in oklab, var(--color-error) 10%, transparent); }
 </style>

@@ -1,35 +1,60 @@
 @import 'tailwindcss';
-@import '@fontsource/gloock/400.css';
-@import '@fontsource/inter/400.css';
-@import '@fontsource/inter/500.css';
-@import '@fontsource/inter/600.css';
-@import '@fontsource/bebas-neue/400.css';
+@import '@fontsource/playfair-display/600.css';
+@import '@fontsource/playfair-display/700.css';
+@import '@fontsource/raleway/400.css';
+@import '@fontsource/raleway/500.css';
+@import '@fontsource/raleway/600.css';
+@import '@fontsource/raleway/700.css';
+@import '@fontsource/source-code-pro/500.css';
+@import '@fontsource/source-code-pro/600.css';
 
 /* Animatable accent so the Chapter Switcher can tween the whole page's colour. */
 @property --accent {
   syntax: '<color>';
   inherits: true;
-  initial-value: #8e1b2e;
+  initial-value: #8b1e32;
 }
 @property --accent-2 {
   syntax: '<color>';
   inherits: true;
-  initial-value: #c9a45c;
+  initial-value: #c5a467;
 }
 @property --accent-text {
   syntax: '<color>';
   inherits: true;
-  initial-value: #d2566a;
+  initial-value: #ff9da5;
 }
 
 @theme {
-  --color-ink: #0b0907;
-  --color-ink-2: #16120e;
-  --color-ink-3: #211b15;
-  --color-cream: #f6e1b8;
-  --color-gold: #c9a45c;
-  --color-mist: #bdb5a8;
-  --color-line: #2e261d;
+  /* Legacy names → Stitch surfaces (keep so existing classes restyle without a rename tsunami). */
+  --color-ink: #12100c;
+  --color-ink-2: #17140f;
+  --color-ink-3: #1e1a14;
+  --color-cream: #f2e5c6;
+  --color-gold: #c5a467;
+  --color-mist: #9a9080;
+  --color-line: #2e2820;
+
+  /* Stitch surface ladder + accents */
+  --color-surface: #12100c;
+  --color-surface-low: #17140f;
+  --color-surface-card: #1e1a14;
+  --color-surface-high: #28221a;
+  --color-surface-pill: #332b1e;
+  --color-on-surface: #efe8dc;
+  --color-on-surface-pill: #f5ecd7;
+  --color-muted: #9a9080;
+  --color-outline: #5a5042;
+  --color-outline-subtle: #2e2820;
+  --color-crimson: #8b1e32;
+  --color-on-crimson: #ffffff;
+  --color-crimson-soft: #2c1217;
+  --color-on-crimson-soft: #ff9da5;
+  --color-on-cream: #17140f;
+  --color-on-gold: #17140f;
+  --color-success: #5a9e84;
+  --color-error: #ea6675;
+
   --color-accent: var(--accent);
   --color-accent-2: var(--accent-2);
   --color-accent-fg: var(--accent-text);
@@ -38,32 +63,34 @@
   --color-brand-fg: var(--brand-text);
   --color-on-brand: var(--brand-on);
 
-  --font-display: 'Gloock', 'Times New Roman', serif;
-  --font-label: 'Bebas Neue', 'Inter', sans-serif;
-  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-display: 'Playfair Display', 'Times New Roman', serif;
+  --font-label: 'Raleway', system-ui, sans-serif;
+  --font-sans: 'Raleway', system-ui, sans-serif;
+  --font-mono: 'Source Code Pro', ui-monospace, monospace;
 
-  /* Tighter corner scale than Tailwind's default: crisp, editorial edges rather than soft bubbles. */
-  --radius-sm: 0.125rem;
-  --radius-md: 0.25rem;
-  --radius-lg: 0.375rem;
-  --radius-xl: 0.5rem;
-  --radius-2xl: 0.625rem;
-  --radius-3xl: 0.75rem;
+  --radius-sm: 0.375rem; /* 6px */
+  --radius: 0.5rem; /* 8px — primary CTAs / fields */
+  --radius-md: 0.75rem; /* 12px */
+  --radius-lg: 1rem; /* 16px */
+  --radius-xl: 1.5rem; /* 24px */
+  --radius-2xl: 1.5rem;
+  --radius-3xl: 1.5rem;
 
   --ease-cine: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-pill: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root {
   color-scheme: dark;
   /* Brand colour: change these three lines to recolour every button and highlight. */
-  --brand: #8e1b2e;
-  --brand-text: #d2566a;
-  --brand-on: #f6e1b8;
+  --brand: #8b1e32;
+  --brand-text: #ff9da5;
+  --brand-on: #ffffff;
   --accent: var(--brand);
   --accent-text: var(--brand-text);
   --accent-on: var(--brand-on);
-  --accent-2: #c9a45c;
+  --accent-2: #c5a467;
   transition: --accent 900ms var(--ease-cine), --accent-2 900ms var(--ease-cine), --accent-text 900ms var(--ease-cine);
 }
 
@@ -72,6 +99,9 @@ html {
   color: var(--color-cream);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  /* Fixed navbar (h-16 / sm:h-20) + sticky mobile CTA dock */
+  scroll-padding-top: 5rem;
+  scroll-padding-bottom: 5.5rem;
 }
 html.lenis,
 html.lenis body {
@@ -99,14 +129,14 @@ body {
   border-radius: 4px;
 }
 
-/* Film grain overlay */
+/* Film grain overlay — softened for Stitch nocturnal surfaces */
 .grain::after {
   content: '';
   position: fixed;
   inset: -50%;
   z-index: 60;
   pointer-events: none;
-  opacity: 0.07;
+  opacity: 0.04;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   animation: grain 1.2s steps(6) infinite;
 }
@@ -141,15 +171,22 @@ body {
 
 .label {
   font-family: var(--font-label);
-  letter-spacing: 0.2em;
+  font-weight: 600;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
 .display {
   font-family: var(--font-display);
-  letter-spacing: 0.01em;
-  line-height: 0.95;
-  text-wrap: balance;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  /* pretty > balance: avoids large empty gaps between short headline lines on mobile */
+  text-wrap: pretty;
+  overflow-wrap: normal;
+  word-break: normal;
+  font-kerning: normal;
+  font-variant-ligatures: common-ligatures;
 }
 
 .btn {
@@ -160,12 +197,13 @@ body {
   min-height: 3rem;
   padding: 0 1.5rem;
   border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius);
+  font-family: var(--font-label);
   font-weight: 600;
-  font-size: 0.78rem;
-  letter-spacing: 0.12em;
+  font-size: 0.8125rem;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  transition: background-color 200ms, border-color 200ms, color 200ms;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out, opacity 150ms ease-out;
 }
 .btn:active {
   transform: translateY(1px);
@@ -176,35 +214,36 @@ body {
   color: var(--brand-on);
 }
 .btn-primary:hover {
-  background: color-mix(in oklab, var(--brand) 85%, white);
-  border-color: color-mix(in oklab, var(--brand) 85%, white);
+  opacity: 0.9;
 }
 .btn-ghost {
-  border-color: color-mix(in oklab, var(--color-cream) 30%, transparent);
+  background: color-mix(in oklab, var(--color-ink-2) 80%, transparent);
+  border-color: var(--color-outline);
   color: var(--color-cream);
 }
 .btn-ghost:hover {
-  border-color: var(--color-cream);
-  background: color-mix(in oklab, var(--color-cream) 8%, transparent);
+  border-color: var(--color-gold);
 }
 
 .field {
   width: 100%;
   min-height: 3rem;
   padding: 0.8rem 0.9rem;
-  border-radius: var(--radius-md);
-  background: color-mix(in oklab, var(--color-ink-2) 85%, transparent);
+  border-radius: var(--radius);
+  background: var(--color-ink-2);
   border: 1px solid var(--color-line);
-  color: var(--color-cream);
-  transition: border-color 200ms, box-shadow 200ms;
+  color: var(--color-on-surface);
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
 }
 .field::placeholder {
-  color: color-mix(in oklab, var(--color-mist) 60%, transparent);
+  color: color-mix(in oklab, var(--color-mist) 88%, var(--color-cream));
 }
 .field:focus {
   outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 25%, transparent);
+  border-color: var(--color-gold);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-gold) 20%, transparent);
 }
 select.field {
   appearance: none;
