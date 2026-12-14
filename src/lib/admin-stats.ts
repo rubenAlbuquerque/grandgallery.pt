@@ -2,7 +2,7 @@
  * Numbers for the admin overview (src/pages/[s]/admin/index.astro). Everything is read from the database:
  * site visitors (site_visits), promoter link visits (link_visits) and the waitlist itself. Times are Lisbon time.
  *
- * A period ("range") is cut into buckets: hours for the last 24 h, days up to 30 days, weeks for 6 months.
+ * A period ("range") is cut into buckets: hours for 1 h / 12 h / 24 h, days up to 30 days, weeks for 6 months.
  * Each KPI is also computed for the period just before, to show the change.
  *
  * D1 bills rows read and the Worker has 10 ms of CPU: each table is read once over the period (two periods for
@@ -18,6 +18,8 @@ const q = <T extends Row>(query: ReturnType<typeof sql>) => allRows<T>(query);
 const n = (v: unknown) => Number(v ?? 0);
 
 export const RANGES = {
+  '1h': { label: '1 hora', unit: 'hour', count: 1 },
+  '12h': { label: '12 horas', unit: 'hour', count: 12 },
   '1d': { label: '24 horas', unit: 'hour', count: 24 },
   '7d': { label: '7 dias', unit: 'day', count: 7 },
   '15d': { label: '15 dias', unit: 'day', count: 15 },
@@ -245,9 +247,11 @@ export async function activityRows(rangeKey: RangeKey) {
   };
 }
 
-/** The shortest of the periods (24 horas … 6 meses) that contains this moment: "how recent" at a glance. */
+/** The shortest of the periods (1 hora … 6 meses) that contains this moment: "how recent" at a glance. */
 export function periodOf(when: Date | string, now = Date.now()): string {
   const h = (now - new Date(when).getTime()) / 36e5;
+  if (h <= 1) return RANGES['1h'].label;
+  if (h <= 12) return RANGES['12h'].label;
   if (h <= 24) return RANGES['1d'].label;
   if (h <= 7 * 24) return RANGES['7d'].label;
   if (h <= 15 * 24) return RANGES['15d'].label;

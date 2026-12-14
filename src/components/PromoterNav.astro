@@ -1,7 +1,7 @@
 ---
 /**
- * Header of the promoter page (/<code>/promotor/<ref code>): kicker, "Hi, <name>.", promoter code and
- * "Log out", then two tabs that switch the content below on the same page, without loading another one:
+ * Header of the promoter page (/<code>/promotor/<ref code>): kicker, "Hi, <name>." and promoter code
+ * ("Log out" lives in the navbar: Base → logout), then two tabs (on phones: a bar fixed to the bottom, icon + label) that switch the content below on the same page, without loading another one:
  *   "My dashboard"   → the element with data-tab-panel="dashboard"
  *   "Promoters area" → the element with data-tab-panel="area" (also opened by #area or any id inside it)
  * The admin sees the promoters area on its own (src/views/Promoters.astro): no tabs, a way back to the admin.
@@ -22,9 +22,10 @@ const { locale, viewer, code, title, subtitle } = Astro.props;
 const t = dict(locale);
 const n = t.promoterNav;
 
+// 24×24 line icons, stroked with currentColor.
 const tabs = [
-  { key: 'dashboard', label: n.dashboard },
-  { key: 'area', label: n.area },
+  { key: 'dashboard', label: n.dashboard, icon: 'M4 5.5A1.5 1.5 0 0 1 5.5 4h4A1.5 1.5 0 0 1 11 5.5v4A1.5 1.5 0 0 1 9.5 11h-4A1.5 1.5 0 0 1 4 9.5Zm9 0A1.5 1.5 0 0 1 14.5 4h4A1.5 1.5 0 0 1 20 5.5v4a1.5 1.5 0 0 1-1.5 1.5h-4A1.5 1.5 0 0 1 13 9.5Zm-9 9A1.5 1.5 0 0 1 5.5 13h4a1.5 1.5 0 0 1 1.5 1.5v4A1.5 1.5 0 0 1 9.5 20h-4A1.5 1.5 0 0 1 4 18.5Zm9 0a1.5 1.5 0 0 1 1.5-1.5h4a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 1-1.5 1.5h-4a1.5 1.5 0 0 1-1.5-1.5Z' },
+  { key: 'area', label: n.area, icon: 'M4 14V10a1 1 0 0 1 1-1h3l7-4v14l-7-4H5a1 1 0 0 1-1-1Zm4 0 1 5h3l-1-4.5M18 9.5a3.5 3.5 0 0 1 0 5' },
 ];
 ---
 
@@ -35,18 +36,12 @@ const tabs = [
       <h1 class="display mt-2 text-4xl sm:text-5xl">{title}</h1>
       {subtitle && <p class="mt-2 max-w-2xl text-sm text-mist">{subtitle}</p>}
     </div>
-    <div class="flex items-center gap-3">
+    <div class="flex w-full flex-wrap items-center gap-x-3 gap-y-2 sm:w-auto">
       {
         viewer ? (
-          <>
-            <span class="rounded-md border border-line bg-ink-2 px-4 py-2 text-xs text-mist">
-              {n.code} <span class="ml-1 font-mono text-sm tracking-widest text-cream">{viewer.refCode.toUpperCase()}</span>
-            </span>
-            <form method="post" action="/api/me/logout">
-              <input type="hidden" name="locale" value={locale} />
-              <button class="rounded-md px-3 py-2 text-xs text-mist underline-offset-4 hover:text-cream hover:underline">{t.me.logout}</button>
-            </form>
-          </>
+          <span class="inline-flex min-h-10 items-center rounded-md border border-line bg-ink-2 px-4 text-xs text-mist">
+            {n.code} <span class="ml-1 font-mono text-sm tracking-widest text-cream">{viewer.refCode.toUpperCase()}</span>
+          </span>
         ) : (
           <a href={`/${code}/admin`} class="rounded-md border border-line bg-ink-2 px-4 py-2 text-xs text-mist hover:text-cream">
             ← {n.admin}
@@ -58,7 +53,12 @@ const tabs = [
 
   {
     viewer && (
-      <div class="mt-6 flex gap-1 border-b border-line" role="tablist" aria-label={n.kicker}>
+      <div
+        class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 border-t border-line bg-ink/95 pt-1.5 backdrop-blur-md sm:static sm:z-auto sm:mt-6 sm:flex sm:gap-1 sm:border-b sm:border-t-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none"
+        style="padding-bottom: max(0.35rem, env(safe-area-inset-bottom))"
+        role="tablist"
+        aria-label={n.kicker}
+      >
         {tabs.map((tab, i) => (
           <button
             type="button"
@@ -67,9 +67,13 @@ const tabs = [
             aria-controls={`panel-${tab.key}`}
             aria-selected={i === 0 ? 'true' : 'false'}
             data-tab={tab.key}
-            class="-mb-px border-b-2 border-transparent px-4 pb-3 pt-1 text-sm text-mist transition hover:text-cream aria-selected:border-accent aria-selected:font-semibold aria-selected:text-cream"
+            class="group relative flex h-[3.75rem] flex-col items-center justify-center gap-1 px-1 text-mist transition-colors hover:text-cream aria-selected:text-cream sm:-mb-px sm:h-auto sm:flex-row sm:gap-2 sm:border-b-2 sm:border-transparent sm:px-4 sm:pb-3 sm:pt-1 sm:aria-selected:border-accent sm:aria-selected:font-semibold"
           >
-            {tab.label}
+            <span class="absolute inset-x-4 top-0 h-0.5 rounded-full bg-accent opacity-0 transition-opacity group-aria-selected:opacity-100 sm:hidden" aria-hidden="true" />
+            <svg viewBox="0 0 24 24" class="size-5 shrink-0 sm:hidden" fill="none" aria-hidden="true">
+              <path d={tab.icon} stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span class="block w-full truncate text-center text-[10px] font-semibold leading-none tracking-wide sm:w-auto sm:text-sm sm:font-medium sm:tracking-normal">{tab.label}</span>
           </button>
         ))}
       </div>

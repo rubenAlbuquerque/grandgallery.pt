@@ -101,32 +101,32 @@ const rangeName = RANGES[range].label;
 
 <Admin title="Visão geral" authed active="overview" description={`Tudo o que aconteceu no site e na waitlist nos últimos ${rangeName}, comparado com o período anterior. Atualizado às ${updated}.`}>
   <Fragment slot="actions">
-    <nav class="flex rounded-xl border border-line bg-ink-2 p-1 text-sm" aria-label="Período">
+    <nav class="flex w-full overflow-x-auto rounded-xl border border-line bg-ink-2 p-1 text-sm sm:w-auto" aria-label="Período">
       {
         Object.entries(RANGES).map(([k, r]) => (
-          <a href={`?range=${k}`} aria-current={k === range ? 'page' : undefined} class:list={['rounded-lg px-3 py-1.5 whitespace-nowrap transition', k === range ? 'bg-cream font-semibold text-ink' : 'text-mist hover:text-cream']}>
+          <a href={`?range=${k}`} aria-current={k === range ? 'page' : undefined} class:list={['rounded-lg px-2.5 py-1.5 whitespace-nowrap transition sm:px-3', k === range ? 'bg-cream font-semibold text-ink' : 'text-mist hover:text-cream']}>
             {r.label}
           </a>
         ))
       }
     </nav>
-    <a href="/api/admin/export.csv" class="adm-btn">Exportar CSV</a>
+    <a href="/api/admin/export.csv" class="adm-btn w-full sm:w-auto">Exportar CSV</a>
   </Fragment>
 
   {/* KPIs */}
-  <ul class="grid grid-cols-2 gap-3 md:grid-cols-4">
+  <ul class="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-4">
     {
       kpis.map((k) => {
         const d = delta(k);
         return (
-          <li class="adm-card p-5" title={k.hint}>
-            <p class="adm-label">{k.label}</p>
-            <p class="mt-3 font-display text-4xl tabular-nums">{k.value}</p>
-            <p class="mt-2 flex items-center gap-1.5 text-xs text-mist">
+          <li class="adm-card flex min-h-[7.5rem] flex-col p-3 sm:min-h-[9rem] sm:p-5" title={k.hint}>
+            <p class="adm-label self-start text-left leading-snug">{k.label}</p>
+            <p class="flex flex-1 items-center justify-center font-display text-2xl tabular-nums sm:text-4xl">{k.value}</p>
+            <p class="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 text-[0.7rem] text-mist sm:text-xs">
               <span class:list={['font-semibold', d.dir > 0 ? 'text-[#5fd08a]' : d.dir < 0 ? 'text-[#ff8f8f]' : 'text-mist']}>
                 {d.dir > 0 ? '▲' : d.dir < 0 ? '▼' : '–'} {d.text}
               </span>
-              <span>vs. {rangeName} anteriores</span>
+              <span>vs. {rangeName} ant.</span>
             </p>
           </li>
         );
@@ -135,26 +135,26 @@ const rangeName = RANGES[range].label;
   </ul>
 
   {/* Activity chart */}
-  <section class="adm-card mt-6 p-5 sm:p-6" data-chart>
-    <div class="flex flex-wrap items-start justify-between gap-4">
+  <section class="adm-card mt-4 p-3 sm:mt-6 sm:p-6" data-chart>
+    <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-4">
       <div>
         <h2 class="text-base font-semibold">Atividade ao longo do tempo</h2>
         <p class="mt-1 text-xs text-mist">
           {o.unit === 'hour' ? 'Por hora' : o.unit === 'week' ? 'Por semana' : 'Por dia'} · clica numa categoria para a mostrar ou esconder.
         </p>
       </div>
-      <div class="flex flex-wrap gap-2" role="group" aria-label="Séries do gráfico">
+      <div class="flex flex-wrap gap-1.5 sm:gap-2" role="group" aria-label="Séries do gráfico">
         {
           chart.series.map((s) => (
-            <button type="button" data-series={s.key} aria-pressed="true" class="flex items-center gap-2 rounded-lg border border-line px-3 py-1.5 text-xs text-cream transition aria-[pressed=false]:opacity-45 hover:border-mist/40">
-              <span class="h-0.5 w-4 rounded-full" style={`background:${s.color}`} aria-hidden="true" />
+            <button type="button" data-series={s.key} aria-pressed="true" class="flex items-center gap-1.5 rounded-lg border border-line px-2 py-1.5 text-[0.7rem] text-cream transition aria-[pressed=false]:opacity-45 hover:border-mist/40 sm:gap-2 sm:px-3 sm:text-xs">
+              <span class="h-0.5 w-3 rounded-full sm:w-4" style={`background:${s.color}`} aria-hidden="true" />
               {s.label}
             </button>
           ))
         }
       </div>
     </div>
-    <div class="relative mt-6 h-72 sm:h-80" data-plot>
+    <div class="relative mt-4 h-56 sm:mt-6 sm:h-80" data-plot>
       <svg class="h-full w-full overflow-visible" data-svg role="img" aria-label="Gráfico de linhas da atividade no período"></svg>
       <div class="pointer-events-none absolute left-0 top-0 hidden min-w-[11rem] rounded-xl border border-line bg-ink/95 p-3 text-xs shadow-2xl backdrop-blur" data-tip></div>
     </div>
@@ -171,8 +171,8 @@ const rangeName = RANGES[range].label;
   </section>
 
   {/* Funnel + breakdowns */}
-  <div class="mt-6 grid gap-6 lg:grid-cols-3">
-    <section class="adm-card p-5 sm:p-6">
+  <div class="mt-4 grid gap-4 sm:mt-6 sm:gap-6 lg:grid-cols-3">
+    <section class="adm-card p-4 sm:p-6">
       <h2 class="text-base font-semibold">Funil da waitlist</h2>
       <p class="mt-1 text-xs text-mist">Últimos {rangeName}.</p>
       <ol class="mt-5 space-y-4">
@@ -199,12 +199,12 @@ const rangeName = RANGES[range].label;
       </div>
     </section>
 
-    <div class="grid gap-6 sm:grid-cols-2 lg:col-span-2">
+    <div class="grid gap-4 sm:grid-cols-2 sm:gap-6 lg:col-span-2">
       {
         blocks.map((b) => {
           const total = b.rows.reduce((a, r) => a + r.n, 0) || 1;
           return (
-            <section class="adm-card p-5 sm:p-6">
+            <section class="adm-card p-4 sm:p-6">
               <h2 class="text-base font-semibold">{b.title}</h2>
               <ul class="mt-4 space-y-3 text-sm">
                 {b.rows.length === 0 && <li class="text-mist">{b.empty}</li>}
@@ -230,25 +230,31 @@ const rangeName = RANGES[range].label;
   </div>
 
   {/* The list as a whole */}
-  <section class="mt-6">
+  <section class="mt-4 sm:mt-6">
     <h2 class="adm-label">A lista no total (desde o início)</h2>
     <ul class="adm-card mt-3 grid grid-cols-2 divide-line overflow-hidden sm:grid-cols-4 lg:grid-cols-7 [&>li]:border-line [&>li]:border-b lg:[&>li]:border-b-0 lg:[&>li:not(:last-child)]:border-r">
-      {totals.map((x) => <li class="p-4"><p class="text-xs text-mist">{x.label}</p><p class="mt-1 text-xl font-semibold tabular-nums">{x.v}</p></li>)}
+      {totals.map((x) => (
+        <li class="flex min-h-[4.5rem] flex-col p-3 sm:min-h-[5rem] sm:p-4">
+          <p class="self-start text-left text-xs text-mist">{x.label}</p>
+          <p class="flex flex-1 items-center justify-center text-lg font-semibold tabular-nums sm:text-xl">{x.v}</p>
+        </li>
+      ))}
     </ul>
   </section>
 
   {/* Activity list: the people and visits behind the chart, same period; filtered by the chart's legend */}
-  <section id="atividade" class="adm-card mt-6 overflow-hidden" data-activity>
-    <div class="flex flex-wrap items-end justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
+  <section id="atividade" class="adm-card mt-4 overflow-hidden sm:mt-6" data-activity>
+    <div class="flex flex-wrap items-end justify-between gap-3 border-b border-line px-4 py-3 sm:px-6 sm:py-4">
       <div>
         <h2 class="text-base font-semibold">Lista da atividade</h2>
         <p class="mt-1 text-xs text-mist">
           Últimos {rangeName}, mais recente no topo. Mostra as categorias ligadas no gráfico acima: clica nelas para filtrar. As visitas são anónimas (sem nome nem IP).
         </p>
+        <p class="adm-scroll-hint mt-1 text-xs text-mist">Desliza para o lado para ver todas as colunas →</p>
       </div>
       <p class="text-xs text-mist" data-activity-count aria-live="polite">{rows.length} linhas</p>
     </div>
-    {capped && <p class="border-b border-line px-5 py-2 text-xs text-mist sm:px-6">Período com muita atividade: mostra as {LIST_MAX} pessoas e as {LIST_MAX} visitas mais recentes.</p>}
+    {capped && <p class="border-b border-line px-4 py-2 text-xs text-mist sm:px-6">Período com muita atividade: mostra as {LIST_MAX} pessoas e as {LIST_MAX} visitas mais recentes.</p>}
     <div class="max-h-[42rem] overflow-auto">
       <table class="adm-table w-full min-w-[1600px] text-left text-sm">
         <thead class="sticky top-0 z-20">
@@ -370,7 +376,8 @@ const rangeName = RANGES[range].label;
     const draw = () => {
       const W = svg.clientWidth;
       const H = svg.clientHeight;
-      const m = { top: 8, right: 12, bottom: 26, left: 40 };
+      const narrow = W < 420;
+      const m = { top: 8, right: narrow ? 4 : 12, bottom: 26, left: narrow ? 28 : 40 };
       svg.replaceChildren();
       svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
       const visible = chart.series.filter((s) => on.has(s.key));

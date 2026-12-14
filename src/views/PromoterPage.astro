@@ -7,12 +7,14 @@
  * Access is checked by the page files (src/lib/promoter-access.ts): signed-out visitors are sent to /login.
  */
 import Base from '@/layouts/Base.astro';
+import AreaSwitch from '@/components/AreaSwitch.astro';
+import DevRoleSwitch from '@/components/DevRoleSwitch.astro';
 import PromoterNav from '@/components/PromoterNav.astro';
 import PromotersArea from '@/components/PromotersArea.astro';
 import { avatarHtml } from '@/lib/board-html';
 import { dict, fmt, path, type Locale } from '@/i18n';
 import { chapterName, nextChapter, promoterProgram, site } from '@/config/site';
-import { referralUrl, type Entry } from '@/lib/waitlist';
+import { clientPath, promoterPath, referralUrl, type Entry } from '@/lib/waitlist';
 import { promoterStats } from '@/lib/promoters';
 import { storyDate, type StoryText } from '@/lib/story-layout';
 
@@ -27,6 +29,7 @@ const { locale, promoter, code } = Astro.props;
 const t = dict(locale);
 const p = t.promoterPage;
 const m = t.me;
+const n = t.promoterNav;
 
 const stats = await promoterStats(promoter.id);
 const link = referralUrl(promoter.refCode);
@@ -87,10 +90,25 @@ const board = [...stats.top, ...(stats.me ? [stats.me] : [])];
 const shareBtn = 'grid h-11 w-11 place-items-center rounded-md border border-line bg-ink text-cream transition hover:border-accent hover:text-accent-fg focus-visible:border-accent';
 ---
 
-<Base locale={locale} title={`${p.kicker} - Grand Gallery`} noindex minimal noCta footer={false}>
-  <section class="relative isolate min-h-[100svh] overflow-hidden px-4 pb-24 pt-28 sm:px-8 sm:pt-32">
+<Base locale={locale} title={`${p.kicker} - Grand Gallery`} noindex minimal noCta logout footer={false}>
+  <section class="relative isolate min-h-[100svh] overflow-x-clip px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-20 sm:px-8 sm:pb-24 sm:pt-24">
     <div class="harlequin absolute inset-0 -z-10 opacity-20" aria-hidden="true"></div>
     <div class="absolute inset-0 -z-10 bg-gradient-to-b from-ink/60 via-ink/95 to-ink" aria-hidden="true"></div>
+
+    {import.meta.env.DEV && <DevRoleSwitch email={promoter.emailRaw} current="promoter" />}
+
+    {/* Same width + top slot as the client page so Painel | Cliente does not jump on swipe. */}
+    <div class="mx-auto mb-4 max-w-2xl">
+      <AreaSwitch
+        panelHref={promoterPath(promoter, code)}
+        clientHref={clientPath(promoter, code)}
+        panelLabel={n.areaPanel}
+        clientLabel={n.areaClient}
+        current="panel"
+        label={n.areaSwitch}
+        hint={n.swipeHint}
+      />
+    </div>
 
     <div class="mx-auto max-w-6xl">
       <PromoterNav
@@ -122,14 +140,14 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded-md border border-lin
           ))
         }
         {/* Earnings: highlighted, with the payout rules behind the (i) */}
-        <div class="relative col-span-2 rounded-2xl border border-accent/50 bg-gradient-to-br from-accent/15 to-ink-2/80 p-5 sm:col-span-1">
+        <div class="relative col-span-2 rounded-2xl border border-accent/50 bg-gradient-to-br from-accent/15 to-ink-2/80 p-5 lg:col-span-1">
           <div class="flex items-center gap-2 pr-8 text-mist">
             <Fragment set:html={icon(I.euro, 'h-4 w-4 text-gold')} />
             <p class="text-xs uppercase tracking-wider">{p.stats.earnings}</p>
           </div>
           <button
             type="button"
-            class="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full text-mist transition hover:bg-ink-3 hover:text-cream"
+            class="absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-full text-mist transition hover:bg-ink-3 hover:text-cream"
             aria-label={p.stats.earningsInfo}
             aria-expanded="false"
             aria-controls="earnings-info"
@@ -137,7 +155,7 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded-md border border-lin
           >
             <Fragment set:html={icon(I.info, 'h-4 w-4')} />
           </button>
-          <div id="earnings-info" role="tooltip" hidden class="absolute right-3 top-11 z-20 w-64 rounded-xl border border-line bg-ink-3 p-4 text-xs leading-relaxed text-mist shadow-2xl shadow-black/60" data-info-panel>
+          <div id="earnings-info" role="tooltip" hidden class="absolute right-3 top-12 z-20 w-[min(16rem,calc(100vw-5rem))] rounded-xl border border-line bg-ink-3 p-4 text-xs leading-relaxed text-mist shadow-2xl shadow-black/60" data-info-panel>
             {fmt(p.stats.earningsHint, { days: promoterProgram.payoutDaysAfterEvent })}
           </div>
           <p class="display mt-3 text-4xl text-accent-fg">{eur(stats.earningsCents)}</p>
@@ -145,16 +163,16 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded-md border border-lin
         </div>
       </div>
 
-      <div class="mt-6 grid gap-6 lg:grid-cols-2">
+      <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Left: personal link + live ranking */}
         <div class="flex flex-col gap-6">
-          <div class="rounded-2xl border border-line bg-ink-2/80 p-6 sm:p-7">
+          <div class="rounded-2xl border border-line bg-ink-2/80 p-5 sm:p-7">
             <p class="label text-xs text-gold">{p.linkTitle}</p>
             <div class="mt-3 flex items-center gap-2 rounded-xl border border-line bg-ink py-1.5 pl-4 pr-1.5">
               <span class="min-w-0 flex-1 truncate font-mono text-sm text-cream" title={link}>{linkShown}</span>
               <button
                 type="button"
-                class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-on-accent transition hover:brightness-110"
+                class="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-on-accent transition hover:brightness-110"
                 data-copy={link}
                 data-copied={m.copied}
               >
@@ -181,7 +199,7 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded-md border border-lin
             </div>
           </div>
 
-          <div class="flex flex-1 flex-col rounded-2xl border border-line bg-ink-2/80 p-6 sm:p-7">
+          <div class="flex flex-1 flex-col rounded-2xl border border-line bg-ink-2/80 p-5 sm:p-7">
             <div class="flex items-center justify-between">
               <p class="label text-xs text-gold">{p.boardTitle}</p>
               <span class="inline-flex items-center gap-1.5 text-xs text-mist">
@@ -207,19 +225,19 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded-md border border-lin
                 <p class="mt-4 rounded-xl bg-ink/60 p-4 text-sm text-mist">{p.boardEmpty}</p>
               )
             }
-            <div class="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line pt-4 text-sm">
-              <a href="#ranking" data-area-link class="group inline-flex items-center gap-1.5 font-semibold text-cream hover:text-accent-fg">
+            <div class="mt-auto flex flex-wrap items-center gap-x-5 border-t border-line pt-4 text-sm">
+              <a href="#ranking" data-area-link class="group inline-flex items-center gap-1.5 py-2 font-semibold text-cream hover:text-accent-fg">
                 {p.areaCta}
                 <Fragment set:html={icon(I.arrow, 'h-4 w-4 transition group-hover:translate-x-0.5')} />
               </a>
-              <a href="#commissions" data-area-link class="text-mist hover:text-cream">{p.areaLinks.commissions}</a>
-              <a href="#kit" data-area-link class="text-mist hover:text-cream">{p.areaLinks.kit}</a>
+              <a href="#commissions" data-area-link class="py-2 text-mist hover:text-cream">{p.areaLinks.commissions}</a>
+              <a href="#kit" data-area-link class="py-2 text-mist hover:text-cream">{p.areaLinks.kit}</a>
             </div>
           </div>
         </div>
 
         {/* Right: thermometer */}
-        <div class="rounded-2xl border border-line bg-ink-2/80 p-6 sm:p-7">
+        <div class="rounded-2xl border border-line bg-ink-2/80 p-5 sm:p-7">
           <div class="flex items-start justify-between gap-4">
             <div>
               <p class="label text-xs text-gold">{p.thermoTitle}</p>
