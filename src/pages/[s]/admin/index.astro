@@ -119,8 +119,8 @@ const rangeName = RANGES[range].label;
       kpis.map((k) => {
         const d = delta(k);
         return (
-          <li class="adm-card flex min-h-[7.5rem] flex-col items-center p-3 text-center sm:min-h-[9rem] sm:p-5" title={k.hint}>
-            <p class="adm-label leading-snug">{k.label}</p>
+          <li class="adm-card flex min-h-[7.5rem] flex-col p-3 sm:min-h-[9rem] sm:p-5" title={k.hint}>
+            <p class="adm-label self-start text-left leading-snug">{k.label}</p>
             <p class="flex flex-1 items-center justify-center font-display text-2xl tabular-nums sm:text-4xl">{k.value}</p>
             <p class="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 text-[0.7rem] text-mist sm:text-xs">
               <span class:list={['font-semibold', d.dir > 0 ? 'text-[#5fd08a]' : d.dir < 0 ? 'text-[#ff8f8f]' : 'text-mist']}>
@@ -233,7 +233,12 @@ const rangeName = RANGES[range].label;
   <section class="mt-4 sm:mt-6">
     <h2 class="adm-label">A lista no total (desde o início)</h2>
     <ul class="adm-card mt-3 grid grid-cols-2 divide-line overflow-hidden sm:grid-cols-4 lg:grid-cols-7 [&>li]:border-line [&>li]:border-b lg:[&>li]:border-b-0 lg:[&>li:not(:last-child)]:border-r">
-      {totals.map((x) => <li class="flex flex-col items-center justify-center p-3 text-center sm:p-4"><p class="text-xs text-mist">{x.label}</p><p class="mt-1 text-lg font-semibold tabular-nums sm:text-xl">{x.v}</p></li>)}
+      {totals.map((x) => (
+        <li class="flex min-h-[4.5rem] flex-col p-3 sm:min-h-[5rem] sm:p-4">
+          <p class="self-start text-left text-xs text-mist">{x.label}</p>
+          <p class="flex flex-1 items-center justify-center text-lg font-semibold tabular-nums sm:text-xl">{x.v}</p>
+        </li>
+      ))}
     </ul>
   </section>
 
