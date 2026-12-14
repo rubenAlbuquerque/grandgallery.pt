@@ -157,7 +157,6 @@ export const en = {
       errorGeneric: 'Something went wrong. Try again in a moment.',
       errorRate: 'Too many attempts. Take a breath and try again later.',
       errorBoxes: 'To join, tick the required boxes above: the 18+ one and the Privacy Policy one.',
-      errorCaptcha: 'We couldn’t check you’re not a bot. If a box appears above the button, tick it. Otherwise reload the page and try again.',
     },
     done: {
       title: 'Check your inbox.',
@@ -324,6 +323,7 @@ export const en = {
     code: 'Guest code',
     tablist: 'Your page',
     tabs: { ticket: 'Ticket', wallet: 'Wallet', livecam: 'Live Cam', jukebox: 'Jukebox', feedback: 'Feedback' },
+    promoterPanel: 'Promoter panel',
     readOnly: 'Admin view: read only.',
     readOnlyText: 'You see what the guest sees. The buttons stay off.',
     night: 'Available on the night of the chapter',
@@ -455,6 +455,11 @@ export const en = {
     area: 'Promoters area',
     code: 'Promoter code',
     admin: 'Admin',
+    clientApp: 'Open the client app',
+    areaSwitch: 'Switch area',
+    areaPanel: 'Promoter',
+    areaClient: 'Client',
+    swipeHint: 'Swipe',
   },
   promoters: {
     title: 'Promoters area',

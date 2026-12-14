@@ -108,28 +108,28 @@ const to = Math.min(total, page * PER);
   <Fragment slot="actions">
     {
       sheetsOn && (
-        <form method="post" action="/api/admin/sheets-sync" title="Copia a base de dados inteira para o Google Sheets. É a única forma de atualizar a folha, por agora.">
-          <button class="adm-btn">
+        <form method="post" action="/api/admin/sheets-sync" class="w-full sm:w-auto" title="Copia a base de dados inteira para o Google Sheets. É a única forma de atualizar a folha, por agora.">
+          <button class="adm-btn w-full sm:w-auto">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2M3 12A9 9 0 0 1 18.5 5.8M21 4v5h-5M3 20v-5h5" /></svg>
             Sincronizar Google Sheets
           </button>
         </form>
       )
     }
-    <a href="/api/admin/export.csv" class="adm-btn adm-btn-primary">Exportar CSV</a>
+    <a href="/api/admin/export.csv" class="adm-btn adm-btn-primary w-full sm:w-auto">Exportar CSV</a>
   </Fragment>
 
   {sheetsMsg && <p class:list={['mb-4 rounded-xl border px-4 py-3 text-sm', sheetsMsg.error ? 'border-[#ff8f8f]/40 text-[#ffb3b3]' : 'border-[#5fd08a]/40 text-cream']} role="status">{sheetsMsg.text}</p>}
   {deletedMsg && <p class:list={['mb-4 rounded-xl border px-4 py-3 text-sm', deletedMsg.error ? 'border-[#ff8f8f]/40 text-[#ffb3b3]' : 'border-line text-cream']} role="status">{deletedMsg.text}</p>}
 
   {/* Status tabs */}
-  <nav class="flex gap-1 overflow-x-auto border-b border-line text-sm" aria-label="Estado">
+  <nav class="-mx-4 flex gap-1 overflow-x-auto border-b border-line px-4 text-sm sm:mx-0 sm:px-0" aria-label="Estado">
     {
       tabs.map((t) => (
         <a
           href={qs({ status: t.k, page: 1 })}
           aria-current={t.k === status ? 'page' : undefined}
-          class:list={['-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-4 pb-3', t.k === status ? 'border-accent font-semibold text-cream' : 'border-transparent text-mist hover:text-cream']}
+          class:list={['-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 pb-3 sm:gap-2 sm:px-4', t.k === status ? 'border-accent font-semibold text-cream' : 'border-transparent text-mist hover:text-cream']}
         >
           {t.label}
           <span class="rounded-md bg-ink-2 px-1.5 py-0.5 text-xs tabular-nums text-mist">{t.n}</span>
@@ -141,9 +141,9 @@ const to = Math.min(total, page * PER);
   {/* Filters */}
   <form method="get" class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto_auto] lg:items-end">
     <input type="hidden" name="status" value={status} />
-    <label class="block">
+    <label class="block sm:col-span-2 lg:col-span-1">
       <span class="adm-label">Pesquisar</span>
-      <input name="q" value={search} placeholder="Nome, email, telemóvel, Instagram ou código" class="adm-input mt-1.5" />
+      <input name="q" value={search} placeholder="Nome, email, telemóvel…" class="adm-input mt-1.5" />
     </label>
     <label class="block">
       <span class="adm-label">Tipo</span>
@@ -164,24 +164,25 @@ const to = Math.min(total, page * PER);
       <input type="checkbox" name="flagged" value="1" checked={flaggedOnly} class="h-4 w-4 accent-[var(--accent)]" />
       Só sinalizados
     </label>
-    <div class="flex gap-2">
-      <button class="adm-btn adm-btn-primary">Filtrar</button>
-      <a href="?" class="adm-btn">Limpar</a>
+    <div class="flex gap-2 sm:col-span-2 lg:col-span-1">
+      <button class="adm-btn adm-btn-primary flex-1 sm:flex-none">Filtrar</button>
+      <a href="?" class="adm-btn flex-1 sm:flex-none">Limpar</a>
     </div>
   </form>
 
   {/* Table */}
   <div class="adm-card mt-5 overflow-hidden">
-    <div class="flex items-center justify-between border-b border-line px-4 py-3 text-xs text-mist">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3 text-xs text-mist">
       <span>{total ? `A mostrar ${from}-${to} de ${total}` : 'Sem resultados'}</span>
-      <span>Desliza para o lado para ver todas as colunas →</span>
+      <span class="adm-scroll-hint">Desliza para o lado →</span>
+      <span class="hidden sm:inline">Desliza para o lado para ver todas as colunas →</span>
     </div>
     <div class="overflow-x-auto">
       <table class="adm-table w-full min-w-[1700px] text-left text-sm">
         <thead>
           <tr>
-            <th class="sticky left-0 z-10 w-16">Pos.</th>
-            <th class="sticky left-16 z-10">Nome</th>
+            <th class="sticky left-0 z-10 hidden w-16 sm:table-cell">Pos.</th>
+            <th class="sticky left-0 z-10 sm:left-16">Nome</th>
             <th>Email</th>
             <th>Telemóvel</th>
             <th>Instagram</th>
@@ -206,8 +207,8 @@ const to = Math.min(total, page * PER);
               const pr = promoterBadge(r.promoterStatus);
               return (
                 <tr>
-                  <td class="sticky left-0 bg-ink-2 font-mono text-xs text-mist">{pos?.position ? `#${pos.position}` : '-'}</td>
-                  <td class="sticky left-16 bg-ink-2 font-semibold">
+                  <td class="sticky left-0 hidden bg-ink-2 font-mono text-xs text-mist sm:table-cell">{pos?.position ? `#${pos.position}` : '-'}</td>
+                  <td class="sticky left-0 bg-ink-2 font-semibold sm:left-16">
                     {r.name}
                     {r.flagged && <span class="adm-badge adm-badge-bad ml-2" title="Possível auto-referral">Sinalizado</span>}
                   </td>

@@ -10,76 +10,9 @@ type Props = {
   t: Dict['waitlist'];
   /** Chapter the list is for; `?chapter=` in the URL overrides it (attribution only). */
   defaultChapter: string;
-  turnstileSiteKey?: string;
   privacyHref: string;
 };
 
-
-declare global {
-  interface Window {
-    turnstile?: {
-      render: (el: HTMLElement, opts: Record<string, unknown>) => string;
-      reset: (id?: string) => void;
-    };
-  }
-}
-
-// Cloudflare's documented always-pass site key, used when none is configured (dev).
-const TEST_SITE_KEY = '1x00000000000000000000AA';
-
-function useTurnstile(siteKey: string, locale: string) {
-  const ref = useRef<HTMLDivElement>(null);
-  const widget = useRef<string | null>(null);
-  // Kept in a ref too, so a submit that is waiting for the token sees it arrive.
-  const tokenRef = useRef('');
-  const setToken = (t: string) => (tokenRef.current = t);
-  useEffect(() => {
-    let cancelled = false;
-    const render = () => {
-      if (cancelled || !ref.current || !window.turnstile || widget.current) return;
-      widget.current = window.turnstile.render(ref.current, {
-        sitekey: siteKey,
-        theme: 'dark',
-        language: locale,
-        // Invisible unless Cloudflare needs the person to click: then the box shows above the button.
-        appearance: 'interaction-only',
-        callback: (t: string) => setToken(t),
-        'expired-callback': () => setToken(''),
-        'error-callback': () => setToken(''),
-      });
-    };
-    if (window.turnstile) render();
-    else {
-      const id = 'cf-turnstile-script';
-      let s = document.getElementById(id) as HTMLScriptElement | null;
-      if (!s) {
-        s = document.createElement('script');
-        s.id = id;
-        s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-        s.async = true;
-        document.head.appendChild(s);
-      }
-      s.addEventListener('load', render);
-      // The script may have finished loading before this effect ran: then 'load' never fires again.
-      const poll = window.setInterval(() => window.turnstile && (render(), window.clearInterval(poll)), 250);
-      window.setTimeout(() => window.clearInterval(poll), 15_000);
-    }
-    return () => {
-      cancelled = true;
-    };
-  }, [siteKey, locale]);
-  /** The token, waiting up to `ms` for it: Cloudflare usually needs a second or two after the page loads. */
-  const waitForToken = async (ms = 8000) => {
-    const end = Date.now() + ms;
-    while (!tokenRef.current && Date.now() < end) await new Promise((r) => setTimeout(r, 200));
-    return tokenRef.current;
-  };
-  const reset = () => {
-    setToken('');
-    if (widget.current) window.turnstile?.reset(widget.current);
-  };
-  return { ref, waitForToken, reset };
-}
 
 function readAttribution() {
   const q = new URLSearchParams(location.search);
@@ -109,7 +42,7 @@ type Problem = 'missing' | 'invalid';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteKey, privacyHref }: Props) {
+export default function WaitlistForm({ locale, t, defaultChapter, privacyHref }: Props) {
   const f = t.form;
   const r = t.rules;
   const [promoter, setPromoter] = useState(false);
@@ -135,7 +68,6 @@ export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteK
   const [error, setError] = useState('');
   const [sentTo, setSentTo] = useState('');
   const [invalid, setInvalid] = useState<Record<string, Problem>>({});
-  const ts = useTurnstile(turnstileSiteKey || TEST_SITE_KEY, locale);
   const doneRef = useRef<HTMLDivElement>(null);
   const chapter = useRef(defaultChapter);
 
@@ -177,12 +109,6 @@ export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteK
     }
     setState('sending');
     setError('');
-    const turnstileToken = await ts.waitForToken();
-    if (!turnstileToken) {
-      setError(f.errorCaptcha);
-      setState('idle');
-      return;
-    }
     try {
       const res = await fetch('/api/waitlist/join', {
         method: 'POST',
@@ -199,7 +125,6 @@ export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteK
           marketing: !!data.get('marketing'),
           locale,
           website: data.get('website') || undefined,
-          turnstileToken,
           ...readAttribution(),
         }),
       });
@@ -210,11 +135,10 @@ export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteK
         return;
       }
       const body = (await res.json().catch(() => ({}))) as { error?: string };
-      setError(body.error === 'rate' ? f.errorRate : body.error === 'captcha' ? f.errorCaptcha : f.errorGeneric);
+      setError(body.error === 'rate' ? f.errorRate : f.errorGeneric);
     } catch {
       setError(f.errorGeneric);
     }
-    ts.reset();
     setState('idle');
   }
 
@@ -271,7 +195,7 @@ export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteK
             {t.done.wrongEmail}{' '}
             <button
               type="button"
-              // A fresh page: the anti-bot check (Turnstile) is set up again with the empty form.
+              // A fresh page, with an empty form.
               onClick={() => location.reload()}
               className="font-semibold text-cream underline decoration-gold underline-offset-4 hover:text-gold"
             >
@@ -443,7 +367,6 @@ export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteK
         )}
       </div>
 
-      <div ref={ts.ref} className="min-h-0" />
 
       {/* The list's own perk, right before the button */}
       <p className="flex items-center gap-3 rounded-2xl border border-gold/30 bg-gold/[0.07] px-4 py-3 text-sm font-semibold text-cream sm:text-base">

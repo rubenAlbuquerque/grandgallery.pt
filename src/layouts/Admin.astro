@@ -4,7 +4,9 @@
  * Pages pass `active` so the current section is marked, and fill the "actions" slot with their buttons.
  */
 import '@/styles/global.css';
+import DevRoleSwitch from '@/components/DevRoleSwitch.astro';
 import { adminPath } from '@/lib/admin';
+import { currentGuest } from '@/lib/waitlist';
 
 interface Props {
   title: string;
@@ -23,6 +25,9 @@ const nav = [
   { key: 'waitlist', label: 'Waitlist', href: `${home}/waitlist` },
   { key: 'promoters', label: 'Promotores', href: `${home}/promoters` },
 ];
+const persona = import.meta.env.DEV ? Astro.cookies.get('gg_dev_persona')?.value?.trim() : '';
+const guest = import.meta.env.DEV && authed ? await currentGuest(Astro.cookies) : null;
+const devEmail = persona || guest?.emailRaw || '';
 ---
 
 <!doctype html>
@@ -35,49 +40,54 @@ const nav = [
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
   <body class="min-h-screen bg-ink text-cream antialiased">
+    {import.meta.env.DEV && authed && <DevRoleSwitch email={devEmail} current="admin" />}
     <header class="sticky top-0 z-40 border-b border-line bg-ink/90 backdrop-blur">
-      <div class="mx-auto flex h-16 max-w-[1440px] items-center gap-6 px-4 sm:px-8">
-        <a href={home} class="flex items-center gap-3">
-          <span class="font-display text-lg tracking-[0.06em]">GRAND GALLERY</span>
-          <span class="rounded-md border border-line bg-ink-2 px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-gold">Admin</span>
-        </a>
-        {
-          authed && (
-            <>
-              <nav class="flex h-full items-stretch gap-1 overflow-x-auto text-sm" aria-label="Admin">
-                {nav.map((x) => (
-                  <a
-                    href={x.href}
-                    aria-current={x.key === active ? 'page' : undefined}
-                    class:list={[
-                      'flex items-center whitespace-nowrap border-b-2 px-3 transition',
-                      x.key === active ? 'border-accent font-semibold text-cream' : 'border-transparent text-mist hover:text-cream',
-                    ]}
-                  >
-                    {x.label}
-                  </a>
-                ))}
-              </nav>
-              <div class="ml-auto flex items-center gap-2 text-sm">
+      <div class="mx-auto max-w-[1440px]">
+        <div class="flex h-14 items-center gap-3 px-4 sm:h-16 sm:gap-6 sm:px-8">
+          <a href={home} class="flex min-w-0 items-center gap-2 sm:gap-3">
+            <span class="font-display text-base tracking-[0.06em] sm:text-lg">GRAND GALLERY</span>
+            <span class="shrink-0 rounded-md border border-line bg-ink-2 px-1.5 py-0.5 text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-gold sm:px-2 sm:text-[0.65rem]">Admin</span>
+          </a>
+          {
+            authed && (
+              <div class="ml-auto flex shrink-0 items-center gap-2 text-sm">
                 <a href="/" target="_blank" rel="noopener" class="hidden rounded-lg px-3 py-2 text-mist hover:bg-ink-2 hover:text-cream sm:block">Ver site ↗</a>
                 <form method="post" action="/api/admin/logout">
-                  <button class="rounded-lg border border-line px-3 py-2 text-mist hover:border-mist/40 hover:text-cream">Sair</button>
+                  <button class="rounded-lg border border-line px-3 py-2 text-mist hover:border-mist/40 hover:text-cream" aria-label="Sair">Sair</button>
                 </form>
               </div>
-            </>
+            )
+          }
+        </div>
+        {
+          authed && (
+            <nav class="flex gap-1 overflow-x-auto border-t border-line px-2 text-sm sm:px-8" aria-label="Admin">
+              {nav.map((x) => (
+                <a
+                  href={x.href}
+                  aria-current={x.key === active ? 'page' : undefined}
+                  class:list={[
+                    'flex h-11 shrink-0 items-center whitespace-nowrap border-b-2 px-3 transition',
+                    x.key === active ? 'border-accent font-semibold text-cream' : 'border-transparent text-mist hover:text-cream',
+                  ]}
+                >
+                  {x.label}
+                </a>
+              ))}
+            </nav>
           )
         }
       </div>
     </header>
-    <main class="mx-auto max-w-[1440px] px-4 py-8 sm:px-8 sm:py-10">
+    <main class="mx-auto max-w-[1440px] px-4 py-6 sm:px-8 sm:py-10">
       {
         authed && (
-          <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h1 class="font-display text-3xl tracking-tight sm:text-4xl">{title}</h1>
+          <div class="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+            <div class="min-w-0">
+              <h1 class="font-display text-2xl tracking-tight sm:text-4xl">{title}</h1>
               {description && <p class="mt-1.5 max-w-3xl text-sm text-mist">{description}</p>}
             </div>
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
               <slot name="actions" />
             </div>
           </div>
@@ -98,6 +108,7 @@ const nav = [
   .adm-btn {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 0.5rem;
     min-height: 2.5rem;
     padding: 0 1rem;
@@ -108,6 +119,14 @@ const nav = [
     font-weight: 600;
     color: var(--color-cream);
     transition: border-color 0.15s, background 0.15s;
+  }
+  .adm-scroll-hint {
+    display: none;
+  }
+  @media (max-width: 639px) {
+    .adm-scroll-hint {
+      display: block;
+    }
   }
   .adm-btn:hover {
     border-color: color-mix(in oklab, var(--color-cream) 35%, transparent);
@@ -142,7 +161,7 @@ const nav = [
     color: var(--color-mist);
   }
   .adm-table th {
-    padding: 0.75rem 1rem;
+    padding: 0.65rem 0.75rem;
     font-size: 0.7rem;
     font-weight: 600;
     letter-spacing: 0.06em;
@@ -153,10 +172,18 @@ const nav = [
     border-bottom: 1px solid var(--color-line);
   }
   .adm-table td {
-    padding: 0.8rem 1rem;
+    padding: 0.7rem 0.75rem;
     white-space: nowrap;
     border-bottom: 1px solid var(--color-line);
     vertical-align: middle;
+  }
+  @media (min-width: 640px) {
+    .adm-table th {
+      padding: 0.75rem 1rem;
+    }
+    .adm-table td {
+      padding: 0.8rem 1rem;
+    }
   }
   .adm-table tbody tr:hover td {
     background: color-mix(in oklab, var(--color-ink-3) 60%, transparent);

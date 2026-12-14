@@ -20,7 +20,7 @@ const t = dict(locale).promoters;
 // Cache headers are set by the page files (src/pages/[s]/promoters.astro): headers set inside a component come too late.
 ---
 
-<Base locale={locale} title={`${t.title} - Grand Gallery`} description={t.description} noindex minimal noCta footer={false}>
+<Base locale={locale} title={`${t.title} - Grand Gallery`} description={t.description} noindex minimal noCta logout={!!viewer} footer={false}>
   <section class="relative isolate min-h-[100svh] overflow-hidden px-4 pb-24 pt-28 sm:px-8 sm:pt-32">
     <div class="harlequin absolute inset-0 -z-10 opacity-20" aria-hidden="true"></div>
     <div class="absolute inset-0 -z-10 bg-gradient-to-b from-ink/60 via-ink/95 to-ink" aria-hidden="true"></div>

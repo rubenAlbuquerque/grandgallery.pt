@@ -157,7 +157,6 @@ export const pt: Dict = {
       errorGeneric: 'Algo correu mal. Tenta de novo daqui a pouco.',
       errorRate: 'Demasiadas tentativas. Respira fundo e tenta mais tarde.',
       errorBoxes: 'Para entrar, marca as caixas obrigatórias acima: a dos 18 anos e a da Política de Privacidade.',
-      errorCaptcha: 'Não conseguimos confirmar que não és um robô. Se aparecer uma caixa acima do botão, marca-a. Se não, recarrega a página e tenta de novo.',
     },
     done: {
       title: 'Vê o teu email.',
@@ -323,6 +322,7 @@ export const pt: Dict = {
     code: 'Código de convidado',
     tablist: 'A tua página',
     tabs: { ticket: 'Bilhete', wallet: 'Wallet', livecam: 'Live Cam', jukebox: 'Jukebox', feedback: 'Feedback' },
+    promoterPanel: 'Painel de promotor',
     readOnly: 'Vista do admin: só leitura.',
     readOnlyText: 'Vês o que o convidado vê. Os botões ficam desligados.',
     night: 'Disponível na noite do capítulo',
@@ -454,6 +454,11 @@ export const pt: Dict = {
     area: 'Área de promotores',
     code: 'Código de promotor',
     admin: 'Admin',
+    clientApp: 'Abrir a app de cliente',
+    areaSwitch: 'Mudar de área',
+    areaPanel: 'Promotor',
+    areaClient: 'Cliente',
+    swipeHint: 'Desliza',
   },
   promoters: {
     title: 'Área de promotores',

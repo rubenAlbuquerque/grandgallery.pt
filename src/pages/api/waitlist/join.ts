@@ -1,7 +1,6 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { json, clientIp, sameOrigin } from '@/lib/http';
-import { verifyTurnstile } from '@/lib/turnstile';
 import { allow } from '@/lib/rate-limit';
 import { hashIp } from '@/lib/crypto';
 import { normalizeEmail, isDisposable } from '@/lib/email-normalize';
@@ -32,7 +31,6 @@ const Body = z.object({
   ref: opt(16),
   utm: z.object({ source: opt(100), medium: opt(100), campaign: opt(100), content: opt(100) }).default({}),
   referrer: opt(500),
-  turnstileToken: opt(4096),
   website: z.string().max(0).optional(), // honeypot: must stay empty
 }).refine((b) => !b.wantsPromoter || !!b.phone, { path: ['phone'], message: 'phone required for promoters' });
 
@@ -54,7 +52,6 @@ export const POST: APIRoute = async (ctx) => {
 
   if (!(await allow(`join:ip:${ipHash ?? 'unknown'}`, 8, 3600))) return json({ error: 'rate' }, 429);
   if (!(await allow(`join:email:${emailNormalized}`, 3, 3600))) return json({ error: 'rate' }, 429);
-  if (!(await verifyTurnstile(b.turnstileToken, ip))) return json({ error: 'captcha' }, 400);
 
   // Disposable inboxes get the same answer as everyone else, but nothing is stored or sent.
   if (isDisposable(emailNormalized)) return json({ ok: true });

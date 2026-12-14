@@ -36,7 +36,7 @@ const payouts = chapters
     return { name: chapterName(c, locale), party: day(party), payout: day(new Date(party.getTime() + promoterProgram.payoutDaysAfterEvent * 86_400_000)) };
   });
 const kitPhotos = promoterProgram.kit.photos.map((key) => photo(key));
-const card = 'rounded-2xl border border-line bg-ink-2/80 p-6 sm:p-7';
+const card = 'rounded-2xl border border-line bg-ink-2/80 p-5 sm:p-7';
 const kicker = 'label text-xs text-gold';
 const h2 = 'display mt-2 scroll-mt-28 text-2xl sm:text-3xl';
 ---
@@ -100,7 +100,7 @@ const h2 = 'display mt-2 scroll-mt-28 text-2xl sm:text-3xl';
 </div>
 
 {/* 2. Prizes, winner perks, commission */}
-<div class="mt-14 grid gap-6 lg:grid-cols-3">
+<div class="mt-14 grid grid-cols-1 gap-6 lg:grid-cols-3">
   <div class={card}>
     <p class={kicker}>{t.sections.prizes}</p>
     <h2 id="prizes" class={h2}>{t.prizesTitle}</h2>
@@ -118,7 +118,7 @@ const h2 = 'display mt-2 scroll-mt-28 text-2xl sm:text-3xl';
     </ol>
   </div>
 
-  <div class="rounded-2xl border border-gold/60 bg-gradient-to-b from-gold/10 to-ink-2/80 p-6 sm:p-7">
+  <div class="rounded-2xl border border-gold/60 bg-gradient-to-b from-gold/10 to-ink-2/80 p-5 sm:p-7">
     <p class={kicker}>{t.winnerKicker}</p>
     <h2 class={h2}>{t.winnerTitle}</h2>
     <ul class="mt-5 space-y-3">
@@ -190,7 +190,7 @@ const h2 = 'display mt-2 scroll-mt-28 text-2xl sm:text-3xl';
   <h2 id="kit" class={h2}>{t.kitTitle}</h2>
   <p class="mt-2 text-sm text-mist">{t.kitText}</p>
 
-  <div class="mt-6 grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+  <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.2fr_1fr]">
     <div class={card}>
       <p class={kicker}>{t.kitPhotos}</p>
       <div class="mt-4 grid grid-cols-3 gap-3">

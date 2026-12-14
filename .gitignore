@@ -6,9 +6,8 @@ dist/
 .screens/
 test-results/
 .env
-.env.*
-!.env.example
 *.log
 .DS_Store
 .wrangler/
 .dev.vars*
+.cursor
