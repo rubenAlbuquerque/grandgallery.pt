@@ -4,7 +4,6 @@ import WaitlistForm from '../waitlist/WaitlistForm';
 import Countdown from '../Countdown.astro';
 import { dict, fmt, path, type Locale } from '@/i18n';
 import { chapterName, nextChapter, site } from '@/config/site';
-import { PUBLIC_TURNSTILE_SITE_KEY } from 'astro:env/client';
 import heroMask from '@/assets/chapters/assalto/hero-harlequin-mask.jpg';
 import partyMask from '@/assets/chapters/assalto/party-mask-drink.jpg';
 
@@ -65,7 +64,7 @@ const dateShort = new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: '2-d
     </div>
 
     <div data-waitlist-form id="join" class="lg:col-start-2 lg:row-span-2 lg:row-start-1">
-      <WaitlistForm client:visible locale={locale} t={w} defaultChapter={nextChapter.slug} turnstileSiteKey={PUBLIC_TURNSTILE_SITE_KEY} privacyHref={path(locale, '/privacy')} />
+      <WaitlistForm client:visible locale={locale} t={w} defaultChapter={nextChapter.slug} privacyHref={path(locale, '/privacy')} />
     </div>
 
     <div class="lg:col-start-1 lg:row-start-2 lg:mt-12">

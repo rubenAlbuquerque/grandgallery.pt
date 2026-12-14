@@ -157,7 +157,6 @@ export const pt: Dict = {
       errorGeneric: 'Algo correu mal. Tenta de novo daqui a pouco.',
       errorRate: 'Demasiadas tentativas. Respira fundo e tenta mais tarde.',
       errorBoxes: 'Para entrar, marca as caixas obrigatórias acima: a dos 18 anos e a da Política de Privacidade.',
-      errorCaptcha: 'Não conseguimos confirmar que não és um robô. Se aparecer uma caixa acima do botão, marca-a. Se não, recarrega a página e tenta de novo.',
     },
     done: {
       title: 'Vê o teu email.',
