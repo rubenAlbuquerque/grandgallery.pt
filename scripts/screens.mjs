@@ -23,7 +23,7 @@ const scenes = ['home', 'about', 'experience', 'chapters', 'faq', 'contact'];
 
 for (const [label, opts] of [
   ['desktop', { viewport: { width: 1440, height: 900 } }],
-  ['mobile', devices['iPhone 13']],
+  ['mobile', devices['Galaxy Z Flip 7']],
 ]) {
   await run(label, opts, async (page) => {
     await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });

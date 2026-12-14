@@ -30,7 +30,7 @@ async function clean(page) {
 
 const browser = await chromium.launch();
 for (const [name, url] of profiles) {
-  const ctx = await browser.newContext({ ...devices['iPhone 13'], locale: 'pt-PT' });
+  const ctx = await browser.newContext({ ...devices['Galaxy Z Flip 7'], locale: 'pt-PT' });
   const page = await ctx.newPage();
   try {
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
