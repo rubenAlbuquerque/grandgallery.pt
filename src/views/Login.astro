@@ -58,7 +58,6 @@ const devMsg = import.meta.env.DEV ? q.get('dev') : null;
               data-show-label={l.showPassword}
               data-hide-label={l.hidePassword}
             >
-              {/* Crossfade icons with blur — same control, stacked glyphs */}
               <span class="icon-crossfade" aria-hidden="true">
                 <svg data-eye-open class="is-on h-[1.15rem] w-[1.15rem]" viewBox="0 0 24 24" fill="none">
                   <path d="M2.5 12s3.5-7 9.5-7 9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
@@ -80,7 +79,6 @@ const devMsg = import.meta.env.DEV ? q.get('dev') : null;
         <p class="text-base font-semibold leading-snug text-cream">{l.forgot}</p>
         <p class="text-[0.8125rem] leading-relaxed text-muted">{l.forgotText}</p>
         <button type="button" class="btn btn-ghost w-full" data-forgot>{l.forgotCta}</button>
-        {/* Expand the same card — status reveals in place under Doherty timing */}
         <div class="expand-mask" data-forgot-expand>
           <div>
             <p class="hidden pt-1 text-sm text-muted" role="status" data-forgot-sent>{l.sent}</p>

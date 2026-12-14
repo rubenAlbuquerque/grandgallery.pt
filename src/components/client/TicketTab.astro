@@ -1,10 +1,4 @@
 ---
-/**
- * "Ticket" tab: the page title ("Your seat, <name>."), then the guest's pass: "Grand Gallery" and the guest's
- * discount (site.earlyAccessDiscountPct) on top, the personal code + QR (sized to fit above the fold on phones),
- * and below the perforation the confirmation text and the hint. "Checked in at HH:MM" shows once the code is read at the door
- * (prop checkedInAt, null for now).
- */
 import { dict, fmt } from '@/i18n';
 import { site } from '@/config/site';
 import { lisbonTime } from '@/lib/client-ui';
@@ -23,11 +17,9 @@ const p = t.client.ticket;
 </header>
 
 <article class="pass relative mx-auto max-w-md overflow-hidden rounded-lg border border-outline-subtle bg-surface-card">
-  {/* Top band: the house and the guest's discount */}
-  <div class="flex items-center justify-start gap-2 border-b border-outline-subtle bg-surface-high px-4 py-3 sm:gap-2.5 sm:px-5 sm:py-4">
+  <div class="flex items-center gap-2 border-b border-outline-subtle bg-surface-high px-4 py-3 sm:gap-2.5 sm:px-5 sm:py-4">
     <span class="label shrink-0 whitespace-nowrap text-[0.65rem] text-gold sm:text-[0.7rem]">Grand Gallery</span>
     <span class="inline-flex w-fit shrink-0 items-center gap-1 rounded bg-crimson px-1.5 py-1 text-[0.65rem] font-semibold leading-none text-on-crimson sm:px-2 sm:text-[0.75rem]" title={m.discount.replace('{pct}', String(site.earlyAccessDiscountPct))}>
-      {/* Price tag */}
       <svg viewBox="0 0 16 16" class="size-3 shrink-0" fill="none" aria-hidden="true">
         <path d="M8.6 1.8H13a1.2 1.2 0 0 1 1.2 1.2v4.4a1.2 1.2 0 0 1-.35.85l-5.6 5.6a1.2 1.2 0 0 1-1.7 0L2.15 9.45a1.2 1.2 0 0 1 0-1.7l5.6-5.6a1.2 1.2 0 0 1 .85-.35Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
         <circle cx="11" cy="5" r="1.1" fill="currentColor" />
@@ -36,8 +28,7 @@ const p = t.client.ticket;
     </span>
   </div>
 
-  {/* Personal code + QR: code first so it is readable without scrolling on short phones. */}
-  <div class="pass-passcode flex flex-col items-center gap-3 px-5 pb-5 pt-5 text-center sm:px-6 sm:pb-7 sm:pt-6">
+  <div class="flex flex-col items-center gap-3 px-5 pb-5 pt-5 text-center sm:px-6 sm:pb-7 sm:pt-6">
     {
       checkedInAt && (
         <p class="mx-auto mb-1 flex w-fit items-center gap-2 rounded border border-gold/50 px-3 py-1.5 text-sm text-cream" role="status">
@@ -56,14 +47,12 @@ const p = t.client.ticket;
     />
   </div>
 
-  {/* Perforation */}
-  <div class="perforation relative mx-4 flex items-center" aria-hidden="true">
+  <div class="relative mx-4 flex items-center" aria-hidden="true">
     <span class="size-4 shrink-0 -translate-x-1/2 rounded-full border border-outline-subtle bg-surface"></span>
     <div class="mx-2 h-px flex-1 border-t border-dashed border-outline-subtle"></div>
     <span class="size-4 shrink-0 translate-x-1/2 rounded-full border border-outline-subtle bg-surface"></span>
   </div>
 
-  {/* Notes */}
   <div class="space-y-3 px-5 pb-5 pt-5 text-[0.9375rem] leading-relaxed text-on-surface sm:px-6 sm:pb-6">
     <p class="text-pretty">{updated ? m.updatedText : m.confirmedText}</p>
     <p class="text-[0.8125rem] text-muted">{m.qrHint}</p>
@@ -71,7 +60,6 @@ const p = t.client.ticket;
 </article>
 
 <style>
-  /* Fit A3F9-1C2B-77DE on narrow Flip widths without clipping; scale up when there is room. */
   .pass-code {
     font-size: clamp(1.05rem, 4.6vw, 1.65rem);
     letter-spacing: 0.12em;
@@ -81,7 +69,6 @@ const p = t.client.ticket;
     max-width: 100%;
   }
 
-  /* QR shrinks on short viewports so code + QR stay above the fold with the area switch. */
   .pass-qr {
     width: min(13.5rem, 52vw, 32svh);
   }

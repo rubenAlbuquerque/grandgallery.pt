@@ -1,9 +1,5 @@
 ---
-/**
- * Top switch between the promoter panel and the client app (src/scripts/area-swipe.ts).
- * Fixed height so both pages put the control in the same spot. Stories-style swipe follows the finger;
- * the sliding hand glyphs + page dots carry the swipe affordance (no text hint).
- */
+/** Panel ↔ client switch (swipe via area-swipe.ts). Fixed height so both pages align. */
 interface Props {
   panelHref: string
   clientHref: string
@@ -79,7 +75,6 @@ const onPanel = current === 'panel'
 </div>
 
 <style>
-  /* Locked geometry so panel ↔ client land on the same spot. */
   .area-switch-wrap {
     height: 3.85rem;
   }

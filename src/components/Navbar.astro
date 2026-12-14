@@ -80,8 +80,7 @@ const otherHref = alternatePath(Astro.url.pathname, other);
       {
         !noCta && !logout && (
           <>
-            {/* Always in the top bar next to language: icon on phones (fits with EN/PT + ☰), text from sm.
-                site.ts toggles `hidden` past the hero on wide screens to swap this with the CTA. */}
+            {/* Icon on phones; site.ts swaps this with the CTA past the hero on sm+. */}
             <a href={loginHref} class="grid h-11 w-11 place-items-center rounded bg-cream text-on-cream transition-opacity hover:opacity-90 active:scale-[0.98] sm:h-auto sm:w-auto sm:min-h-11 sm:px-5 sm:py-2.5 sm:text-[0.68rem] sm:font-semibold sm:uppercase sm:tracking-[0.12em]" data-track="login_click" data-track-props='{"where":"nav"}' data-nav-login>
               <svg class="block h-[18px] w-[18px] sm:hidden" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.8" />
@@ -89,7 +88,6 @@ const otherHref = alternatePath(Astro.url.pathname, other);
               </svg>
               <span class="sr-only sm:not-sr-only">{t.nav.login}</span>
             </a>
-            {/* Past the hero (sm+), the login button turns into the waitlist (or tickets) CTA. */}
             <a href={cta.href} target={cta.external ? '_blank' : undefined} rel={cta.external ? 'noopener' : undefined} class="hidden whitespace-nowrap rounded border border-crimson bg-crimson px-5 py-2.5 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-on-crimson transition-opacity hover:opacity-90" data-track={cta.external ? 'tickets_click' : 'cta_join'} data-track-props='{"where":"nav"}' data-nav-cta>
               {onSale ? t.nav.tickets : t.nav.save}
             </a>

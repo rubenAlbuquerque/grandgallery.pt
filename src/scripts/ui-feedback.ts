@@ -1,25 +1,15 @@
-/**
- * Shared micro-interaction helpers: pulse-to-confirm + copy feedback.
- * Keep under the Doherty threshold (~400ms) so confirmation feels instant.
- */
-
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** Pulse the same element to confirm an action succeeded. */
 export const pulseConfirm = (el: HTMLElement) => {
   if (reducedMotion()) return
   el.classList.remove('ui-confirm')
-  // Restart the animation if it is already mid-pulse.
   void el.offsetWidth
   el.classList.add('ui-confirm')
   const done = () => el.classList.remove('ui-confirm')
   el.addEventListener('animationend', done, { once: true })
 }
 
-/**
- * Copy text, swap the control label on the same element, pulse to confirm, then restore.
- * Uses data-copied for the temporary label when present.
- */
+/** Copy text, swap label via data-copied when present, pulse, then restore. */
 export const copyWithConfirm = async (btn: HTMLButtonElement, text: string) => {
   try {
     await navigator.clipboard.writeText(text)

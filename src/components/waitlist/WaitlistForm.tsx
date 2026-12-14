@@ -4,6 +4,7 @@ import { instagramUrl, normalizeInstagram } from '@/lib/instagram';
 import { site } from '@/config/site';
 import { buildPhone, countryOptions, DEFAULT_COUNTRY, DIAL } from '@/lib/phone';
 import { mailboxFor } from '@/lib/mailbox';
+import { pulseConfirm } from '@/scripts/ui-feedback';
 
 type Props = {
   locale: 'en' | 'pt';
@@ -12,7 +13,6 @@ type Props = {
   defaultChapter: string;
   privacyHref: string;
 };
-
 
 function readAttribution() {
   const q = new URLSearchParams(location.search);
@@ -51,18 +51,16 @@ export default function WaitlistForm({ locale, t, defaultChapter, privacyHref }:
   // Shown while typing; a trailing dot is allowed so "ana." on the way to "ana.silva" doesn't flash an error.
   const igBadLive = !!igRaw.trim() && !normalizeInstagram(igRaw.replace(/\.$/, ''));
   const [country, setCountry] = useState(DEFAULT_COUNTRY);
-  // Controlled so the button stays disabled until every required field is filled in.
   const [name, setName] = useState('');
   const [emailVal, setEmailVal] = useState('');
   const [phoneVal, setPhoneVal] = useState('');
   const [ageOk, setAgeOk] = useState(false);
   const [consentOk, setConsentOk] = useState(false);
-  // Built in the browser only: country names come from Intl, which may differ between Node and the browser.
+  // Intl country names can differ between Node and the browser.
   const [countries, setCountries] = useState<ReturnType<typeof countryOptions>>([]);
   useEffect(() => setCountries(countryOptions(locale)), [locale]);
   const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
-  // Until React is running, the server-rendered button stays disabled: otherwise the browser would submit the
-  // form natively, reloading the page with the name, email and phone in the URL.
+  // Keep disabled until hydrated so a native submit can't leak fields into the URL.
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
   const [error, setError] = useState('');
@@ -79,24 +77,19 @@ export default function WaitlistForm({ locale, t, defaultChapter, privacyHref }:
 
   useEffect(() => {
     if (state !== 'done') return;
-    doneRef.current?.focus();
-    // Pulse to confirm on the same success surface (Doherty-budget animation via CSS).
     const el = doneRef.current;
-    if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    el.classList.add('ui-confirm');
-    const done = () => el.classList.remove('ui-confirm');
-    el.addEventListener('animationend', done, { once: true });
+    el?.focus();
+    if (el) pulseConfirm(el);
   }, [state]);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
     const data = new FormData(form);
-    // 'missing' = empty required field, 'invalid' = filled in but wrong. Keys in page order: the first one gets focus.
     const bad: Record<string, Problem> = {};
     const email = String(data.get('email') ?? '').trim();
     const phoneTyped = String(data.get('phone') ?? '').trim();
-    const phone = buildPhone(country, phoneTyped); // "+351 912345678"
+    const phone = buildPhone(country, phoneTyped);
     const instagramRaw = String(data.get('instagram') ?? '').trim();
     const instagram = promoter ? normalizeInstagram(instagramRaw) : null;
     if (!String(data.get('name') ?? '').trim()) bad.name = 'missing';
@@ -109,7 +102,6 @@ export default function WaitlistForm({ locale, t, defaultChapter, privacyHref }:
     if (promoter && !instagram) bad.instagram = instagramRaw ? 'invalid' : 'missing';
     setInvalid(bad);
     if (Object.keys(bad).length) {
-      // Unticked boxes are easy to miss (only their text turns red): say it right above the button.
       setError(bad.ageConfirm || bad.consent ? f.errorBoxes : '');
       form.querySelector<HTMLElement>(`[name="${Object.keys(bad)[0]}"]`)?.focus();
       return;
@@ -124,7 +116,7 @@ export default function WaitlistForm({ locale, t, defaultChapter, privacyHref }:
           wantsPromoter: promoter,
           name: data.get('name'),
           email,
-          phone, // already "+<country code> <number>"
+          phone,
           instagram: instagram || undefined,
           favoriteChapter: chapter.current || undefined,
           consent: true,
@@ -174,7 +166,6 @@ export default function WaitlistForm({ locale, t, defaultChapter, privacyHref }:
           </div>
         )}
 
-        {/* One tap to the inbox (Gmail, Outlook, …): on a phone it opens the app when installed. */}
         {mailbox ? (
           <div className="mx-auto mt-5 max-w-sm">
             <a
@@ -202,7 +193,6 @@ export default function WaitlistForm({ locale, t, defaultChapter, privacyHref }:
             {t.done.wrongEmail}{' '}
             <button
               type="button"
-              // A fresh page, with an empty form.
               onClick={() => location.reload()}
               className="font-semibold text-cream underline decoration-gold underline-offset-4 hover:text-gold"
             >
@@ -214,7 +204,6 @@ export default function WaitlistForm({ locale, t, defaultChapter, privacyHref }:
     );
   }
 
-  /** A required box was ticked: it stops being red, and the message above the button goes once no box is missing. */
   const boxTicked = (k: 'ageConfirm' | 'consent') => {
     const rest = { ...invalid };
     delete rest[k];
@@ -229,7 +218,6 @@ export default function WaitlistForm({ locale, t, defaultChapter, privacyHref }:
     ageOk &&
     consentOk &&
     (!promoter || !!igHandle);
-  /** Red asterisk on required fields. */
   const req = (
     <span aria-hidden="true" className="text-on-crimson-soft">
       {' '}*
@@ -239,7 +227,7 @@ export default function WaitlistForm({ locale, t, defaultChapter, privacyHref }:
   const box = 'mt-0.5 h-5 w-5 shrink-0 rounded accent-crimson';
   return (
     <form method="post" noValidate onSubmit={onSubmit} className="relative flex flex-col gap-3.5 rounded-md border border-outline-subtle bg-surface-card p-5 sm:gap-4 sm:p-8" aria-describedby="wl-error">
-      <div className="mb-0.5">
+      <div>
         <p className="display text-2xl leading-[1.15] text-cream sm:text-3xl">{f.heading}</p>
         {f.headingSub ? <p className="mt-1.5 text-[0.8125rem] leading-relaxed text-muted">{f.headingSub}</p> : null}
       </div>
@@ -256,7 +244,6 @@ export default function WaitlistForm({ locale, t, defaultChapter, privacyHref }:
       <div>
         <label htmlFor="wl-phone" className="mb-1.5 block text-[0.8125rem] text-on-surface">{f.phone}{req}</label>
         <div className="flex items-stretch gap-2">
-          {/* Country code: a native <select> (best on phones), shown compactly as "+351 ▾" */}
           <div className={`field relative flex w-[5.75rem] shrink-0 items-center justify-between !py-0 !pr-2.5 ${err('phone')}`}>
             <span aria-hidden="true" className="text-cream">+{DIAL[country]}</span>
             <span aria-hidden="true" className="text-xs text-muted">▾</span>
@@ -296,7 +283,7 @@ export default function WaitlistForm({ locale, t, defaultChapter, privacyHref }:
         </span>
       </div>
 
-      {/* Honeypot (bots fill it, humans never see it) */}
+      {/* Honeypot */}
       <div aria-hidden="true" className="absolute left-[-9999px] h-0 w-0 overflow-hidden">
         <label>
           Website <input name="website" tabIndex={-1} autoComplete="off" />
@@ -322,7 +309,6 @@ export default function WaitlistForm({ locale, t, defaultChapter, privacyHref }:
           <span className="text-on-surface">{f.marketing}</span>
         </label>
 
-        {/* Promoter: last option; ticking it reveals the Instagram field below and the conditions under the button */}
         <label className="flex cursor-pointer items-start gap-3">
           <input type="checkbox" name="wantsPromoter" checked={promoter} onChange={(e) => setPromoter(e.target.checked)} className={box} aria-controls="promoter-instagram promoter-conditions" />
           <span className="min-w-0">
@@ -331,13 +317,11 @@ export default function WaitlistForm({ locale, t, defaultChapter, privacyHref }:
           </span>
         </label>
 
-        {/* Expand the same element + Hick: promoter fields only when opted in */}
         <div className={`expand-mask${promoter ? ' is-open' : ''}`}>
           <div>
             {promoter ? (
               <label id="promoter-instagram" className="block rounded-md border border-crimson bg-crimson-soft p-4">
                 <span className="mb-1.5 block text-sm text-cream">{f.instagram}{req}</span>
-                {/* The "@" is fixed text inside the box: the person types only the username (a pasted link still works) */}
                 <span className="relative block">
                   <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-muted">@</span>
                   <input
@@ -349,11 +333,9 @@ export default function WaitlistForm({ locale, t, defaultChapter, privacyHref }:
                     maxLength={120}
                     value={igRaw}
                     onChange={(e) => {
-                      // A typed or pasted "@" would show twice next to the fixed one.
                       setIgRaw(e.target.value.replace(/^\s*@+/, ''));
                       if (invalid.instagram) setInvalid(({ instagram: _, ...rest }) => rest);
                     }}
-                    // A pasted profile link becomes just the username once the person leaves the box.
                     onBlur={() => igHandle && igHandle !== igRaw.trim() && setIgRaw(igHandle)}
                     className={`field !pl-8 ${invalid.instagram || igBadLive ? 'border-error' : ''}`}
                     aria-invalid={!!invalid.instagram || igBadLive}
@@ -363,7 +345,6 @@ export default function WaitlistForm({ locale, t, defaultChapter, privacyHref }:
                 <span id="instagram-hint" className={`mt-1 block text-xs ${invalid.instagram || igBadLive ? 'text-error' : 'text-muted'}`}>
                   {invalid.instagram === 'missing' ? f.required : invalid.instagram || igBadLive ? f.invalidInstagram : f.instagramHint}
                 </span>
-                {/* Instagram can't be checked from our server (it shows a login wall), so the person checks it themselves */}
                 {igHandle && !invalid.instagram && (
                   <span className="mt-1 block text-xs text-muted">
                     {f.instagramCheck.split('{link}')[0]}
@@ -379,8 +360,6 @@ export default function WaitlistForm({ locale, t, defaultChapter, privacyHref }:
         </div>
       </div>
 
-
-      {/* The list's own perk, right before the button */}
       <p className="flex items-center gap-3 rounded border border-outline-subtle bg-surface-low px-4 py-3 text-[0.8125rem] text-on-surface sm:text-sm">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gold/15 text-gold" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-[1.1rem] w-[1.1rem]">

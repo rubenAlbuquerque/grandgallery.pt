@@ -26,7 +26,7 @@
 }
 
 @theme {
-  /* Legacy names → Stitch surfaces (keep so existing classes restyle without a rename tsunami). */
+  /* Legacy aliases (same hex as surface ladder — migrate callers before deleting). */
   --color-ink: #12100c;
   --color-ink-2: #17140f;
   --color-ink-3: #1e1a14;
@@ -35,7 +35,6 @@
   --color-mist: #9a9080;
   --color-line: #2e2820;
 
-  /* Stitch surface ladder + accents */
   --color-surface: #12100c;
   --color-surface-low: #17140f;
   --color-surface-card: #1e1a14;
@@ -68,11 +67,11 @@
   --font-sans: 'Raleway', system-ui, sans-serif;
   --font-mono: 'Source Code Pro', ui-monospace, monospace;
 
-  --radius-sm: 0.375rem; /* 6px */
-  --radius: 0.5rem; /* 8px — primary CTAs / fields */
-  --radius-md: 0.75rem; /* 12px */
-  --radius-lg: 1rem; /* 16px */
-  --radius-xl: 1.5rem; /* 24px */
+  --radius-sm: 0.375rem;
+  --radius: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
   --radius-2xl: 1.5rem;
   --radius-3xl: 1.5rem;
 
@@ -81,7 +80,6 @@
   --ease-pill: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-rubber: cubic-bezier(0.34, 1.4, 0.64, 1);
 
-  /* Motion budget: Doherty (<400ms) for confirm; instant press; staged reveal */
   --duration-press: 90ms;
   --duration-state: 150ms;
   --duration-confirm: 280ms;
@@ -137,7 +135,6 @@ body {
   border-radius: 4px;
 }
 
-/* Film grain overlay — softened for Stitch nocturnal surfaces */
 .grain::after {
   content: '';
   position: fixed;
@@ -189,12 +186,7 @@ body {
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.12;
-  /* pretty > balance: avoids large empty gaps between short headline lines on mobile */
   text-wrap: pretty;
-  overflow-wrap: normal;
-  word-break: normal;
-  font-kerning: normal;
-  font-variant-ligatures: common-ligatures;
 }
 
 .btn {
@@ -202,7 +194,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 0.6rem;
-  min-height: 3rem; /* Fitts: ≥44px tap target */
+  min-height: 3rem;
   min-width: 2.75rem;
   padding: 0 1.5rem;
   border: 1px solid transparent;
@@ -222,7 +214,6 @@ body {
 .btn:active {
   transform: scale(0.985) translateY(1px);
 }
-.btn.is-confirm,
 .ui-confirm {
   animation: ui-pulse var(--duration-confirm) var(--ease-rubber);
 }
@@ -245,7 +236,7 @@ body {
 
 .field {
   width: 100%;
-  min-height: 3rem; /* Fitts */
+  min-height: 3rem;
   padding: 0.8rem 0.9rem;
   border-radius: var(--radius);
   background: var(--color-ink-2);
@@ -291,7 +282,6 @@ select.field {
     filter calc(var(--duration-reveal) * 0.7) var(--ease-out-expo);
 }
 
-/* Pulse to confirm — same element, under Doherty threshold */
 @keyframes ui-pulse {
   0% { transform: scale(1); }
   35% { transform: scale(1.04); }
@@ -299,7 +289,6 @@ select.field {
   100% { transform: scale(1); }
 }
 
-/* Crossfade icons with blur — stack two icons; toggle .is-on */
 .icon-crossfade {
   position: relative;
   display: inline-grid;
@@ -324,7 +313,6 @@ select.field {
   transform: scale(1);
 }
 
-/* Expand the same element — FAQ / disclosure answers */
 .expand-mask {
   display: grid;
   grid-template-rows: 0fr;
@@ -352,19 +340,16 @@ details[open] > .expand-mask > * {
   transform: none;
 }
 
-/* Rubber band past the edge — overscroll on sheets / scroll regions */
 .rubber-y {
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
 }
 
-/* Fitts — compact controls still hit ≥44px */
 .hit-44 {
   min-height: 2.75rem;
   min-width: 2.75rem;
 }
 
-/* Stage the focus — panel entrance after a tab switch (under Doherty) */
 [data-tab-panel].is-staged {
   animation: stage-in var(--duration-confirm) var(--ease-out-expo);
 }
@@ -422,7 +407,6 @@ details[open] > .expand-mask > * {
   details[open] > .expand-mask {
     grid-template-rows: 1fr;
   }
-  .btn.is-confirm,
   .ui-confirm {
     animation: none;
   }

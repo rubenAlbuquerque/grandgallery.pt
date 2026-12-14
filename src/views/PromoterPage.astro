@@ -120,7 +120,6 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded border border-outlin
       {q.has('newpass') && <p class="mt-6 rounded-md border border-outline-subtle bg-surface-card p-4 text-sm text-muted" role="status">{m.newPassword}</p>}
 
       <div id="panel-dashboard" role="tabpanel" aria-labelledby="tab-dashboard" data-tab-panel="dashboard">
-      {/* Metrics: 2×2 on mobile (Stitch), wider grids on tablet/desktop; earnings stays highlighted. */}
       <div class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {
           metrics.map((x) => (
@@ -162,7 +161,6 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded border border-outlin
       </div>
 
       <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Left: personal link + live ranking */}
         <div class="flex flex-col gap-6">
           <div class="rounded-md border border-outline-subtle bg-surface-card p-5 sm:p-7">
             <p class="label text-[0.7rem] text-gold sm:text-xs">{p.linkTitle}</p>
@@ -234,7 +232,6 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded border border-outlin
           </div>
         </div>
 
-        {/* Right: thermometer */}
         <div class="rounded-md border border-outline-subtle bg-surface-card p-5 sm:p-7">
           <div class="flex items-start justify-between gap-4">
             <div>
