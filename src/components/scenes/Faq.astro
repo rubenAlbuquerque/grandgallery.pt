@@ -18,8 +18,8 @@ const t = dict(locale).faq;
         <input type="search" placeholder={t.search} class="field" data-faq-search />
       </label>
       <div class="mt-6 flex flex-wrap gap-2" role="group" aria-label={t.label} data-reveal>
-        <button type="button" class="rounded-full border border-line px-3.5 py-1.5 text-sm text-mist aria-pressed:bg-cream aria-pressed:text-ink" aria-pressed="true" data-faq-tab="">{locale === 'pt' ? 'Todas' : 'All'}</button>
-        {t.groups.map((g) => <button type="button" class="rounded-full border border-line px-3.5 py-1.5 text-sm text-mist aria-pressed:bg-cream aria-pressed:text-ink" aria-pressed="false" data-faq-tab={g.k}>{g.t}</button>)}
+        <button type="button" class="rounded-md border border-line px-3.5 py-1.5 text-sm text-mist aria-pressed:bg-cream aria-pressed:text-ink" aria-pressed="true" data-faq-tab="">{locale === 'pt' ? 'Todas' : 'All'}</button>
+        {t.groups.map((g) => <button type="button" class="rounded-md border border-line px-3.5 py-1.5 text-sm text-mist aria-pressed:bg-cream aria-pressed:text-ink" aria-pressed="false" data-faq-tab={g.k}>{g.t}</button>)}
       </div>
     </div>
     <div>

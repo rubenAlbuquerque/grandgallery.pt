@@ -34,7 +34,7 @@ export function top5Html(rows: BoardRow[], l: BoardLabels): string {
     return `<li class="relative flex items-center gap-3 rounded-2xl border p-4 sm:flex-col sm:items-stretch sm:gap-0 sm:p-5 ${lead ? 'border-gold/70 bg-gradient-to-b from-gold/15 to-ink-2/80' : r.me ? 'border-accent/60 bg-accent/10' : 'border-line bg-ink-2/80'}">
       <div class="flex shrink-0 items-center justify-between gap-2">
         ${avatarHtml(r, 'h-10 w-10 text-xs sm:h-14 sm:w-14 sm:text-base')}
-        ${lead ? `<span class="hidden rounded-full bg-gold px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-wider text-ink sm:inline">${esc(l.leader)}</span>` : ''}
+        ${lead ? `<span class="hidden rounded-sm bg-gold px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-wider text-ink sm:inline">${esc(l.leader)}</span>` : ''}
       </div>
       <p class="min-w-0 flex-1 truncate text-base font-semibold text-cream sm:mt-4">${esc(r.name)}${r.me ? ` <span class="text-xs font-normal text-accent-fg">(${esc(l.you)})</span>` : ''}</p>
       <p class="shrink-0 text-right sm:mt-3 sm:text-left"><span class="display text-3xl text-cream sm:text-4xl">${r.tickets}</span> <span class="text-xs uppercase tracking-wider text-mist">${esc(l.tickets)}</span></p>

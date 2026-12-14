@@ -19,9 +19,11 @@ interface Props {
   footer?: boolean;
   /** Hide the "Join the list" buttons (pages for people already on the list). */
   noCta?: boolean;
+  /** Signed-in page: "Log out" in the navbar, where "Log in" usually is. */
+  logout?: boolean;
   jsonLd?: Record<string, unknown>[];
 }
-const { locale, title, description, ogImage = '/og-default.jpg', onePage = false, minimal = false, noindex: noindexPage = false, footer = true, noCta = false, jsonLd = [] } = Astro.props;
+const { locale, title, description, ogImage = '/og-default.jpg', onePage = false, minimal = false, noindex: noindexPage = false, footer = true, noCta = false, logout = false, jsonLd = [] } = Astro.props;
 // Temporary addresses (*.workers.dev, previews) stay out of search engines: only the real domain is indexed.
 const noindex = noindexPage || Astro.site?.hostname !== site.domain;
 const t = dict(locale);
@@ -76,7 +78,7 @@ const visitPage = noindexPage ? null : bare === '/' ? 'home' : bare === '/waitli
     </script>
   </head>
   <body class="grain" data-locale={locale} data-one-page={onePage ? '' : undefined}>
-    <Navbar locale={locale} onePage={onePage} minimal={minimal} noCta={noCta} />
+    <Navbar locale={locale} onePage={onePage} minimal={minimal} noCta={noCta} logout={logout} />
     <main id="main">
       <slot />
     </main>
@@ -95,11 +97,11 @@ const visitPage = noindexPage ? null : bare === '/' ? 'home' : bare === '/waitli
     <!-- Suggest Portuguese on first visit -->
     {
       locale === 'en' && (
-        <div class="fixed bottom-24 left-1/2 z-[65] hidden w-[min(92vw,26rem)] -translate-x-1/2 items-center justify-between gap-3 rounded-full border border-line bg-ink-2/95 py-2 pl-5 pr-2 text-sm shadow-2xl backdrop-blur sm:bottom-6" role="status" data-lang-toast>
+        <div class="fixed bottom-24 left-1/2 z-[65] hidden w-[min(92vw,26rem)] -translate-x-1/2 items-center justify-between gap-3 rounded-lg border border-line bg-ink-2/95 py-2 pl-5 pr-2 text-sm shadow-2xl backdrop-blur sm:bottom-6" role="status" data-lang-toast>
           <span lang="pt">{t.lang.switchTo}</span>
           <span class="flex gap-1">
-            <a href={alternatePath(Astro.url.pathname, 'pt')} class="rounded-full bg-cream px-4 py-2 font-semibold text-ink" data-lang-switch="pt" lang="pt">{t.lang.yes}</a>
-            <button type="button" class="rounded-full px-3 py-2 text-mist hover:text-cream" data-lang-dismiss>{t.lang.no}</button>
+            <a href={alternatePath(Astro.url.pathname, 'pt')} class="rounded-md bg-cream px-4 py-2 font-semibold text-ink" data-lang-switch="pt" lang="pt">{t.lang.yes}</a>
+            <button type="button" class="rounded-md px-3 py-2 text-mist hover:text-cream" data-lang-dismiss>{t.lang.no}</button>
           </span>
         </div>
       )

@@ -16,6 +16,8 @@ import { normalizeEmail, isDisposable } from '../src/lib/email-normalize';
 import { fmt, path, alternatePath } from '../src/i18n';
 import { en } from '../src/i18n/en';
 import { pt } from '../src/i18n/pt';
+import { euros, lisbonTime, plural, stampProgress } from '../src/lib/client-ui';
+import { CLIENT_TABS, emptyClientData } from '../src/components/client/types';
 
 describe('normalizeEmail', () => {
   it('lowercases and trims', () => expect(normalizeEmail('  Ana@Example.PT ')).toBe('ana@example.pt'));
@@ -322,5 +324,42 @@ describe('avatarHtml', () => {
     const html = avatarHtml({ rank: 2, name: '<b>x', photo: null }, 'h-8 w-8', false);
     expect(html).not.toContain('<b>');
     expect(html).not.toContain('<img');
+  });
+});
+
+describe('guest page tabs', () => {
+  it('every tab has a label in EN and PT, in the agreed order', () => {
+    expect(CLIENT_TABS).toEqual(['ticket', 'wallet', 'livecam', 'jukebox', 'feedback']);
+    for (const key of CLIENT_TABS) {
+      expect(en.client.tabs[key], `en ${key}`).toBeTruthy();
+      expect(pt.client.tabs[key], `pt ${key}`).toBeTruthy();
+    }
+    expect(pt.client.tabs.ticket).toBe('Bilhete');
+  });
+  it('copy calls them guests, never clients', () => {
+    const all = JSON.stringify([en.client, pt.client]).toLowerCase();
+    for (const word of ['client', 'customer', 'cliente']) expect(all, word).not.toContain(word);
+  });
+  it('counts stamps on the current card', () => {
+    expect(stampProgress(0, 5)).toEqual({ onCard: 0, left: 5, per: 5 });
+    expect(stampProgress(3, 5)).toEqual({ onCard: 3, left: 2, per: 5 });
+    expect(stampProgress(5, 5)).toEqual({ onCard: 0, left: 5, per: 5 });
+    expect(stampProgress(8, 5)).toEqual({ onCard: 3, left: 2, per: 5 });
+  });
+  it('singular and plural', () => {
+    expect(plural(1, pt.client.wallet.leftOne, pt.client.wallet.leftMany)).toBe('Falta 1 para a próxima bebida.');
+    expect(plural(4, pt.client.wallet.leftOne, pt.client.wallet.leftMany)).toBe('Faltam 4 para a próxima bebida.');
+    expect(plural(2, en.client.wallet.leftOne, en.client.wallet.leftMany)).toBe('2 more for your next drink.');
+  });
+  it('times in Lisbon, amounts in euros', () => {
+    expect(lisbonTime('2027-01-30T23:05:00Z')).toBe('23:05'); // winter: UTC+0
+    expect(lisbonTime('2027-07-30T23:05:00Z')).toBe('00:05'); // summer: UTC+1
+    expect(euros(450, 'en')).toBe('€4.50');
+    expect(euros(450, 'pt').replace(/\s/g, ' ')).toBe('4,50 €');
+  });
+  it('starts empty, with the night features off', () => {
+    expect(emptyClientData.liveCam.enabled).toBe(false);
+    expect(emptyClientData.jukebox.enabled).toBe(false);
+    expect(emptyClientData.checkedInAt).toBeNull();
   });
 });

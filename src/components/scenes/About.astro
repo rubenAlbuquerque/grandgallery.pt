@@ -38,7 +38,7 @@ const tabs = [
                 aria-controls={`about-panel-${tab.k}`}
                 aria-selected={i === 0 ? 'true' : 'false'}
                 tabindex={i === 0 ? 0 : -1}
-                class="group flex shrink-0 items-baseline gap-3 whitespace-nowrap rounded-full border border-line px-4 py-2 text-left text-mist transition-all duration-500 aria-selected:border-transparent aria-selected:bg-cream aria-selected:text-ink lg:h-12 lg:rounded-none lg:border-0 lg:bg-transparent lg:py-0 lg:pl-6 lg:aria-selected:bg-transparent lg:aria-selected:text-cream"
+                class="group flex shrink-0 items-baseline gap-3 whitespace-nowrap rounded-md border border-line px-4 py-2 text-left text-mist transition-all duration-500 aria-selected:border-transparent aria-selected:bg-cream aria-selected:text-ink lg:h-12 lg:rounded-none lg:border-0 lg:bg-transparent lg:py-0 lg:pl-6 lg:aria-selected:bg-transparent lg:aria-selected:text-cream"
                 data-about-tab={i}
               >
                 <span class="label text-xs text-gold/70 transition-colors group-aria-selected:text-brand-fg max-lg:hidden">{`0${i + 1}`}</span>
@@ -57,11 +57,11 @@ const tabs = [
               id={`about-panel-${tab.k}`}
               role="tabpanel"
               aria-labelledby={`about-tab-${tab.k}`}
-              class:list={['col-start-1 row-start-1 grid items-center gap-10 transition-opacity duration-700 md:grid-cols-[1fr_1.1fr] md:gap-14', i === 0 ? 'opacity-100' : 'pointer-events-none opacity-0']}
+              class:list={['col-start-1 row-start-1 grid content-start items-start gap-10 md:content-center md:items-center transition-opacity duration-700 md:grid-cols-[1fr_1.1fr] md:gap-14', i === 0 ? 'opacity-100' : 'pointer-events-none opacity-0']}
               inert={i !== 0}
               data-about-panel={i}
             >
-              <figure class="relative aspect-[4/5] max-h-[68vh] w-full overflow-hidden rounded-[2rem]">
+              <figure class="relative aspect-[4/5] max-h-[68vh] w-full overflow-hidden rounded-2xl">
                 <Image src={photo(tab.img)} alt={tab.alt} class="h-full w-full scale-105 object-cover transition-transform duration-[1400ms] ease-out" style={`object-position:${tab.pos}`} widths={[480, 800, 1200]} sizes="(min-width: 1024px) 35vw, (min-width: 768px) 45vw, 100vw" data-about-img />
                 <div class="absolute inset-0 bg-gradient-to-t from-ink/60 via-transparent" />
                 <span class="display absolute bottom-5 left-6 text-6xl text-cream/90" aria-hidden="true">{`0${i + 1}`}</span>

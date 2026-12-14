@@ -1,14 +1,26 @@
 ---
 /**
- * Guest page: /cliente/<client code>. "Email confirmed" and the QR code, which points back to this URL.
- * Nothing about promoters here. Private: only the signed-in guest or the admin can open it
- * (access is checked by the page files, src/lib/client-access.ts).
+ * Guest page: /cliente/<client code>. Nothing about promoters here. Private: only the signed-in guest or
+ * the admin can open it (access is checked by the page files, src/lib/client-access.ts).
+ * - Not confirmed yet: the title and the "pending" block, no tabs.
+ * - Confirmed: tabs (src/components/client/): Ticket (the title "Your seat, <name>." and the guest's pass with
+ *   the QR code, which points back to this URL), Wallet, Live Cam, Jukebox, Feedback. On phones the tab bar
+ *   sits at the bottom of the screen. The admin sees the same tabs, read only.
+ * "Log out" is in the navbar (Base → logout).
+ * The tabs get their data from one ClientPageData object: empty for now (emptyClientData); prompt 2 fills it.
+ * In development, ?demo swaps in sample data (src/components/client/demo.ts); in production ?demo does nothing.
  */
 import Base from '@/layouts/Base.astro';
-import { dict, path, type Locale } from '@/i18n';
-import { site } from '@/config/site';
+import { dict, type Locale } from '@/i18n';
 import { clientQrUrl, formatClientCode, type Entry } from '@/lib/waitlist';
 import { qrSvg } from '@/lib/qr';
+import ClientNav from '@/components/client/ClientNav.astro';
+import TicketTab from '@/components/client/TicketTab.astro';
+import WalletTab from '@/components/client/WalletTab.astro';
+import LiveCamTab from '@/components/client/LiveCamTab.astro';
+import JukeboxTab from '@/components/client/JukeboxTab.astro';
+import FeedbackTab from '@/components/client/FeedbackTab.astro';
+import { emptyClientData, type ClientPageData } from '@/components/client/types';
 
 interface Props {
   locale: Locale;
@@ -18,57 +30,71 @@ interface Props {
 }
 const { locale, entry, own } = Astro.props;
 const m = dict(locale).me;
+const c = dict(locale).client;
 
 const q = Astro.url.searchParams;
 const confirmed = entry.status === 'confirmed';
 const heading = q.has('welcome') ? m.welcome : q.has('updated') ? m.updated : q.has('already') ? m.already : `${m.title}, ${entry.name.split(' ')[0]}.`;
 const qr = confirmed ? qrSvg(clientQrUrl(entry)) : '';
 const code = formatClientCode(entry.clientCode);
+
+// Dev-only sample data. `import.meta.env.DEV` is false in the production build, so this import is dropped there.
+const demo = import.meta.env.DEV && q.has('demo') ? (await import('@/components/client/demo')).demoData : null;
+const data: ClientPageData = demo ?? emptyClientData;
+const readOnly = !own;
 ---
 
-<Base locale={locale} title={`${m.title} - Grand Gallery`} noindex minimal noCta footer={false}>
-  <section class="relative isolate min-h-[100svh] overflow-hidden px-4 pb-24 pt-28 sm:px-8 sm:pt-36">
+<Base locale={locale} title={`${m.title} - Grand Gallery`} noindex minimal noCta logout={own} footer={false}>
+  {/* overflow-clip, not hidden: hidden would stop the tab bar from sticking under the navbar (sm+). */}
+  <section class="relative isolate min-h-[100svh] overflow-clip px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-24 sm:px-8 sm:pb-24 sm:pt-28">
     <div class="harlequin absolute inset-0 -z-10 opacity-40" aria-hidden="true"></div>
     <div class="absolute inset-0 -z-10 bg-gradient-to-b from-ink/40 via-ink/90 to-ink" aria-hidden="true"></div>
 
-    <div class="mx-auto max-w-xl">
-      <h1 class="display text-5xl sm:text-7xl">{heading}</h1>
-      {q.has('newpass') && <p class="mt-6 rounded-xl border border-line bg-ink-2 p-4 text-sm text-mist" role="status">{m.newPassword}</p>}
+    <div class="mx-auto max-w-2xl">
+      {q.has('newpass') && <p class="mb-6 rounded-xl border border-line bg-ink-2 p-4 text-sm text-mist" role="status">{m.newPassword}</p>}
+      {
+        readOnly && (
+          <p class="mb-6 rounded-xl border border-gold/40 bg-ink-2 p-4 text-sm text-mist" role="note">
+            <strong class="font-semibold text-cream">{c.readOnly}</strong> {c.readOnlyText}
+          </p>
+        )
+      }
 
       {
         !confirmed && (
-          <div class="mt-10 rounded-[2rem] border border-line bg-ink-2/80 p-8">
-            <h2 class="display text-3xl">{m.pendingTitle}</h2>
-            <p class="mt-3 text-mist">{m.pendingText}</p>
-          </div>
+          <>
+            <p class="label text-xs text-gold">{c.kicker}</p>
+            <h1 class="display mt-2 text-[2.6rem] sm:text-6xl">{heading}</h1>
+            <div class="mt-8 rounded-2xl border border-line bg-ink-2/80 p-6 sm:p-8">
+              <h2 class="display text-3xl">{m.pendingTitle}</h2>
+              <p class="mt-3 text-mist">{m.pendingText}</p>
+            </div>
+          </>
         )
       }
 
       {
         confirmed && (
-          <div class="mt-10 rounded-[2rem] border border-line bg-ink-2/80 p-8 text-center">
-            <p class="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-1.5 text-sm font-semibold text-on-accent">
-              <span aria-hidden="true">✓</span> {m.confirmedBadge}
-            </p>
-            <p class="mt-4 text-mist">{q.has('updated') ? m.updatedText : m.confirmedText}</p>
-            <div class="mx-auto mt-8 w-full max-w-[18rem] overflow-hidden rounded-3xl [&>svg]:h-auto [&>svg]:w-full" role="img" aria-label={`${m.qrLabel}: ${code}`} set:html={qr} />
-            <p class="label mt-6 text-xs text-gold">{m.qrLabel}</p>
-            <p class="mt-1 font-mono text-2xl tracking-widest text-cream">{code}</p>
-            <p class="mx-auto mt-4 max-w-sm text-sm text-mist">{m.qrHint}</p>
-            <p class="mt-6 text-sm text-mist/80">{m.discount.replace('{pct}', String(site.earlyAccessDiscountPct))}</p>
-          </div>
+          <>
+            <ClientNav locale={locale} />
+            <div id="panel-ticket" role="tabpanel" aria-labelledby="tab-ticket" data-tab-panel="ticket" class="sm:mt-10" tabindex="0">
+              <TicketTab locale={locale} readOnly={readOnly} title={heading} updated={q.has('updated')} qr={qr} code={code} checkedInAt={data.checkedInAt} />
+            </div>
+            <div id="panel-wallet" role="tabpanel" aria-labelledby="tab-wallet" data-tab-panel="wallet" class="sm:mt-10" tabindex="0" hidden>
+              <WalletTab locale={locale} readOnly={readOnly} {...data.wallet} />
+            </div>
+            <div id="panel-livecam" role="tabpanel" aria-labelledby="tab-livecam" data-tab-panel="livecam" class="sm:mt-10" tabindex="0" hidden>
+              <LiveCamTab locale={locale} readOnly={readOnly} {...data.liveCam} />
+            </div>
+            <div id="panel-jukebox" role="tabpanel" aria-labelledby="tab-jukebox" data-tab-panel="jukebox" class="sm:mt-10" tabindex="0" hidden>
+              <JukeboxTab locale={locale} readOnly={readOnly} {...data.jukebox} />
+            </div>
+            <div id="panel-feedback" role="tabpanel" aria-labelledby="tab-feedback" data-tab-panel="feedback" class="sm:mt-10" tabindex="0" hidden>
+              <FeedbackTab locale={locale} readOnly={readOnly} {...data.feedback} />
+            </div>
+          </>
         )
       }
-
-      {
-        own && (
-          <form method="post" action="/api/me/logout" class="mt-12">
-            <input type="hidden" name="locale" value={locale} />
-            <button class="text-sm text-mist underline underline-offset-4 hover:text-cream">{m.logout}</button>
-          </form>
-        )
-      }
-      <a href={path(locale, '/')} class="mt-4 inline-block text-sm text-mist hover:text-cream">← Grand Gallery</a>
     </div>
   </section>
 </Base>
@@ -78,6 +104,8 @@ const code = formatClientCode(entry.clientCode);
 
   const q = new URLSearchParams(location.search);
   if (q.has('welcome')) track('waitlist_confirm');
-  // Keep the clean URL (/cliente/<code>) in the address bar and in bookmarks.
-  if ([...q.keys()].length) history.replaceState(null, '', location.pathname);
+  // Keep the clean URL (/cliente/<code>) in the address bar and in bookmarks, and the tab (#wallet…).
+  // In development ?demo stays, so a reload keeps the sample data.
+  const keep = import.meta.env.DEV && q.has('demo') ? '?demo' : '';
+  if ([...q.keys()].length && `?${[...q.keys()].join('&')}` !== keep) history.replaceState(null, '', location.pathname + keep + location.hash);
 </script>

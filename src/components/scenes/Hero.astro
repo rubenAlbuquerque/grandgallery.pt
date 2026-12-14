@@ -50,14 +50,14 @@ const waitlistHref = path(locale, '/waitlist');
     </h1>
     <p class="display mt-6 max-w-3xl text-[clamp(1.6rem,3.2vw,2.6rem)]" data-hero-fade>{t.hero.tagline}</p>
     <p class="mt-4 max-w-xl text-mist" data-hero-fade>{t.hero.sub}</p>
-    <div class="mt-8 flex flex-col items-center gap-3 sm:flex-row" data-hero-fade>
+    <div class="mt-8 flex w-full max-w-sm flex-col items-stretch gap-3 sm:w-auto sm:max-w-none sm:flex-row sm:items-center" data-hero-fade>
       <a href={waitlistHref} class="btn btn-primary" data-track="cta_join" data-track-props='{"where":"hero"}'>{t.hero.cta}</a>
       <a href="#chapters" class="btn btn-ghost" data-scene-link="chapters" data-scene-label={`${t.nav.chapters} - 04`}>{t.hero.cta2}</a>
     </div>
     <p class="mt-5 hidden text-sm text-mist" data-counter={t.hero.counter}></p>
   </div>
 
-  <div class="mx-auto mb-8 flex w-full max-w-[1400px] flex-col items-center justify-between gap-6 px-4 sm:flex-row sm:px-8" data-hero-fade>
+  <div class="mx-auto mb-8 mt-10 flex w-full max-w-[1400px] flex-col items-center justify-between gap-6 px-4 sm:flex-row sm:px-8" data-hero-fade>
     <div class="text-left">
       <p class="label text-xs text-brand-fg">{t.chapters.next}</p>
       <p class="display text-2xl">{chapterName(nextChapter, locale)}</p>

@@ -1,0 +1,93 @@
+---
+/**
+ * Feedback form: five faces (😞 → 🤩, each with a text aria-label), tags to toggle (site.feedback.tags),
+ * an optional short comment and "Send". Used in the Feedback tab and in the feedback sheet;
+ * `idPrefix` keeps the ids unique when both are on the page.
+ * Visual only for now: sending shows "Thank you" in place of the form and saves nothing.
+ */
+import { dict, fmt, type Locale } from '@/i18n';
+import { site } from '@/config/site';
+
+interface Props {
+  locale: Locale;
+  idPrefix: string;
+  disabled: boolean;
+}
+const { locale, idPrefix, disabled } = Astro.props;
+const c = dict(locale).client;
+const f = c.feedback;
+const faces = ['😞', '😕', '🙂', '😀', '🤩'];
+const max = site.feedback.commentMaxChars;
+---
+
+<div data-feedback>
+  <form class="space-y-6" data-feedback-form>
+    <fieldset disabled={disabled} class="space-y-6">
+      <fieldset>
+        <legend class="label text-xs text-gold">{f.ratingLegend}</legend>
+        <div class="mt-3 grid grid-cols-5 gap-2">
+          {
+            faces.map((face, i) => (
+              <label class="face grid min-h-14 cursor-pointer place-items-center rounded-xl border border-line bg-ink text-3xl transition has-[:checked]:border-accent has-[:checked]:bg-ink-3 has-[:disabled]:cursor-not-allowed has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-gold">
+                <input type="radio" name="rating" value={i + 1} required class="sr-only" aria-label={f.ratings[i]} />
+                <span aria-hidden="true" class="font-[Apple_Color_Emoji,Segoe_UI_Emoji,Noto_Color_Emoji,sans-serif]">{face}</span>
+              </label>
+            ))
+          }
+        </div>
+        <p class="mt-2 min-h-5 text-center text-sm text-mist" aria-hidden="true" data-rating-label></p>
+      </fieldset>
+
+      <fieldset>
+        <legend class="label text-xs text-gold">{f.tagsLegend}</legend>
+        <div class="mt-3 flex flex-wrap gap-2">
+          {
+            site.feedback.tags.map((tag) => (
+              <label class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-line px-4 text-sm text-mist transition has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-on-accent has-[:disabled]:cursor-not-allowed has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-gold">
+                <input type="checkbox" name="tags" value={tag.key} class="sr-only" />
+                {tag.label[locale]}
+              </label>
+            ))
+          }
+        </div>
+      </fieldset>
+
+      <div>
+        <label for={`${idPrefix}-comment`} class="text-sm text-cream">{f.comment} <span class="text-mist">({c.optional})</span></label>
+        <textarea id={`${idPrefix}-comment`} name="comment" rows="3" maxlength={max} class="field mt-2 resize-none" data-count></textarea>
+        <p class="mt-1 text-right text-xs text-mist" aria-live="polite" data-count-out data-template={c.charsLeft}>{fmt(c.charsLeft, { n: max })}</p>
+      </div>
+
+      <button type="submit" class="btn btn-primary w-full disabled:cursor-not-allowed disabled:opacity-50">{f.send}</button>
+    </fieldset>
+  </form>
+
+  <div class="hidden py-6 text-center" role="status" tabindex="-1" data-feedback-thanks>
+    <p class="text-4xl" aria-hidden="true">🥂</p>
+    <p class="display mt-3 text-4xl">{f.thanks}</p>
+    <p class="mt-2 text-mist">{f.thanksText}</p>
+  </div>
+</div>
+
+<script>
+  import '@/scripts/char-count';
+
+  document.querySelectorAll<HTMLElement>('[data-feedback]').forEach((box) => {
+    const form = box.querySelector<HTMLFormElement>('form[data-feedback-form]')!;
+    const thanks = box.querySelector<HTMLElement>('[data-feedback-thanks]')!;
+    const label = box.querySelector<HTMLElement>('[data-rating-label]')!;
+    // Show the chosen face's name under the row (sighted users; screen readers get the aria-label).
+    form.addEventListener('change', (e) => {
+      const r = e.target as HTMLInputElement;
+      if (r.name === 'rating') label.textContent = r.getAttribute('aria-label');
+    });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!form.reportValidity()) return;
+      // TODO(prompt 2): save rating, tags and comment for this guest and this chapter.
+      form.classList.add('hidden');
+      thanks.classList.remove('hidden');
+      thanks.focus();
+    });
+  });
+</script>

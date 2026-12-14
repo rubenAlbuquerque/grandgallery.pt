@@ -53,7 +53,7 @@ const networks = [
   <div class="mx-auto max-w-[1400px] px-4 sm:px-8">
     <p class="label mb-6 text-sm text-gold" data-reveal>06 - {t.label}</p>
     <div class="grid items-stretch gap-6 lg:grid-cols-2 lg:gap-8">
-      <div class="harlequin relative overflow-hidden rounded-[2rem] border border-line p-8 sm:p-10" data-reveal>
+      <div class="harlequin relative overflow-hidden rounded-2xl border border-line p-6 sm:p-10" data-reveal>
         <div class="absolute inset-0 bg-gradient-to-r from-ink via-ink/85 to-ink/40"></div>
         <div class="relative">
           <p class="label text-sm text-brand-fg">{t.partnersLabel}</p>
@@ -74,7 +74,7 @@ const networks = [
         </div>
       </div>
 
-      <div class="harlequin relative overflow-hidden rounded-[2rem] border border-line p-8 sm:p-10" data-reveal>
+      <div class="harlequin relative overflow-hidden rounded-2xl border border-line p-6 sm:p-10" data-reveal>
         <div class="absolute inset-0 bg-gradient-to-l from-ink via-ink/85 to-ink/40"></div>
         <div class="relative flex h-full flex-col">
           <p class="label text-sm text-brand-fg">{t.socialLabel}</p>
@@ -97,7 +97,7 @@ const networks = [
                     >
                       <span class="label w-6 text-xs text-mist/60 transition-colors group-hover:text-gold">{String(i + 1).padStart(2, '0')}</span>
                       <span
-                        class="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line text-cream transition-all duration-300 group-hover:rotate-[-8deg] group-hover:border-brand group-hover:bg-brand group-hover:text-ink"
+                        class="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-line text-cream transition-all duration-300 group-hover:rotate-[-8deg] group-hover:border-brand group-hover:bg-brand group-hover:text-ink"
                         set:html={n.svg}
                       />
                       <span class="min-w-0 flex-1 transition-transform duration-300 group-hover:translate-x-1.5">
@@ -111,7 +111,7 @@ const networks = [
                   ) : (
                     <span class="flex items-center gap-4 py-4 text-mist/40" aria-label={`${n.name} - ${t.soon}`}>
                       <span class="label w-6 text-xs">{String(i + 1).padStart(2, '0')}</span>
-                      <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line" set:html={n.svg} />
+                      <span class="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-line" set:html={n.svg} />
                       <span class="display flex-1 text-xl sm:text-2xl">{n.name}</span>
                       <span class="label text-xs">{t.soon}</span>
                     </span>

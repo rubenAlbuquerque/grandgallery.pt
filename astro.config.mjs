@@ -34,6 +34,8 @@ export default defineConfig({
       SESSION_SECRET: envField.string({ context: 'server', access: 'secret', optional: true }),
       /** Key of the password hashes (src/lib/password.ts). Required in production; changing it invalidates every password. */
       PASSWORD_PEPPER: envField.string({ context: 'server', access: 'secret', optional: true }),
+      /** Optional admin password for /login, alongside the emailed link. Unset = link only. `wrangler secret put ADMIN_PASSWORD`. */
+      ADMIN_PASSWORD: envField.string({ context: 'server', access: 'secret', optional: true }),
       ADMIN_EMAIL: envField.string({ context: 'server', access: 'secret', default: 'info@grandgallery.pt' }),
       RESEND_API_KEY: envField.string({ context: 'server', access: 'secret', optional: true }),
       EMAIL_FROM: envField.string({ context: 'server', access: 'secret', default: 'Grand Gallery <info@grandgallery.pt>' }),

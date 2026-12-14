@@ -35,13 +35,13 @@ const offsets = ['0rem', '2.5rem', '-1rem', '1.5rem', '-2rem', '1rem'];
             const c = s.chapter ? bySlug.get(s.chapter) : undefined;
             return (
               <figure class="relative mr-4 h-[clamp(18rem,52vh,32rem)] shrink-0 sm:mr-6" style={`aspect-ratio:${s.ratio};transform:translateY(${offsets[i % offsets.length]})`} aria-hidden={copy === 1 ? 'true' : undefined}>
-                <div class="h-full w-full overflow-hidden rounded-[1.5rem] border border-line">
+                <div class="h-full w-full overflow-hidden rounded-xl border border-line">
                   <Image src={photo(s.photo)} alt={copy === 0 ? s.alt[locale] : ''} draggable="false" class="pointer-events-none h-full w-full object-cover" style={`object-position:${s.pos ?? '50% 50%'}`} widths={[400, 700, 1000]} sizes="(min-width: 1024px) 40vw, 80vw" loading="lazy" />
                 </div>
                 {(c || s.caption) && (
-                  <figcaption class="pointer-events-none absolute inset-x-0 bottom-0 rounded-b-[1.5rem] bg-gradient-to-t from-ink/85 to-transparent p-4 pt-10">
+                  <figcaption class="pointer-events-none absolute inset-x-0 bottom-0 rounded-b-xl bg-gradient-to-t from-ink/85 to-transparent p-4 pt-10">
                     {c && (
-                      <span class="label rounded-full px-2.5 py-1 text-[0.65rem]" style={`background:${c.accent};color:${chapterTheme(c).onAccent}`}>
+                      <span class="label rounded-sm px-2.5 py-1 text-[0.65rem]" style={`background:${c.accent};color:${chapterTheme(c).onAccent}`}>
                         {chapterName(c, locale)}
                       </span>
                     )}

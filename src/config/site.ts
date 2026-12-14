@@ -18,8 +18,8 @@ export const site = {
     instagram: { url: 'https://www.instagram.com/grand.gallery.pt/', handle: '@grand.gallery.pt' },
     tiktok: { url: 'https://www.tiktok.com/@grand.gallery.pt', handle: '@grand.gallery.pt' },
     shotgun: { url: '', handle: 'Grand Gallery' },
-    threads: { url: '', handle: '@grand.gallery.pt' },
-    facebook: { url: '', handle: 'Grand Gallery Lisboa' },
+    threads: { url: 'https://www.threads.com/@grand.gallery.pt', handle: '@grand.gallery.pt' },
+    facebook: { url: 'https://www.facebook.com/profile.php?id=61597211261562', handle: 'Grand Gallery Lisboa' },
   },
   /** Places a promoter moves up per confirmed friend. */
   referralBoost: 10,
@@ -40,6 +40,32 @@ export const site = {
   earlyAccess: { opensAt: '2026-12-20T20:00:00+00:00', days: 3 },
   /** Screen recording of the app (9:16 MP4 in /public/media, e.g. '/media/app-demo.mp4'). Empty = HTML mockup screens. */
   appDemoVideo: '',
+
+  // ---------- guest page: night features (src/components/client/) ----------
+  /** Bar loyalty card: "Buy N, get 1". */
+  wallet: { stampsPerReward: 5 },
+  /** Live Cam: longest clip a guest can send, in seconds. */
+  liveCam: { maxSeconds: 5 },
+  /** DJ Live Jukebox. Amounts in cents; null = "To be announced" on the page. */
+  jukebox: {
+    // TODO: price of a request not decided yet.
+    basePriceCents: null as number | null,
+    // TODO: bid increment not decided yet (null = any amount above the base).
+    bidStepCents: null as number | null,
+    // TODO: confirm the dedication length with whoever runs the screens.
+    dedicationMaxChars: 80,
+    currency: 'EUR',
+  },
+  /** Feedback form: the tags a guest can toggle. */
+  feedback: {
+    tags: [
+      { key: 'music', label: { en: 'Music', pt: 'Música' } },
+      { key: 'bar', label: { en: 'Bar', pt: 'Bar' } },
+      { key: 'atmosphere', label: { en: 'Atmosphere', pt: 'Ambiente' } },
+    ] as { key: string; label: L }[],
+    // TODO: confirm the comment length.
+    commentMaxChars: 280,
+  },
 };
 
 type L = { en: string; pt: string };

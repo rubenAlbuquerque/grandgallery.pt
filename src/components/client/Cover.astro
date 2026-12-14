@@ -1,0 +1,13 @@
+---
+/** Album cover of a song, or a quiet placeholder when there is none. Decorative: title and artist sit next to it. */
+import type { Song } from './types';
+
+interface Props {
+  song: Song;
+}
+const { song } = Astro.props;
+---
+
+<div class="grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-ink-3 text-gold" aria-hidden="true">
+  {song.coverUrl ? <img src={song.coverUrl} alt="" class="size-full object-cover" loading="lazy" /> : <span>♪</span>}
+</div>
