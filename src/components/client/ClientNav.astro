@@ -1,0 +1,68 @@
+---
+/**
+ * Tab bar of the guest page (/<code>/cliente/<client code>). One role="tablist", styled per screen:
+ * - phones: fixed to the bottom of the screen, icon + label, like an app (in thumb reach, all five visible);
+ * - from sm: under the navbar, sticky while the page scrolls.
+ * The buttons switch the panels below (data-tab-panel="<key>") on the same page; the logic is shared with
+ * PromoterNav (src/scripts/tabs.ts). The page title lives in the Ticket tab; "Log out" lives in the navbar.
+ */
+import { dict, type Locale } from '@/i18n';
+import { CLIENT_TABS, type ClientTab } from './types';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const c = dict(locale).client;
+
+// 24×24 line icons, stroked with currentColor.
+const icons: Record<ClientTab, string> = {
+  ticket: 'M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2.5 2.5 0 0 0 0 5v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2.5 2.5 0 0 0 0-5Zm10-2v13',
+  wallet: 'M4 7.5A2.5 2.5 0 0 1 6.5 5H18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6.5A2.5 2.5 0 0 1 4 16.5Zm0 0h16M15.5 13.5h1.5',
+  livecam: 'M4 8.5A1.5 1.5 0 0 1 5.5 7H8l1.5-2h5L16 7h2.5A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5ZM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6',
+  jukebox: 'M9 17.5V6l10-2v11.5M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm10-2a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM9 9.5l10-2',
+  feedback: 'M5 5h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm4 6h.01M12 11h.01M15 11h.01',
+};
+---
+
+<div
+  class="tabbar fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-ink/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:sticky sm:top-20 sm:z-30 sm:-mx-4 sm:flex sm:gap-1 sm:border-b sm:border-t-0 sm:bg-ink/85 sm:px-4 sm:pb-0"
+  role="tablist"
+  aria-label={c.tablist}
+>
+  {
+    CLIENT_TABS.map((key, i) => (
+      <button
+        type="button"
+        role="tab"
+        id={`tab-${key}`}
+        aria-controls={`panel-${key}`}
+        aria-selected={i === 0 ? 'true' : 'false'}
+        tabindex={i === 0 ? 0 : -1}
+        data-tab={key}
+        class="group relative flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-[0.7rem] font-medium text-mist transition-colors hover:text-cream aria-selected:text-cream sm:min-h-12 sm:flex-row sm:gap-2 sm:px-4 sm:text-sm"
+      >
+        <span class="absolute inset-x-4 top-0 h-0.5 rounded-full bg-accent opacity-0 transition-opacity group-aria-selected:opacity-100 sm:inset-x-3 sm:bottom-0 sm:top-auto" aria-hidden="true" />
+        <svg viewBox="0 0 24 24" class="size-6 shrink-0 sm:size-[18px]" fill="none" aria-hidden="true">
+          <path d={icons[key]} stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span class="whitespace-nowrap">{c.tabs[key]}</span>
+      </button>
+    ))
+  }
+</div>
+
+<script>
+  import { initTabs } from '@/scripts/tabs';
+
+  // #wallet, #livecam… open that tab; no hash (or anything else) opens the ticket.
+  initTabs({ defaultKey: 'ticket', event: 'client-tab' });
+
+  // A new tab starts at the top of the page (the bar is at the bottom on phones, the content may be scrolled).
+  let first = true;
+  document.addEventListener('client-tab', () => {
+    if (first) return void (first = false);
+    const panelTop = document.querySelector<HTMLElement>('[data-tab-panel]:not([hidden])')?.getBoundingClientRect().top ?? 0;
+    if (panelTop < 0) window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+</script>

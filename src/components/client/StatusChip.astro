@@ -1,0 +1,19 @@
+---
+/**
+ * State label for a post or a song request. The state is always written out; the colour only helps.
+ * Tones: muted (waiting), gold (approved / accepted), accent (on screen / played), off (declined).
+ */
+interface Props {
+  label: string;
+  tone: 'muted' | 'gold' | 'accent' | 'off';
+}
+const { label, tone } = Astro.props;
+const cls = {
+  muted: 'border-line text-mist',
+  gold: 'border-gold/60 text-gold',
+  accent: 'border-accent bg-accent text-on-accent',
+  off: 'border-line text-mist/80 line-through decoration-mist/50',
+}[tone];
+---
+
+<span class:list={['inline-flex shrink-0 items-center rounded-md border px-2.5 py-1 text-xs font-semibold', cls]}>{label}</span>

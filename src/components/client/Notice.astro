@@ -1,0 +1,16 @@
+---
+/** Why a tab's controls are off, in visible text: "Available on the night of the chapter" + one line. */
+interface Props {
+  title: string;
+  text?: string;
+}
+const { title, text } = Astro.props;
+---
+
+<div class="harlequin overflow-hidden rounded-2xl border border-line bg-ink-2/80 p-5" role="note">
+  <p class="label flex items-center gap-2 text-xs text-gold">
+    <svg viewBox="0 0 16 16" class="size-4 shrink-0" aria-hidden="true"><path fill="currentColor" d="M8 1 15 8 8 15 1 8Z" /></svg>
+    {title}
+  </p>
+  {text && <p class="mt-2 text-sm text-mist">{text}</p>}
+</div>

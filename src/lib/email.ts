@@ -40,6 +40,12 @@ export async function sendMail(mail: Mail): Promise<void> {
   });
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { message?: string } | null;
+    if (!import.meta.env.PROD && res.status === 403) {
+      // Dev, domain not verified yet: Resend only delivers to the account owner. Print it so the links can be tested.
+      console.warn(`[mail] Resend refused (${body?.message ?? res.statusText}). This email was NOT sent, only printed below.`);
+      console.info(`\n[mail] to=${mail.to}\n[mail] subject=${mail.subject}\n${mail.text}\n`);
+      return;
+    }
     throw new Error(`Resend: ${res.status} ${body?.message ?? res.statusText}`);
   }
   console.info(`[mail] sent via Resend to ${mask(mail.to)}: "${mail.subject}"`);

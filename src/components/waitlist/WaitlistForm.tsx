@@ -107,6 +107,8 @@ const track = (event: string, props?: Record<string, string>) => {
 
 type Problem = 'missing' | 'invalid';
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
 export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteKey, privacyHref }: Props) {
   const f = t.form;
   const r = t.rules;
@@ -116,6 +118,12 @@ export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteK
   // Shown while typing; a trailing dot is allowed so "ana." on the way to "ana.silva" doesn't flash an error.
   const igBadLive = !!igRaw.trim() && !normalizeInstagram(igRaw.replace(/\.$/, ''));
   const [country, setCountry] = useState(DEFAULT_COUNTRY);
+  // Controlled so the button stays disabled until every required field is filled in.
+  const [name, setName] = useState('');
+  const [emailVal, setEmailVal] = useState('');
+  const [phoneVal, setPhoneVal] = useState('');
+  const [ageOk, setAgeOk] = useState(false);
+  const [consentOk, setConsentOk] = useState(false);
   // Built in the browser only: country names come from Intl, which may differ between Node and the browser.
   const [countries, setCountries] = useState<ReturnType<typeof countryOptions>>([]);
   useEffect(() => setCountries(countryOptions(locale)), [locale]);
@@ -154,7 +162,7 @@ export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteK
     const instagram = promoter ? normalizeInstagram(instagramRaw) : null;
     if (!String(data.get('name') ?? '').trim()) bad.name = 'missing';
     if (!email) bad.email = 'missing';
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) bad.email = 'invalid';
+    else if (!EMAIL_RE.test(email)) bad.email = 'invalid';
     if (!phoneTyped) bad.phone = 'missing';
     else if (!phone) bad.phone = 'invalid';
     if (!data.get('ageConfirm')) bad.ageConfirm = 'missing';
@@ -219,7 +227,7 @@ export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteK
       </svg>
     );
     return (
-      <div ref={doneRef} tabIndex={-1} role="status" className="rounded-[2rem] border border-line bg-ink-2/80 p-7 text-center outline-none backdrop-blur-xl sm:p-10">
+      <div ref={doneRef} tabIndex={-1} role="status" className="rounded-2xl border border-line bg-ink-2/80 p-7 text-center outline-none backdrop-blur-xl sm:p-10">
         <div className="relative mx-auto mb-6 grid h-16 w-16 place-items-center rounded-full border border-gold/40 bg-gold/10 text-gold" aria-hidden="true">
           {envelope('h-7 w-7')}
           <span className="absolute -right-0.5 -top-0.5 h-3.5 w-3.5 rounded-full bg-accent ring-4 ring-ink-2" />
@@ -243,7 +251,7 @@ export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteK
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => track('waitlist_open_mail', { app: mailbox.name })}
-              className="group flex min-h-[3.25rem] w-full items-center justify-center gap-3 rounded-full bg-cream px-6 text-[0.95rem] font-semibold text-ink shadow-[0_10px_30px_-12px_rgb(0_0_0/0.8)] transition hover:-translate-y-0.5 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+              className="group flex min-h-[3.25rem] w-full items-center justify-center gap-3 rounded-md bg-cream px-6 text-[0.95rem] font-semibold text-ink shadow-[0_10px_30px_-12px_rgb(0_0_0/0.8)] transition hover:-translate-y-0.5 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
             >
               {envelope('h-5 w-5')}
               {t.done.openMail.replace('{app}', mailbox.name)}
@@ -282,26 +290,40 @@ export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteK
     setInvalid(rest);
     if (error === f.errorBoxes && !rest.ageConfirm && !rest.consent) setError('');
   };
+  const canSubmit =
+    !!name.trim() &&
+    EMAIL_RE.test(emailVal.trim()) &&
+    !!phoneVal.trim() &&
+    !!buildPhone(country, phoneVal.trim()) &&
+    ageOk &&
+    consentOk &&
+    (!promoter || !!igHandle);
+  /** Red asterisk on required fields. */
+  const req = (
+    <span aria-hidden="true" className="text-[#ff6b6b]">
+      {' '}*
+    </span>
+  );
   const err = (k: string) => (invalid[k] ? 'border-[#ff6b6b]' : '');
   const box = 'mt-0.5 h-5 w-5 shrink-0 accent-[var(--accent)]';
   return (
-    <form method="post" noValidate onSubmit={onSubmit} className="space-y-4 rounded-[2rem] border border-line bg-ink-2/70 p-6 shadow-[0_30px_80px_-40px_rgb(0_0_0/0.9)] backdrop-blur-xl sm:p-8" aria-describedby="wl-error">
+    <form method="post" noValidate onSubmit={onSubmit} className="space-y-4 rounded-2xl border border-line bg-ink-2/70 p-6 shadow-[0_30px_80px_-40px_rgb(0_0_0/0.9)] backdrop-blur-xl sm:p-8" aria-describedby="wl-error">
       <div className="mb-2 border-b border-line pb-5">
         <p className="display text-2xl text-cream sm:text-3xl">{f.heading}</p>
         <p className="mt-1 text-sm text-mist">{f.headingSub}</p>
       </div>
       <label className="block">
-        <span className="mb-1.5 block text-sm text-mist">{f.name}</span>
-        <input name="name" autoComplete="name" required maxLength={80} className={`field ${err('name')}`} aria-invalid={!!invalid.name} />
+        <span className="mb-1.5 block text-sm text-mist">{f.name}{req}</span>
+        <input name="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required maxLength={80} className={`field ${err('name')}`} aria-invalid={!!invalid.name} />
         {invalid.name && <span className="mt-1 block text-xs text-[#ff8f8f]">{f.required}</span>}
       </label>
       <label className="block">
-        <span className="mb-1.5 block text-sm text-mist">{f.email}</span>
-        <input name="email" type="email" inputMode="email" autoComplete="email" required maxLength={254} className={`field ${err('email')}`} aria-invalid={!!invalid.email} />
+        <span className="mb-1.5 block text-sm text-mist">{f.email}{req}</span>
+        <input name="email" value={emailVal} onChange={(e) => setEmailVal(e.target.value)} type="email" inputMode="email" autoComplete="email" required maxLength={254} className={`field ${err('email')}`} aria-invalid={!!invalid.email} />
         {invalid.email && <span className="mt-1 block text-xs text-[#ff8f8f]">{invalid.email === 'missing' ? f.required : f.invalidEmail}</span>}
       </label>
       <div>
-        <label htmlFor="wl-phone" className="mb-1.5 block text-sm text-mist">{f.phone}</label>
+        <label htmlFor="wl-phone" className="mb-1.5 block text-sm text-mist">{f.phone}{req}</label>
         <div className="flex gap-2">
           {/* Country code: a native <select> (best on phones), shown compactly as "+351 ▾" */}
           <div className={`field relative flex w-28 shrink-0 items-center justify-between !pr-3 ${err('phone')}`}>
@@ -325,6 +347,8 @@ export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteK
           <input
             id="wl-phone"
             name="phone"
+            value={phoneVal}
+            onChange={(e) => setPhoneVal(e.target.value)}
             type="tel"
             inputMode="tel"
             autoComplete="tel-national"
@@ -337,7 +361,7 @@ export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteK
           />
         </div>
         <span id="phone-hint" className={`mt-1 block text-xs ${invalid.phone ? 'text-[#ff8f8f]' : 'text-mist/70'}`}>
-          {invalid.phone === 'missing' ? f.required : invalid.phone === 'invalid' ? f.invalidPhone : promoter ? f.phonePromoterHint : f.phoneHint}
+          {invalid.phone === 'missing' ? f.required : invalid.phone === 'invalid' ? f.invalidPhone : f.phoneHint}
         </span>
       </div>
 
@@ -350,15 +374,16 @@ export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteK
 
       <div className="space-y-3 pt-2 text-sm">
         <label className="flex items-start gap-3">
-          <input type="checkbox" name="ageConfirm" required className={box} aria-invalid={!!invalid.ageConfirm} onChange={(e) => e.target.checked && boxTicked('ageConfirm')} />
-          <span className={invalid.ageConfirm ? 'text-[#ff8f8f]' : 'text-mist'}>{f.ageConfirm}</span>
+          <input type="checkbox" name="ageConfirm" required className={box} aria-invalid={!!invalid.ageConfirm} checked={ageOk} onChange={(e) => { setAgeOk(e.target.checked); if (e.target.checked) boxTicked('ageConfirm'); }} />
+          <span className={invalid.ageConfirm ? 'text-[#ff8f8f]' : 'text-mist'}>{f.ageConfirm}{req}</span>
         </label>
         <label className="flex items-start gap-3">
-          <input type="checkbox" name="consent" required className={box} aria-invalid={!!invalid.consent} onChange={(e) => e.target.checked && boxTicked('consent')} />
+          <input type="checkbox" name="consent" required className={box} aria-invalid={!!invalid.consent} checked={consentOk} onChange={(e) => { setConsentOk(e.target.checked); if (e.target.checked) boxTicked('consent'); }} />
           <span className={invalid.consent ? 'text-[#ff8f8f]' : 'text-mist'}>
             <a href={privacyHref} target="_blank" className="underline decoration-gold underline-offset-4 hover:text-cream">
               {f.consent}
             </a>
+            {req}
           </span>
         </label>
         <label className="flex items-start gap-3">
@@ -377,7 +402,7 @@ export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteK
 
         {promoter && (
           <label id="promoter-instagram" className="block rounded-2xl border border-accent bg-ink/60 p-4">
-            <span className="mb-1.5 block text-sm text-cream">{f.instagram}</span>
+            <span className="mb-1.5 block text-sm text-cream">{f.instagram}{req}</span>
             {/* The "@" is fixed text inside the box: the person types only the username (a pasted link still works) */}
             <span className="relative block">
               <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-mist">@</span>
@@ -439,7 +464,7 @@ export default function WaitlistForm({ locale, t, defaultChapter, turnstileSiteK
         {error}
       </p>
 
-      <button type="submit" disabled={!ready || state === 'sending'} className="btn btn-primary w-full disabled:opacity-60">
+      <button type="submit" disabled={!ready || !canSubmit || state === 'sending'} className="btn btn-primary w-full disabled:cursor-not-allowed disabled:opacity-60">
         {state === 'sending' ? f.submitting : f.submit}
       </button>
 

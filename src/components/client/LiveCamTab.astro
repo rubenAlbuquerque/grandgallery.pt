@@ -1,0 +1,208 @@
+---
+/**
+ * "Live Cam" tab: send a photo or a short clip for the screens in the room, after moderation.
+ * Three buttons, three hidden file inputs: "Take a photo" and "Record" open the camera (capture);
+ * "Choose from gallery" has no capture, otherwise phones would open the camera and never the gallery.
+ * Preview in the browser, a warning when a clip is longer than site.liveCam.maxSeconds, the screen consent
+ * (required) and the marketing consent (optional, separate). Then "Your posts", with their state.
+ * enabled === false (until the night) or readOnly (admin): everything disabled, the reason in text.
+ */
+import { dict, fmt } from '@/i18n';
+import { site } from '@/config/site';
+import { lisbonTime } from '@/lib/client-ui';
+import Notice from './Notice.astro';
+import StatusChip from './StatusChip.astro';
+import type { LiveCamTabProps, SubmissionStatus } from './types';
+
+type Props = LiveCamTabProps;
+const { locale, readOnly, enabled, submissions } = Astro.props;
+const c = dict(locale).client;
+const l = c.livecam;
+const s = site.liveCam.maxSeconds;
+const off = !enabled || readOnly;
+const tone: Record<SubmissionStatus, 'muted' | 'gold' | 'accent' | 'off'> = { pending: 'muted', approved: 'gold', onScreen: 'accent', rejected: 'off' };
+
+// Three tiles: icon + label. Big targets for one-handed use in a dark room.
+const pick =
+  'flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border border-line bg-ink px-2 py-3 text-center text-xs font-medium leading-tight text-cream transition-colors hover:border-gold/60 disabled:cursor-not-allowed disabled:text-mist/70 disabled:hover:border-line sm:text-sm';
+const pickIcons = {
+  photo: 'M4 8.5A1.5 1.5 0 0 1 5.5 7H8l1.5-2h5L16 7h2.5A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5ZM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6',
+  video: 'M3.5 7.5A1.5 1.5 0 0 1 5 6h9a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 14 18H5a1.5 1.5 0 0 1-1.5-1.5Zm12 3.5 5-3v8l-5-3',
+  gallery: 'M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5Zm0 11 4.5-4.5 3.5 3.5 2.5-2.5L20 17.5M15.5 9.5h.01',
+};
+const picks = [
+  { key: 'photo', label: l.photo },
+  { key: 'video', label: fmt(l.video, { s }) },
+  { key: 'gallery', label: l.gallery },
+] as const;
+---
+
+<div class="space-y-8">
+  <div>
+    <h2 class="display text-[2rem] sm:text-4xl">{l.title}</h2>
+    <p class="mt-2 text-mist">{fmt(l.intro, { s })}</p>
+  </div>
+
+  {!enabled && <Notice title={c.night} />}
+
+  <form class="space-y-5 rounded-2xl border border-line bg-ink-2/80 p-4 sm:p-6" data-livecam-form data-max={s} novalidate>
+    <fieldset disabled={off} class="space-y-5">
+      <div class="grid grid-cols-3 gap-2">
+        {
+          picks.map((p) => (
+            <button type="button" class={pick} data-pick={p.key}>
+              <svg viewBox="0 0 24 24" class="size-7 text-gold" fill="none" aria-hidden="true">
+                <path d={pickIcons[p.key]} stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              {p.label}
+            </button>
+          ))
+        }
+      </div>
+      <input type="file" name="file" class="hidden" tabindex="-1" aria-hidden="true" data-input="photo" accept="image/*" capture="environment" />
+      <input type="file" name="file" class="hidden" tabindex="-1" aria-hidden="true" data-input="video" accept="video/*" capture="environment" />
+      <input type="file" name="file" class="hidden" tabindex="-1" aria-hidden="true" data-input="gallery" accept="image/*,video/*" />
+
+      {/* Preview */}
+      <div>
+        <p class="text-center text-sm text-mist" data-preview-empty>{l.noFile}</p>
+        {/* Shown once a photo or clip is picked. */}
+        <div data-preview-box hidden>
+          <p class="label text-xs text-gold">{l.preview}</p>
+          <div class="mt-2 grid aspect-[4/5] max-h-[22rem] w-full place-items-center overflow-hidden rounded-xl border border-line bg-ink sm:aspect-video" data-preview></div>
+        </div>
+        <p class="mt-2 hidden text-sm text-cream" role="alert" data-too-long data-template={l.tooLong}></p>
+      </div>
+
+      {/* Consents: the screen one is required, the marketing one is optional and separate. */}
+      <div class="space-y-3">
+        <label class="flex min-h-11 cursor-pointer items-start gap-3 text-sm text-cream has-[:disabled]:cursor-not-allowed">
+          <input type="checkbox" name="consentScreen" required class="mt-0.5 size-5 shrink-0 accent-[var(--accent)]" data-consent-screen />
+          <span>{l.consentScreen} <span class="text-mist">({c.required})</span></span>
+        </label>
+        <label class="flex min-h-11 cursor-pointer items-start gap-3 text-sm text-cream has-[:disabled]:cursor-not-allowed">
+          <input type="checkbox" name="consentMarketing" class="mt-0.5 size-5 shrink-0 accent-[var(--accent)]" />
+          <span>{l.consentMarketing} <span class="text-mist">({c.optional})</span></span>
+        </label>
+      </div>
+
+      <button type="submit" class="btn btn-primary w-full disabled:cursor-not-allowed disabled:opacity-50" data-send disabled>{l.send}</button>
+    </fieldset>
+  </form>
+
+  {/* Rules */}
+  <section aria-labelledby="livecam-rules">
+    <h3 id="livecam-rules" class="label text-xs text-gold">{l.rulesTitle}</h3>
+    <ul class="mt-3 space-y-2 text-sm text-mist">
+      {
+        l.rules.map((r) => (
+          <li class="flex gap-3">
+            <span class="mt-2 size-1.5 shrink-0 rotate-45 bg-gold" aria-hidden="true" />
+            {fmt(r, { s })}
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  {/* Your posts */}
+  <section aria-labelledby="livecam-yours">
+    <h3 id="livecam-yours" class="label text-xs text-gold">{l.yoursTitle}</h3>
+    {
+      submissions.length ? (
+        <ul class="mt-3 divide-y divide-line rounded-2xl border border-line bg-ink-2/80">
+          {submissions.map((x) => (
+            <li class="flex items-center gap-4 p-3">
+              <div class="grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-ink-3 text-mist">
+                {x.thumbUrl ? (
+                  <img src={x.thumbUrl} alt="" class="size-full object-cover" loading="lazy" />
+                ) : (
+                  <svg viewBox="0 0 24 24" class="size-5" aria-hidden="true">
+                    {x.kind === 'video' ? (
+                      <path d="M4 7h11v10H4zM15 10l5-3v10l-5-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+                    ) : (
+                      <path d="M4 8h3l2-2h6l2 2h3v11H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+                    )}
+                  </svg>
+                )}
+              </div>
+              <div class="min-w-0 flex-1">
+                <p class="text-cream">{l.kind[x.kind]}</p>
+                <p class="text-xs text-mist">{lisbonTime(x.createdAt)}</p>
+              </div>
+              <StatusChip label={l.status[x.status]} tone={tone[x.status]} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="mt-3 text-sm text-mist">{l.yoursEmpty}</p>
+      )
+    }
+  </section>
+</div>
+
+<script>
+  // Picking, preview and the clip-length check happen in the browser. Nothing is uploaded yet.
+  document.querySelectorAll<HTMLFormElement>('form[data-livecam-form]').forEach((form) => {
+    const max = Number(form.dataset.max);
+    const inputs = [...form.querySelectorAll<HTMLInputElement>('input[type="file"]')];
+    const preview = form.querySelector<HTMLElement>('[data-preview]')!;
+    const empty = form.querySelector<HTMLElement>('[data-preview-empty]')!;
+    const tooLong = form.querySelector<HTMLElement>('[data-too-long]')!;
+    const consent = form.querySelector<HTMLInputElement>('[data-consent-screen]')!;
+    const send = form.querySelector<HTMLButtonElement>('[data-send]')!;
+    let file: File | null = null;
+    let longClip = false;
+    let url = '';
+
+    const update = () => (send.disabled = !(file && consent.checked && !longClip));
+
+    form.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach((b) =>
+      b.addEventListener('click', () => form.querySelector<HTMLInputElement>(`[data-input="${b.dataset.pick}"]`)?.click()),
+    );
+
+    inputs.forEach((input) =>
+      input.addEventListener('change', () => {
+        const picked = input.files?.[0];
+        if (!picked) return;
+        // Only one file at a time: forget what the other buttons picked.
+        inputs.forEach((i) => i !== input && (i.value = ''));
+        file = picked;
+        longClip = false;
+        tooLong.classList.add('hidden');
+        if (url) URL.revokeObjectURL(url);
+        url = URL.createObjectURL(picked);
+        preview.querySelectorAll('img, video').forEach((el) => el.remove());
+        empty.hidden = true;
+        form.querySelector<HTMLElement>('[data-preview-box]')!.hidden = false;
+        if (picked.type.startsWith('video/')) {
+          const v = document.createElement('video');
+          Object.assign(v, { src: url, muted: true, playsInline: true, loop: true, controls: true });
+          v.className = 'size-full object-contain';
+          v.addEventListener('loadedmetadata', () => {
+            longClip = v.duration > max + 0.5;
+            if (longClip) {
+              tooLong.textContent = tooLong.dataset.template!.replace('{s}', String(Math.round(v.duration))).replace('{max}', String(max));
+              tooLong.classList.remove('hidden');
+            }
+            update();
+          });
+          preview.append(v);
+        } else {
+          const img = document.createElement('img');
+          img.src = url;
+          img.alt = '';
+          img.className = 'size-full object-contain';
+          preview.append(img);
+        }
+        update();
+      }),
+    );
+    consent.addEventListener('change', update);
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      // TODO(prompt 2): upload the file with both consents, then add it to "Your posts" as pending.
+    });
+  });
+</script>

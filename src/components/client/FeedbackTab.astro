@@ -1,0 +1,33 @@
+---
+/**
+ * "Feedback" tab: the feedback form (FeedbackForm.astro). Visual only: "Send" shows "Thank you", nothing is saved.
+ * Also renders, closed, the same form in a bottom sheet (id "feedback-sheet"). Nothing opens it yet:
+ * prompt 2 opens it when a reward is unlocked or as the guest leaves:
+ *   (document.getElementById('feedback-sheet') as HTMLDialogElement).showModal();
+ */
+import { dict } from '@/i18n';
+import BottomSheet from './BottomSheet.astro';
+import FeedbackForm from './FeedbackForm.astro';
+import type { FeedbackTabProps } from './types';
+
+type Props = FeedbackTabProps;
+const { locale, readOnly, enabled } = Astro.props;
+const f = dict(locale).client.feedback;
+const c = dict(locale).client;
+const off = !enabled || readOnly;
+---
+
+<div class="space-y-6">
+  <div>
+    <h2 class="display text-[2rem] sm:text-4xl">{f.title}</h2>
+    <p class="mt-2 text-mist">{f.intro}</p>
+  </div>
+  {!enabled && <p class="text-sm text-mist">{c.night}</p>}
+  <div class="rounded-2xl border border-line bg-ink-2/80 p-5 sm:p-6">
+    <FeedbackForm locale={locale} idPrefix="feedback-tab" disabled={off} />
+  </div>
+</div>
+
+<BottomSheet id="feedback-sheet" title={f.sheetTitle} locale={locale}>
+  <FeedbackForm locale={locale} idPrefix="feedback-sheet" disabled={off} />
+</BottomSheet>

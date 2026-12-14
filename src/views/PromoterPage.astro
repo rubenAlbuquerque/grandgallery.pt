@@ -84,7 +84,7 @@ const metrics = [
   { icon: I.trophy, label: p.stats.rank, prefix: stats.rank ? '#' : '', value: stats.rank ? String(stats.rank) : '-', hint: stats.rank ? fmt(p.stats.of, { n: stats.promoters }) : '' },
 ];
 const board = [...stats.top, ...(stats.me ? [stats.me] : [])];
-const shareBtn = 'grid h-11 w-11 place-items-center rounded-full border border-line bg-ink text-cream transition hover:border-accent hover:text-accent-fg focus-visible:border-accent';
+const shareBtn = 'grid h-11 w-11 place-items-center rounded-md border border-line bg-ink text-cream transition hover:border-accent hover:text-accent-fg focus-visible:border-accent';
 ---
 
 <Base locale={locale} title={`${p.kicker} - Grand Gallery`} noindex minimal noCta footer={false}>
@@ -148,7 +148,7 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded-full border border-l
       <div class="mt-6 grid gap-6 lg:grid-cols-2">
         {/* Left: personal link + live ranking */}
         <div class="flex flex-col gap-6">
-          <div class="rounded-[1.75rem] border border-line bg-ink-2/80 p-6 sm:p-7">
+          <div class="rounded-2xl border border-line bg-ink-2/80 p-6 sm:p-7">
             <p class="label text-xs text-gold">{p.linkTitle}</p>
             <div class="mt-3 flex items-center gap-2 rounded-xl border border-line bg-ink py-1.5 pl-4 pr-1.5">
               <span class="min-w-0 flex-1 truncate font-mono text-sm text-cream" title={link}>{linkShown}</span>
@@ -181,7 +181,7 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded-full border border-l
             </div>
           </div>
 
-          <div class="flex flex-1 flex-col rounded-[1.75rem] border border-line bg-ink-2/80 p-6 sm:p-7">
+          <div class="flex flex-1 flex-col rounded-2xl border border-line bg-ink-2/80 p-6 sm:p-7">
             <div class="flex items-center justify-between">
               <p class="label text-xs text-gold">{p.boardTitle}</p>
               <span class="inline-flex items-center gap-1.5 text-xs text-mist">
@@ -219,7 +219,7 @@ const shareBtn = 'grid h-11 w-11 place-items-center rounded-full border border-l
         </div>
 
         {/* Right: thermometer */}
-        <div class="rounded-[1.75rem] border border-line bg-ink-2/80 p-6 sm:p-7">
+        <div class="rounded-2xl border border-line bg-ink-2/80 p-6 sm:p-7">
           <div class="flex items-start justify-between gap-4">
             <div>
               <p class="label text-xs text-gold">{p.thermoTitle}</p>

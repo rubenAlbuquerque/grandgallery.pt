@@ -32,7 +32,7 @@ const onSale = site.salesStatus === 'onSale' && !!site.shotgunUrl;
     <!-- Chapter Switcher -->
     <div class="mt-12" data-switcher>
       <div class="flex items-center gap-3">
-        <button type="button" class="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line hover:border-cream" data-prev aria-label={t.prev}>←</button>
+        <button type="button" class="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-line hover:border-cream" data-prev aria-label={t.prev}>←</button>
         <ul class="flex flex-1 snap-x gap-2 overflow-x-auto scroll-smooth py-1 [scrollbar-width:none]" role="tablist" aria-label={t.title} data-tablist>
           {
             chapters.map((c, i) => (
@@ -44,7 +44,7 @@ const onSale = site.salesStatus === 'onSale' && !!site.shotgunUrl;
                   aria-controls={`panel-${c.slug}`}
                   aria-selected={i === 0 ? 'true' : 'false'}
                   tabindex={i === 0 ? 0 : -1}
-                  class="whitespace-nowrap rounded-full border border-line px-4 py-2 text-sm text-mist transition-colors hover:text-cream aria-selected:border-transparent aria-selected:bg-cream aria-selected:text-ink"
+                  class="whitespace-nowrap rounded-md border border-line px-4 py-2 text-sm text-mist transition-colors hover:text-cream aria-selected:border-transparent aria-selected:bg-cream aria-selected:text-ink"
                   data-chapter={c.slug}
                 >
                   {chapterName(c, locale)}
@@ -53,12 +53,12 @@ const onSale = site.salesStatus === 'onSale' && !!site.shotgunUrl;
             ))
           }
         </ul>
-        <button type="button" class="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line hover:border-cream" data-next aria-label={t.nextBtn}>→</button>
+        <button type="button" class="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-line hover:border-cream" data-next aria-label={t.nextBtn}>→</button>
       </div>
 
       <!-- All panels share one grid cell: the stage grows to the tallest panel, so nothing is cut,
            and hidden panels are inert so they never cover the active one. -->
-      <div class="relative mt-6 grid overflow-hidden rounded-[2rem] border border-line" data-stage>
+      <div class="relative mt-6 grid overflow-hidden rounded-2xl border border-line" data-stage>
         {
           chapters.map((c, i) => {
             // The chapter's own colour stays inside its panel; buttons always use the brand colour.
@@ -87,7 +87,7 @@ const onSale = site.salesStatus === 'onSale' && !!site.shotgunUrl;
                     />
                   )}
                   <div class="absolute inset-0 bg-gradient-to-t from-ink/80 via-transparent to-transparent md:bg-gradient-to-r md:from-transparent md:via-transparent md:to-ink/90" />
-                  <span class="label absolute left-6 top-6 rounded-full px-3 py-1 text-xs" style={`background:${th.accent};color:${th.onAccent}`}>{statusLabel[c.status]}</span>
+                  <span class="label absolute left-6 top-6 rounded-md px-3 py-1 text-xs" style={`background:${th.accent};color:${th.onAccent}`}>{statusLabel[c.status]}</span>
                 </div>
                 <div class="relative flex flex-col justify-center gap-6 p-8 sm:p-12">
                   <div>
